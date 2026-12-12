@@ -29,7 +29,7 @@
 
 **Guidelines**
 - [ ] Respeta estructura de carpetas, nombres y capas (lógica en `core`, handlers finos, componentes sin fetch).
-- [ ] Un Worker por recurso, validación con zod, formato de error estándar.
+- [ ] Un router por recurso en `apps/api` (y Worker propio solo para crons, colas, webhooks o lo pesado), validación con zod, formato de error estándar.
 
 **Seguridad**
 - [ ] `requireAuth` en rutas nuevas; acceso a datos por `withUser`.

@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/PLANTILLAS.md`) y queda en un ADR.
 
-Versión 27 · 12/12/2026
+Versión 28 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -54,9 +54,9 @@ Documentos relacionados: plantillas de arquitectura ([`PLANTILLAS.md`](../archit
 
 | Capa | Componente | Rol |
 |---|---|---|
-| Frontend | React o Vue (Vite, TypeScript) en Cloudflare Pages | SPA. Preview automático por rama. |
+| Frontend | React o Vue (Vite, TypeScript) en Cloudflare Workers con archivos estáticos (Workers Static Assets) | SPA o sitio prerenderizado. Preview por rama con Workers Builds. No se usa Pages: Cloudflare lo marca como legacy. |
 | Dominio, DNS y seguridad perimetral | Cloudflare Registrar + DNS + proxy | Dominio y DNS en el mismo lugar. Proxy activo: DDoS, WAF, rate limiting, Turnstile y TLS (sección 6.1). |
-| API / backend | Cloudflare Workers + Hono | TypeScript. Un Worker por recurso o dominio. |
+| API / backend | Cloudflare Workers + Hono | TypeScript. Todo en `apps/api`: un Worker HTTP con un router por recurso, y Workers propios para crons, colas, webhooks y lo pesado. |
 | Comunicación interna | Service Bindings | Worker → Worker sin pasar por internet. |
 | Tareas programadas | Cron Triggers | Declarados en el repo. |
 | Procesos en segundo plano | Cloudflare Queues | Productor/consumidor, reintentos, dead letter queue. |
@@ -80,7 +80,7 @@ Dos entornos, **dev** y **prod**. Nada en el medio. Detalle en la sección 8.
 | | dev | prod |
 |---|---|---|
 | Rama de Git | `develop` | `main` |
-| Frontend | Pages, rama `develop` → `dev.<dominio>` | Pages, rama `main` → `<dominio>` |
+| Frontend | Worker de estáticos `<app>-<frontend>-dev`, rama `develop` → `dev.<dominio>` | Worker de estáticos `<app>-<frontend>`, rama `main` → `<dominio>` |
 | Workers | `wrangler deploy --env dev` (`<worker>-dev`) | `wrangler deploy --env prod` (`<worker>`) |
 | API | `api-dev.<dominio>` | `api.<dominio>` |
 | Auth | Neon Auth del proyecto `<app>-dev` | Neon Auth del proyecto `<app>-prod` |
@@ -88,7 +88,7 @@ Dos entornos, **dev** y **prod**. Nada en el medio. Detalle en la sección 8.
 | Storage | Bucket R2 `<app>-dev` | Bucket R2 `<app>-prod` |
 | Colas | `<cola>-dev` | `<cola>` |
 
-Hasta comprar el dominio (prod fase 1), los dos entornos usan los subdominios gratis `*.pages.dev` y `*.workers.dev`. Dev cuesta 0 siempre.
+Hasta comprar el dominio (prod fase 1), los dos entornos usan el subdominio gratis `*.workers.dev`. Dev cuesta 0 siempre.
 | Secretos y claves de firma | Propios de dev | Propios de prod |
 | Desarrollo local | `wrangler dev` + `vite dev` contra un branch personal de Neon creado desde **dev** (sección 15) | — |
 
@@ -126,14 +126,12 @@ Reglas de repos separados:
 
 ```
 /apps
-  /web            → frontend React o Vue (Pages)
-  /site           → web institucional (Pages), si el producto tiene una
-  /auth           → Worker de autenticación, solo si se usa Better Auth propio en vez de Neon Auth
-  /api-<recurso>  → un Worker por recurso (controllers)
-  /crons          → Worker(s) con Cron Triggers
-  /consumers      → Worker(s) consumidores de colas
-  /webhooks       → Worker(s) de webhooks externos
-  /realtime       → Durable Objects (si aplica)
+  /site           → web institucional (Worker de estáticos), si el producto tiene una
+  /backoffice     → web de gestión con login (Worker de estáticos), si el producto tiene una
+  /web            → app web para los usuarios finales (Worker de estáticos), si el producto tiene una
+  /api            → todo el backend (Workers + Hono)
+    /src/routes   → un router por recurso (controllers), dentro del Worker HTTP
+    /src/workers  → los demás Workers: crons, consumers, webhooks, backup, auth, realtime
 /packages
   /core           → lógica de negocio pura (sin Cloudflare)
   /db             → cliente, repositorios, migraciones, políticas RLS
@@ -145,7 +143,7 @@ Reglas de repos separados:
 /.github/workflows → CI/CD
 ```
 
-Gestor de paquetes: **pnpm workspaces**. Cada Worker en `apps/*` tiene su `wrangler.jsonc`.
+Gestor de paquetes: **pnpm workspaces**. Los frontends se nombran por su función (`site`, `backoffice`, `web`), nunca por la tecnología. Cada Worker de `apps/api` tiene su propio archivo de Wrangler: `wrangler.jsonc` el Worker HTTP y `wrangler.<worker>.jsonc` cada uno de `src/workers/` (sección 14.2).
 
 ### 1.5 Límites y costos
 
@@ -155,7 +153,7 @@ Gestor de paquetes: **pnpm workspaces**. Cada Worker en `apps/*` tiene su `wrang
 - **Fases de costo:** dev cuesta 0 siempre; prod fase 1 suma el dominio; prod fase 2 suma los backups diarios. Detalle en `playbook/architecture/COSTOS.md`.
 - **Neon:** arranca gratis; plan Launch por uso.
 - **R2:** 10 GB gratis, sin costo de salida.
-- **Pages:** 500 builds/mes en el plan gratis.
+- **Frontends (Workers con archivos estáticos):** los requests a archivos estáticos son gratis y sin límite; los builds de Workers Builds tienen un cupo mensual en el plan gratis **(verificar cuánto)**.
 
 ---
 
@@ -178,7 +176,7 @@ Gestor de paquetes: **pnpm workspaces**. Cada Worker en `apps/*` tiene su `wrang
 | Patrón | Dónde se usa |
 |---|---|
 | REST orientado a recursos | API (3.1) |
-| Resource Controller | Un Worker por recurso (3.1) |
+| Resource Controller | Un router por recurso en el Worker de la API (3.1) |
 | Router (Hono, estándar Web Request/Response) | Dentro de cada Worker (3.1) |
 | Middleware / Chain of responsibility | Auth, validación, rate limit (6) |
 | Hexagonal / Ports & Adapters | Toda la solución (2) |
@@ -196,34 +194,42 @@ Gestor de paquetes: **pnpm workspaces**. Cada Worker en `apps/*` tiene su `wrang
 ### 3.1 API REST y controllers
 
 - **REST orientado a recursos:** `GET /v1/tareas` · `GET /v1/tareas/:id` · `POST /v1/tareas` · `PATCH /v1/tareas/:id` · `DELETE /v1/tareas/:id`
-- **Un Worker por recurso o dominio** (el "controller"), con todas sus rutas adentro. Nunca un Worker por endpoint.
-- **Worker propio para:** webhooks, crons, consumidores, auth, y lo que tenga dependencias pesadas o permisos distintos.
+- **Un Worker HTTP para toda la API** (`apps/api`, en `api.<dominio>`), con **un router por recurso o dominio** (el "controller") en `src/routes/<recurso>.ts`, con todas sus rutas adentro. Nunca un Worker ni un router por endpoint.
+- **Worker propio para:** webhooks, crons, consumidores, auth, y lo que tenga dependencias pesadas, permisos o bindings distintos. Viven en `apps/api/src/workers/<worker>/` y se despliegan por separado (sección 14.2). Si un recurso de la API llega a necesitar eso, su router pasa a un Worker propio ahí mismo.
 - **Hono** como router: estándar Web, corre en Workers, Deno, Node y Bun.
 - **Contrato:** JSON, códigos HTTP estándar, errores con formato único (`{ error: { code, message } }`), paginación por cursor, versionado `/v1`.
 - **Validación** con zod antes de llegar al core. Los esquemas viven en `/packages/shared` y los usa también el frontend.
 - **Handlers finos:** validan, llaman al core y responden.
 
 ```ts
-// apps/api-tareas/src/index.ts
+// apps/api/src/routes/tareas.ts → el controller del recurso
 import { Hono } from "hono";
-import { requireAuth } from "@pkg/auth-guard";
 import { zValidator } from "@hono/zod-validator";
 import { TareaInput } from "@pkg/shared/schemas";
 import * as tareas from "@pkg/core/tareas";
 
+export const rutasTareas = new Hono<{ Bindings: Env; Variables: { user: AuthUser } }>()
+  .get("/", async (c) => c.json(await tareas.listar(c.get("user"), c.env)))
+  .get("/:id", async (c) => c.json(await tareas.obtener(c.get("user"), c.req.param("id"), c.env)))
+  .post("/", zValidator("json", TareaInput), async (c) =>
+    c.json(await tareas.crear(c.get("user"), c.req.valid("json"), c.env), 201))
+  .patch("/:id", zValidator("json", TareaInput.partial()), async (c) =>
+    c.json(await tareas.editar(c.get("user"), c.req.param("id"), c.req.valid("json"), c.env)))
+  .delete("/:id", async (c) => {
+    await tareas.borrar(c.get("user"), c.req.param("id"), c.env);
+    return c.body(null, 204);
+  });
+```
+
+```ts
+// apps/api/src/index.ts → el Worker HTTP: middleware y un router por recurso
+import { Hono } from "hono";
+import { requireAuth } from "@pkg/auth-guard";
+import { rutasTareas } from "./routes/tareas";
+
 const app = new Hono<{ Bindings: Env; Variables: { user: AuthUser } }>().basePath("/v1");
 app.use("*", requireAuth);
-
-app.get("/tareas", async (c) => c.json(await tareas.listar(c.get("user"), c.env)));
-app.get("/tareas/:id", async (c) => c.json(await tareas.obtener(c.get("user"), c.req.param("id"), c.env)));
-app.post("/tareas", zValidator("json", TareaInput), async (c) =>
-  c.json(await tareas.crear(c.get("user"), c.req.valid("json"), c.env), 201));
-app.patch("/tareas/:id", zValidator("json", TareaInput.partial()), async (c) =>
-  c.json(await tareas.editar(c.get("user"), c.req.param("id"), c.req.valid("json"), c.env)));
-app.delete("/tareas/:id", async (c) => {
-  await tareas.borrar(c.get("user"), c.req.param("id"), c.env);
-  return c.body(null, 204);
-});
+app.route("/tareas", rutasTareas);
 
 export default app;
 ```
@@ -235,7 +241,7 @@ export default app;
 - Un mensaje por usuario o por lote, con `user_id` / `workspace_id` adentro.
 
 ```ts
-// apps/crons/src/index.ts
+// apps/api/src/workers/crons/index.ts
 export default {
   async scheduled(_evt: ScheduledEvent, env: Env) {
     const ids = await jobsRepo.idsPendientes(env);
@@ -266,7 +272,7 @@ export async function encolar<T>(env: Env, cola: ColaNombre, mensajes: T[]) {
   await env[cola].sendBatch(mensajes.map((body) => ({ body })));
 }
 
-// apps/consumers/src/index.ts
+// apps/api/src/workers/consumers/index.ts
 export default {
   async queue(batch: MessageBatch<{ id: string }>, env: Env) {
     for (const msg of batch.messages) {
@@ -330,7 +336,7 @@ app.get("/files/:id", async (c) => {
 Patrón: **Cron Trigger → Worker de backup → R2**, la pareja del health check (3.10). Es scheduler + fan-out (3.2) y consumidor idempotente (3.3) aplicados a la base. El historial de Neon no alcanza como backup: en el plan gratis cubre 6 horas.
 
 - **Cuándo se activa:** en **prod fase 2**, cuando el producto ya creció. Solo en prod: dev no tiene backup y sigue en 0.
-- **Dónde vive:** `apps/backup/`, un Worker con su Cron Trigger (`scheduled`) y su consumidor de cola (`queue`). Bucket R2 privado `<app>-backups` de prod.
+- **Dónde vive:** `apps/api/src/workers/backup/` (con `apps/api/wrangler.backup.jsonc`), un Worker con su Cron Trigger (`scheduled`) y su consumidor de cola (`queue`). Bucket R2 privado `<app>-backups` de prod.
 - **Requiere Workers Paid (5 USD/mes):** comprimir y cifrar pasa los 10 ms de CPU del plan gratis. En Paid cada invocación puede usar hasta 5 minutos de CPU (`cpu_ms` en `wrangler.jsonc`) y hasta 15 minutos de reloj **(verificar el límite de CPU para consumidores de cola)**.
 - **Disparo:** el Cron corre de noche, crea una rama de Neon del momento (API de Neon, clave en `wrangler secret`) para que todas las tablas salgan del mismo instante, y encola un mensaje por tabla y bloque con el `run_id` del día.
 - **Trabajo:** el consumidor lee el bloque desde esa rama, lo comprime (gzip), lo **cifra** (AES-GCM con Web Crypto, clave en secretos) y lo sube a R2. El esquema no se copia: sale de las migraciones del repo.
@@ -363,7 +369,7 @@ Patrón: **Cron Trigger → Worker de backup → R2**, la pareja del health chec
 Buena práctica para saber que la infraestructura responde, gratis y dentro de Cloudflare:
 
 - **Cada servicio expone `GET /health`**, sin auth y sin datos sensibles. Prueba sus dependencias con lo mínimo: un `SELECT 1` a la base vía Hyperdrive, una llamada liviana a cada API externa que usa y la hora en que procesó por última vez su cola o su cron. Responde `200` si todo está bien y `503` con el detalle si algo falla.
-- **Un Worker de health check con Cron Trigger** (`/apps/crons`) llama a esos endpoints cada pocos minutos y reporta cada falla a **Sentry**, que ya alerta y crea el issue en Linear (sección 11.4).
+- **Un Worker de health check con Cron Trigger** (`apps/api/src/workers/crons`) llama a esos endpoints cada pocos minutos y reporta cada falla a **Sentry**, que ya alerta y crea el issue en Linear (sección 11.4).
 - Cada llamada tiene un timeout corto (unos 5 segundos) y se reporta recién después de dos fallas seguidas, para no generar ruido. El reporte lleva el entorno y el servicio.
 - **También vigila el backup** (desde prod fase 2): lee el último manifiesto de `<app>-backups` y reporta si tiene más de 26 horas (3.8).
 - Entra en el plan gratis de Workers: esperar respuestas no consume CPU.
@@ -390,7 +396,7 @@ Cada proyecto elige **React o Vue** y lo declara en su documento de arquitectura
 ### 4.2 Estructura por feature
 
 ```
-/apps/web/src
+/apps/backoffice/src   (igual en apps/web y en apps/site si tiene lógica)
   /app            → arranque, router, providers, layout raíz
   /features
     /tareas
@@ -444,7 +450,7 @@ export function TareasPage() {
 
 - Variables `VITE_*` son **públicas** (quedan en el bundle): solo URLs y claves públicas. Ningún secreto en el frontend.
 - `VITE_API_URL` y `VITE_AUTH_URL` distintas en dev y prod.
-- Headers en `public/_headers` de Pages: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
+- Headers en `public/_headers` (Workers con archivos estáticos, mismo formato que tenía Pages): CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
 - SPA: `public/_redirects` con `/* /index.html 200`.
 - No usar `dangerouslySetInnerHTML` / `v-html` con contenido de usuarios sin sanitizar.
 
@@ -455,7 +461,7 @@ export function TareasPage() {
 ### 5.1 Modelo
 
 - **Neon Auth** (Better Auth gestionado por Neon) es el estándar: se activa en el proyecto de Neon de cada entorno y da una URL de auth por entorno (`<NEON_AUTH_URL>`). Usuarios y sesiones quedan en Neon.
-- Alternativas: Better Auth propio en un Worker (`/apps/auth`, en `auth.<dominio>` y `auth-dev.<dominio>`), o Clerk.
+- Alternativas: Better Auth propio en un Worker (`apps/api/src/workers/auth`, en `auth.<dominio>` y `auth-dev.<dominio>`), o Clerk.
 - Métodos: email + contraseña, magic link y/o OAuth; MFA cuando se necesite.
 
 ### 5.2 Flujo de login
@@ -519,7 +525,7 @@ export const requireRole = (...roles: string[]) =>
 6. **CORS** con allowlist de orígenes por entorno. Nunca `*` con credenciales. Dev no acepta orígenes de prod ni al revés.
 7. **Rate limiting** por usuario/IP, más estricto en login y endpoints costosos.
 8. **CSRF:** la API usa Bearer, no cookies. El Worker de auth valida origen.
-9. **Headers de seguridad** en Pages y API.
+9. **Headers de seguridad** en los frontends y en la API.
 10. **Secretos** solo en `wrangler secret` (sección 9).
 11. **Errores sin detalles internos.** El detalle va a logs.
 12. **Logs estructurados** con `request_id` y `user_id`, sin tokens ni datos sensibles.
@@ -528,7 +534,7 @@ export const requireRole = (...roles: string[]) =>
 
 ### 6.1 Seguridad perimetral (Cloudflare)
 
-Todo el tráfico entra por el proxy de Cloudflare antes de llegar a Pages o a los Workers. Se configura una vez por zona y por entorno, y lo pago es siempre opcional.
+Todo el tráfico entra por el proxy de Cloudflare antes de llegar a los Workers (frontends y API). Se configura una vez por zona y por entorno, y lo pago es siempre opcional.
 
 | Protección | Qué hace | Plan |
 |---|---|---|
@@ -630,16 +636,16 @@ wrangler hyperdrive create <app>-db-prod --connection-string="$DATABASE_URL_APP_
 Cada Worker define sus entornos en su `wrangler.jsonc`:
 
 ```jsonc
-// apps/api-tareas/wrangler.jsonc
+// apps/api/wrangler.jsonc → el Worker HTTP (los de src/workers/ tienen su wrangler.<worker>.jsonc)
 {
-  "name": "api-tareas",
+  "name": "<app>-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "env": {
     "dev": {
-      "name": "api-tareas-dev",
-      "routes": [{ "pattern": "api-dev.<dominio>/v1/tareas*", "zone_name": "<dominio>" }],
+      "name": "<app>-api-dev",
+      "routes": [{ "pattern": "api-dev.<dominio>/*", "zone_name": "<dominio>" }],
       "vars": { "APP_ENV": "dev", "AUTH_ISSUER": "<origen de NEON_AUTH_URL de dev>", "AUTH_AUDIENCE": "<origen de NEON_AUTH_URL de dev>",
                 "AUTH_JWKS_URL": "<NEON_AUTH_URL de dev>/.well-known/jwks.json" },
       "hyperdrive": [{ "binding": "DB", "id": "<hyperdrive-dev-id>" }],
@@ -647,8 +653,8 @@ Cada Worker define sus entornos en su `wrangler.jsonc`:
       "queues": { "producers": [{ "binding": "RESUMENES", "queue": "resumenes-dev" }] }
     },
     "prod": {
-      "name": "api-tareas",
-      "routes": [{ "pattern": "api.<dominio>/v1/tareas*", "zone_name": "<dominio>" }],
+      "name": "<app>-api",
+      "routes": [{ "pattern": "api.<dominio>/*", "zone_name": "<dominio>" }],
       "vars": { "APP_ENV": "prod", "AUTH_ISSUER": "<origen de NEON_AUTH_URL de prod>", "AUTH_AUDIENCE": "<origen de NEON_AUTH_URL de prod>",
                 "AUTH_JWKS_URL": "<NEON_AUTH_URL de prod>/.well-known/jwks.json" },
       "hyperdrive": [{ "binding": "DB", "id": "<hyperdrive-prod-id>" }],
@@ -667,14 +673,15 @@ Cada Worker define sus entornos en su `wrangler.jsonc`:
 
 ```bash
 # Desplegar un Worker
-wrangler deploy --env dev  --config apps/api-tareas/wrangler.jsonc
-wrangler deploy --env prod --config apps/api-tareas/wrangler.jsonc   # solo desde CI
+wrangler deploy --env dev  --config apps/api/wrangler.jsonc
+wrangler deploy --env prod --config apps/api/wrangler.jsonc         # solo desde CI
+wrangler deploy --env dev  --config apps/api/wrangler.crons.jsonc   # otro Worker de src/workers/
 
 # Logs en vivo
-wrangler tail api-tareas-dev
+wrangler tail <app>-api-dev
 
 # Rollback a la versión anterior
-wrangler rollback --name api-tareas
+wrangler rollback --name <app>-api
 ```
 
 **Recursos que se crean una vez por entorno** (documentarlos en el README del proyecto):
@@ -686,14 +693,31 @@ wrangler queues create resumenes-dev && wrangler queues create resumenes-dev-dlq
 wrangler queues create resumenes     && wrangler queues create resumenes-dlq
 ```
 
-### 8.4 Frontend (Pages)
+### 8.4 Frontend (Workers con archivos estáticos)
 
-- Un proyecto de Pages por app web (`<app>-web`, `<app>-site`), conectado al mismo repo con la integración Git de Pages.
-- Por proyecto: **directorio raíz** (`apps/web`), comando de build (`pnpm --filter web build`), carpeta de salida (`apps/web/dist`) y **rutas a vigilar** (build watch paths): `apps/web/**`, `packages/shared/**`, `packages/ui/**`.
-- **Rama de producción:** `main` → `<dominio>`. **Rama `develop`** → `dev.<dominio>` (dominio personalizado sobre el alias de la rama).
-- Cada PR obtiene una URL de preview que apunta a la API de dev.
-- Variables `VITE_*` configuradas en Pages por entorno (Production / Preview).
-- Rollback: en el panel de Pages, "Rollback to this deployment".
+- Cada app web es un **Worker con archivos estáticos** (Workers Static Assets), no un proyecto de Pages: Cloudflare marca Pages como legacy y recomienda Workers. Un Worker por app: `<app>-site`, `<app>-backoffice`, `<app>-web`.
+- Cada app tiene su `wrangler.jsonc` con el bloque `assets`:
+
+```jsonc
+// apps/backoffice/wrangler.jsonc
+{
+  "name": "<app>-backoffice",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",   // un sitio prerenderizado usa "404-page"
+    "html_handling": "auto-trailing-slash"             // /contacto sirve contacto.html
+  },
+  "env": { "dev": { "name": "<app>-backoffice-dev" } }
+}
+```
+
+- **Sin script** (`main`): Cloudflare sirve los archivos sin ejecutar código, y esos requests son gratis y sin límite. Si hiciera falta lógica en el borde, se agrega un `main` mínimo; la lógica de negocio sigue en `apps/api`.
+- `_redirects` y `_headers` van en `public/` (Vite los copia a `dist/`), con el mismo formato que en Pages: sin regex y sin comodines dentro de un segmento.
+- Se conecta a **Workers Builds** como cualquier Worker: **directorio raíz** (`apps/backoffice`), comando de build (`pnpm --filter backoffice build`), comando de deploy (`npx wrangler deploy`) y **rutas a vigilar**: `apps/backoffice/**`, `packages/shared/**`, `packages/ui/**`. Wrangler es dependencia de la app, no global.
+- **Ramas:** `main` → `npx wrangler deploy` (prod, `<dominio>` como custom domain del Worker); `develop` → `npx wrangler deploy --env dev` (`dev.<dominio>`). Las ramas de los PRs suben una versión sin desplegarla (`npx wrangler versions upload`, lo que hace Workers Builds con los *preview builds*) y obtienen una URL de preview que apunta a la API de dev.
+- Variables `VITE_*`: se resuelven en el build y son públicas (nunca secretos). Van en `.env.production` y `.env.dev` de Vite, y el build elige el modo según la rama (`WORKERS_CI_BRANCH` de Workers Builds **(verificar)**).
+- Rollback: `wrangler rollback --name <app>-backoffice` o desde *Deployments* en el panel del Worker.
 
 ### 8.5 CI/CD: qué hace GitHub Actions y qué hace Cloudflare
 
@@ -704,14 +728,14 @@ wrangler queues create resumenes     && wrangler queues create resumenes-dlq
 | Lint, typecheck, tests, audit | GitHub Actions | En cada PR (check obligatorio para mergear) |
 | Migraciones de Neon | GitHub Actions | En push a `develop` (dev) y a `main` (prod, con aprobación) |
 | Build y deploy de cada Worker | Cloudflare **Workers Builds** (integración Git) | En push a `develop` / `main`, solo si cambian sus rutas |
-| Build y deploy de cada frontend | Cloudflare **Pages** (integración Git) | En push a `develop` / `main`, solo si cambian sus rutas; preview en cada PR |
-| Previews de PR | Cloudflare Pages | Automático |
+| Build y deploy de cada frontend | Cloudflare **Workers Builds** (Worker con archivos estáticos, sección 8.4) | En push a `develop` / `main`, solo si cambian sus rutas; preview en cada PR |
+| Previews de PR | Workers Builds (*preview builds*, `wrangler versions upload`) | Automático |
 | Pruebas end to end (Playwright) | GitHub Actions | `@smoke` en cada PR contra el preview; suite completa después de cada deploy a dev y en el PR `develop → main` (sección 10.1) |
 
 **Configuración de cada Worker en Workers Builds:**
-- Repo y **directorio raíz** (`apps/api-tareas`).
-- Rama `develop` → comando `npx wrangler deploy --env dev`; rama `main` → `npx wrangler deploy --env prod`.
-- **Rutas a vigilar:** `apps/api-tareas/**`, `packages/core/**`, `packages/db/**`, `packages/auth-guard/**`, `packages/shared/**` (los paquetes que usa).
+- Repo y **directorio raíz** (`apps/api`), el mismo para todos los Workers de la API: cada uno es una conexión aparte de Workers Builds que cambia solo el archivo de Wrangler.
+- Rama `develop` → comando `npx wrangler deploy --env dev`; rama `main` → `npx wrangler deploy --env prod`. Para los Workers de `src/workers/`, el mismo comando con `-c wrangler.<worker>.jsonc` **(verificar** que Workers Builds acepte varias conexiones con el mismo directorio raíz**)**.
+- **Rutas a vigilar** de cada Worker: lo suyo y los paquetes que usa. El Worker HTTP: `apps/api/src/index.ts`, `apps/api/src/routes/**`, `apps/api/src/schemas/**`, `apps/api/wrangler.jsonc`, `packages/core/**`, `packages/db/**`, `packages/auth-guard/**`, `packages/shared/**`. Uno de `src/workers/`: `apps/api/src/workers/<worker>/**`, `apps/api/wrangler.<worker>.jsonc` y sus paquetes.
 - Los secretos de runtime siguen en `wrangler secret` (sección 9), no en el build.
 
 **Orden y seguridad:**
@@ -789,7 +813,7 @@ jobs:
 
 **Alternativa: todo desde GitHub Actions** (cuando se necesita orden estricto migración → deploy, o pasos que Cloudflare no cubre). Mismo flujo, con `wrangler deploy --env <dev|prod>` y `wrangler pages deploy` dentro de un job, filtrando por carpetas cambiadas (`dorny/paths-filter` o Turborepo). Consume minutos de Actions.
 
-- En los dos patrones: un deploy fallido en prod se resuelve con **rollback del Worker o de Pages**, nunca con un parche a mano.
+- En los dos patrones: un deploy fallido en prod se resuelve con **rollback del Worker** (`wrangler rollback`, sea de la API o de un frontend), nunca con un parche a mano.
 
 ### 8.6 Runbook rápido (para personas y LLM)
 
@@ -797,10 +821,10 @@ jobs:
 |---|---|
 | "Desplegá la función X en dev" | Commit + push a `develop` (o `wrangler deploy --env dev --config apps/X/wrangler.jsonc` en local). |
 | "Pasá a prod" | PR `develop` → `main`, checks en verde, aprobar, merge. Cloudflare despliega lo que cambió y Actions corre las migraciones. |
-| "Nuevo Worker" | Crear `apps/<nombre>` con `wrangler.jsonc` con `env.dev` y `env.prod` completos; crear sus recursos y secretos en ambos entornos; conectarlo en Workers Builds con su directorio raíz y rutas a vigilar. |
+| "Nuevo Worker" | Crear `apps/api/src/workers/<nombre>/` y `apps/api/wrangler.<nombre>.jsonc` con `env.dev` y `env.prod` completos; crear sus recursos y secretos en ambos entornos; conectarlo en Workers Builds con su directorio raíz y rutas a vigilar. |
 | "Nueva tabla" | Migración con RLS en `/packages/db/migrations`, push a `develop`, verificar en dev, después a prod. |
 | "Nuevo secreto" | Ver sección 9. Cargarlo en dev y en prod antes del deploy que lo usa. |
-| "Algo se rompió en prod" | `wrangler rollback` del Worker o rollback en Pages; revisar `wrangler tail`; arreglar en `develop`. |
+| "Algo se rompió en prod" | `wrangler rollback` del Worker (de la API o del frontend); revisar `wrangler tail`; arreglar en `develop`. |
 | "Restaurar datos" | Point-in-time restore de Neon a un branch nuevo, verificar, y recién ahí promover. |
 
 ---
@@ -821,7 +845,7 @@ jobs:
 
 1. Nunca un secreto en el código, en `wrangler.jsonc`, en `VITE_*` ni en logs.
 2. Secretos **distintos por entorno**. Dev jamás tiene credenciales de prod.
-3. El token de Cloudflare del CI tiene **permisos mínimos** (Workers, Pages, R2, Queues, Hyperdrive de esa cuenta) y no es un token personal.
+3. El token de Cloudflare del CI tiene **permisos mínimos** (Workers, R2, Queues, Hyperdrive de esa cuenta) y no es un token personal.
 4. GitHub Environment `prod`: aprobación requerida y solo despliega desde `main`.
 5. Los Workers en runtime usan el rol `app_user` (vía Hyperdrive), nunca `app_owner`.
 6. **Rotación:** claves de JWT por `kid` (publicar la nueva en JWKS, firmar con la nueva, retirar la vieja); API keys de terceros al menos una vez al año o ante cualquier sospecha. Una clave o token que quedó escrito en un chat, un issue o un log se rota en el momento.
@@ -830,9 +854,9 @@ jobs:
 
 ```bash
 # Cargar un secreto en ambos entornos
-wrangler secret put AUTH_PRIVATE_KEY --env dev  --config apps/auth/wrangler.jsonc
-wrangler secret put AUTH_PRIVATE_KEY --env prod --config apps/auth/wrangler.jsonc
-wrangler secret list --env prod --config apps/auth/wrangler.jsonc
+wrangler secret put AUTH_PRIVATE_KEY --env dev  --config apps/api/wrangler.auth.jsonc
+wrangler secret put AUTH_PRIVATE_KEY --env prod --config apps/api/wrangler.auth.jsonc
+wrangler secret list --env prod --config apps/api/wrangler.auth.jsonc
 ```
 
 ---
@@ -885,12 +909,12 @@ apps/e2e/
 | Cuándo | Qué corre | Contra qué | Si falla |
 |---|---|---|---|
 | En local, antes del PR, si se tocó un flujo crítico | Los tests de ese flujo | `pnpm dev` | No se abre el PR |
-| En cada PR a `develop` | `@smoke`, solo Chromium | Preview de Pages del PR | Check obligatorio: no se mergea |
+| En cada PR a `develop` | `@smoke`, solo Chromium | Preview del PR (Workers Builds) | Check obligatorio: no se mergea |
 | Después de cada deploy a dev | La suite completa | `dev.<dominio>` | Bug en Triage (`tipo:bug`, `origen:interno`, `entorno:dev`) |
 | En el PR `develop → main` | La suite completa | `dev.<dominio>` | Check obligatorio: no pasa a prod |
 | En prod | Nunca | — | Prod lo cuida Sentry (sección 11) |
 
-- Workers Builds y Pages publican el estado de cada build como check del commit en GitHub (verificado). Después de un push a `develop`, el workflow espera a que esos checks terminen y recién ahí corre contra dev.
+- Workers Builds publica el estado de cada build como check del commit en GitHub (verificado). Después de un push a `develop`, el workflow espera a que esos checks terminen y recién ahí corre contra dev.
 - La URL del preview la publica Cloudflare en el PR. Cómo leerla desde Actions **(verificar)**; si no se puede, el smoke del PR levanta la app en el runner con el `webServer` de Playwright.
 
 **Que sea rápido**
@@ -920,10 +944,10 @@ apps/e2e/
 | Workers (API, auth, webhooks) | `@sentry/cloudflare` (`withSentry`) | Errores no manejados, trazas de requests, contexto de usuario |
 | Consumidores de colas | `@sentry/cloudflare` | Errores por mensaje, con `queue`, `message_id` y `job_id` como tags |
 | Crons | `@sentry/cloudflare` + **Cron Monitors** (`withMonitor`) | Ejecuciones fallidas, demoradas o que no corrieron |
-| Frontend (Pages) | `@sentry/react` o `@sentry/vue` | Errores de JS, performance (Web Vitals), sesiones, Session Replay |
+| Frontends (Workers de estáticos) | `@sentry/react` o `@sentry/vue` | Errores de JS, performance (Web Vitals), sesiones, Session Replay |
 
 ```ts
-// apps/api-tareas/src/index.ts
+// apps/api/src/index.ts
 import * as Sentry from "@sentry/cloudflare";
 export default Sentry.withSentry(
   (env: Env) => ({
@@ -938,7 +962,7 @@ export default Sentry.withSentry(
 ```
 
 ```ts
-// apps/web/src/main.tsx
+// apps/backoffice/src/main.tsx
 Sentry.init({
   dsn: import.meta.env.VITE_SENTRY_DSN,
   environment: import.meta.env.VITE_APP_ENV,
@@ -955,7 +979,7 @@ Sentry.init({
 - Cada deploy crea un **release de Sentry** con el SHA del commit y sube **source maps** (front y Workers) en el build. El token de Sentry para subir source maps es un secreto del build.
 - **Release Health:** se mide **crash-free sessions** y **crash-free users** por release y por entorno (una sesión "crashed" es una con error no manejado).
 - **Objetivos (SLO) por defecto:** crash-free users ≥ 99,5 % y crash-free sessions ≥ 99,9 % en prod. Cada proyecto puede ajustarlos.
-- Un release nuevo que baja el crash-free por debajo del objetivo se **revierte** (rollback de Worker/Pages) y se investiga en dev.
+- Un release nuevo que baja el crash-free por debajo del objetivo se **revierte** (`wrangler rollback`) y se investiga en dev.
 - Antes de pasar a prod se revisa el crash-free y los issues nuevos del release en dev.
 
 ### 11.3 Contexto y privacidad
@@ -998,7 +1022,7 @@ Sentry.init({
 | API REST | **OpenAPI 3.1 generado desde los esquemas zod** de Hono (`@hono/zod-openapi`); cada ruta declara request, respuestas y errores | `/v1/openapi.json` por Worker + página de referencia (Scalar o Swagger UI) en dev |
 | Tipos y funciones de `/packages/*` | TypeDoc desde TSDoc | `/playbook/reference` |
 | Esquema de base de datos | Diagrama ER y diccionario generados desde las migraciones (ej. `tbls` o equivalente) | `/playbook/db` |
-| Componentes de UI | Storybook con stories de cada componente de `components/ui` | Publicado en Pages (dev) |
+| Componentes de UI | Storybook con stories de cada componente de `components/ui` | Publicado como Worker de estáticos (dev) |
 | Cambios | **Changelog automático** desde commits convencionales (Conventional Commits + changesets / release-please) | `CHANGELOG.md` y releases de GitHub |
 | Decisiones de arquitectura | ADRs (Architecture Decision Records), uno por decisión, en Markdown | `/playbook/adr/NNNN-titulo.md` |
 | Contexto para agentes | `AGENTS.md` en la raíz y en cada app: qué es, cómo se corre, cómo se testea, cómo se despliega, enlaces a estas guías | Raíz del repo y `apps/*` |
@@ -1006,7 +1030,7 @@ Sentry.init({
 | Documentación pública (manuales, ayuda, API pública) | Escrita en Notion; la referencia de la API se arma desde el OpenAPI generado | Sitio público de Notion (ver 12.1) |
 
 - **El CI genera y valida la documentación en cada PR:** OpenAPI generado sin errores, el contrato no cambia de forma incompatible sin bump de versión (diff de OpenAPI), TypeDoc y Storybook compilan.
-- El sitio de documentación (`/playbook` + OpenAPI + Storybook) se publica en Pages, en dev y protegido con Cloudflare Access (no público).
+- El sitio de documentación (`/playbook` + OpenAPI + Storybook) se publica como Worker de estáticos, en dev y protegido con Cloudflare Access (no público).
 - **Regla para la LLM:** toda tarea termina con código + tests + documentación actualizada (TSDoc, OpenAPI, README/AGENTS.md y ADR si hubo una decisión).
 
 ### 12.1 Documentación pública en Notion
@@ -1134,12 +1158,10 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 │  ├─ CODEOWNERS
 │  └─ pull_request_template.md
 ├─ apps/                     → todo lo que se despliega
-│  ├─ web/                   → frontend principal (React o Vue)
-│  ├─ site/                  → web institucional
-│  ├─ auth/                  → Worker de autenticación (solo con Better Auth propio)
-│  ├─ api-<recurso>/         → un Worker por recurso
-│  ├─ crons/  consumers/  webhooks/  realtime/
-│  ├─ backup/                → Worker de backup: Cron + cola, copia la base a R2 (sección 3.8)
+│  ├─ site/                  → web institucional (Worker de estáticos)
+│  ├─ backoffice/            → web de gestión con login (Worker de estáticos)
+│  ├─ web/                   → app web para los usuarios finales (Worker de estáticos), si el producto tiene una
+│  ├─ api/                   → todo el backend: Worker HTTP + Workers de src/workers/ (sección 14.2)
 │  ├─ e2e/                   → pruebas end to end con Playwright (sección 10.1)
 │  └─ <servicio>-py/         → servicio en otra tecnología (ej. Python), con su propio manifiesto
 ├─ packages/                 → código compartido, no se despliega solo
@@ -1164,21 +1186,34 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 - Los paquetes no dependen de apps. Dependencias entre paquetes en una sola dirección: `shared` ← `core` ← `db` / `ai` / `queue` / `storage` ← `apps`.
 - Nada de carpetas genéricas tipo `utils/` o `helpers/` gigantes: el código vive junto a la feature que lo usa; si lo usan varias, va a un paquete con nombre claro.
 
-### 14.2 Estructura interna de un Worker
+### 14.2 Estructura interna de la API
+
+Todo el backend es un solo paquete, `apps/api`, con varios Workers que se despliegan por separado.
 
 ```
-apps/api-tareas/
+apps/api/
 ├─ src/
-│  ├─ index.ts           → crea la app Hono, middleware, monta rutas, export default
-│  ├─ routes/            → un archivo por sub-recurso (tareas.ts, comentarios.ts)
+│  ├─ index.ts           → Worker HTTP: crea la app Hono, middleware, monta un router por recurso
+│  ├─ routes/            → un router por recurso (tareas.ts, comentarios.ts): el controller
 │  ├─ schemas/           → esquemas zod propios (los compartidos van a packages/shared)
+│  ├─ workers/           → los demás Workers, uno por carpeta, cada uno con su index.ts
+│  │  ├─ crons/          → Cron Triggers: scheduler + fan-out y health check (3.2, 3.10)
+│  │  ├─ consumers/      → consumidores de colas (3.3)
+│  │  ├─ webhooks/       → webhooks externos (3.7)
+│  │  ├─ backup/         → backup de la base a R2, desde prod fase 2 (3.8)
+│  │  ├─ auth/           → solo con Better Auth propio (5.1)
+│  │  └─ realtime/       → Durable Objects, si aplica (3.6)
 │  └─ env.d.ts           → tipos de bindings (generados con `wrangler types`)
-├─ test/                 → tests de rutas
-├─ wrangler.jsonc
+├─ test/                 → tests de rutas y de cada Worker
+├─ wrangler.jsonc        → Worker HTTP (`<app>-api`)
+├─ wrangler.<worker>.jsonc → uno por carpeta de src/workers/ (`<app>-crons`, `<app>-consumers`…)
 ├─ package.json
 ├─ README.md  AGENTS.md
 └─ .dev.vars.example
 ```
+
+- Solo existen las carpetas de `src/workers/` que el producto usa.
+- Un Worker de `src/workers/` no importa nada de otro ni de `routes/`; lo que comparten va a `packages/`.
 
 ### 14.3 Estructura interna de un paquete
 
@@ -1198,14 +1233,14 @@ packages/core/
 
 | Elemento | Convención | Ejemplo |
 |---|---|---|
-| Carpetas y archivos | `kebab-case` | `api-tareas/`, `use-tareas.ts` |
+| Carpetas y archivos | `kebab-case` | `backoffice/`, `use-tareas.ts` |
 | Componentes React/Vue | `PascalCase` | `TareaCard.tsx`, `TareaCard.vue` |
 | Variables y funciones | `camelCase`, verbos para funciones | `crearTarea()` |
 | Tipos e interfaces | `PascalCase` | `Tarea`, `CrearTareaInput` |
 | Constantes y env vars | `UPPER_SNAKE_CASE` | `AUTH_ISSUER` |
 | Tablas y columnas SQL | `snake_case`, tablas en plural | `tareas.workspace_id` |
 | Endpoints | sustantivos en plural, `kebab-case` | `/v1/tareas-recurrentes` |
-| Workers | `<tipo>-<recurso>[-dev]` | `api-tareas-dev` |
+| Workers | `<app>-<worker>[-dev]` | `<app>-api-dev`, `<app>-crons` |
 | Colas | `<accion>-<recurso>[-dev]` | `procesar-resumenes-dev` |
 | Ramas | `feature/`, `fix/`, `chore/` + descripción corta | `feature/subida-archivos` |
 | Tests | junto al código, `*.test.ts` | `tareas.service.test.ts` |
@@ -1224,7 +1259,7 @@ packages/core/
 
 ### 14.6 Commits y Pull Requests
 
-- **Conventional Commits:** `feat(api-tareas): agregar filtro por estado`, `fix(web): ...`, `chore`, `docs`, `test`, `refactor`. El scope es la app o paquete. Con esto se genera el changelog.
+- **Conventional Commits:** `feat(api): agregar filtro por estado`, `fix(web): ...`, `chore`, `docs`, `test`, `refactor`. El scope es la app o paquete. Con esto se genera el changelog.
 - **PRs chicos y de un solo tema.** Título en formato Conventional Commit.
 - **Plantilla de PR** (`.github/pull_request_template.md`):
   - Qué cambia y por qué.

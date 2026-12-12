@@ -59,7 +59,7 @@ Recién con el relevamiento aprobado se elige la arquitectura, partiendo de las 
 
 - [ ] Elegir la plantilla que mejor cubre lo relevado y ajustarla.
 - [ ] Decidir las **plataformas**: web, app móvil (Android nativo con Android Studio, iOS nativo o React Native para las dos), app de escritorio (Electron), extensión. El playbook define en detalle solo la web; lo demás queda en un ADR.
-- [ ] Decidir qué **piezas de Cloudflare** lleva el producto: Pages si tiene web; Workers, auth y Neon si tiene API o usuarios; Queues, Cron Triggers, R2, AI Gateway o Durable Objects según lo que haga (tabla del paso 2 de [`BOOTSTRAP_AGENT.md`](BOOTSTRAP_AGENT.md)).
+- [ ] Decidir qué **piezas de Cloudflare** lleva el producto: Workers con archivos estáticos si tiene web; Workers, auth y Neon si tiene API o usuarios; Queues, Cron Triggers, R2, AI Gateway o Durable Objects según lo que haga (tabla del paso 2 de [`BOOTSTRAP_AGENT.md`](BOOTSTRAP_AGENT.md)).
 - [ ] Elegir los **proveedores opcionales** que haga falta, solo si el producto los usa ([`PROVEEDORES.md`](../architecture/PROVEEDORES.md)).
 - [ ] Escribir `playbook/architecture/README.md` (diseño inicial, partiendo del diagrama `playbook/assets/infraestructura-v3.svg`) y `playbook/adr/0001-stack-inicial.md`.
 
@@ -161,14 +161,14 @@ Ver las secciones 1, 8 y 9 de las guidelines.
 **Cloudflare**
 - [ ] Usar la cuenta creada en el paso 0.
 - [ ] Dominio: comprarlo en Cloudflare Registrar, o agregar el que ya existe y cambiar sus nameservers por los que indica Cloudflare. Esperar a que la zona quede activa.
-- [ ] Dominios por entorno (guidelines, sección 1.2): `<dominio>` y `dev.<dominio>` en Pages; `api` y `api-dev` como custom domains de los Workers. Neon Auth activado en el proyecto de Neon de cada entorno.
+- [ ] Dominios por entorno (guidelines, sección 1.2): `<dominio>` y `dev.<dominio>` en los Workers de los frontends; `api` y `api-dev` como custom domains de los Workers. Neon Auth activado en el proyecto de Neon de cada entorno.
 - [ ] Crear solo las piezas que se eligieron en el paso 2.
 - [ ] Hyperdrive, uno por entorno, desde *Hyperdrive → Create Configuration* o con `npx wrangler hyperdrive create <app>-db-dev --connection-string="..."` (verificado). Poner el ID en el `wrangler.jsonc` de cada Worker, en `env.dev` y `env.prod`.
 - [ ] Crear por entorno los buckets de R2, las colas y lo que pida la arquitectura del producto.
 - [ ] Cargar los secretos de cada Worker con `wrangler secret put <NOMBRE> --env dev` y `--env prod`: URL de Neon Auth, DSN de Sentry, clave de la API de Linear si hay feedback desde la app.
-- [ ] Conectar cada Worker a **Workers Builds** y cada frontend a **Pages** con el repo de GitHub, el directorio raíz y las rutas a vigilar (sección 8.5).
-- [ ] **Health check** (sección 3.10): el Worker con Cron en `apps/crons`. Gratis.
-- [ ] **Backup** (sección 3.8): queda para **prod fase 2**, cuando el producto crece. Necesita Workers Paid (unos 5 USD por mes): el Worker en `apps/backup`, el bucket `<app>-backups` con sus reglas de ciclo de vida y los secretos (clave de API de Neon y clave de cifrado). Dev no lleva backup y cuesta 0.
+- [ ] Conectar cada Worker, de la API y de los frontends, a **Workers Builds** con el repo de GitHub, el directorio raíz y las rutas a vigilar (sección 8.5).
+- [ ] **Health check** (sección 3.10): el Worker con Cron en `apps/api/src/workers/crons`. Gratis.
+- [ ] **Backup** (sección 3.8): queda para **prod fase 2**, cuando el producto crece. Necesita Workers Paid (unos 5 USD por mes): el Worker en `apps/api/src/workers/backup`, el bucket `<app>-backups` con sus reglas de ciclo de vida y los secretos (clave de API de Neon y clave de cifrado). Dev no lleva backup y cuesta 0.
 
 **Cómo comprobar**
 - [ ] Un push a `develop` despliega en dev solo lo que cambió.

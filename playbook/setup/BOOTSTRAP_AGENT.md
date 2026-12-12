@@ -88,7 +88,7 @@ Con el relevamiento aprobado, se elige la arquitectura de **este** proyecto. Par
 
 | Si el producto… | Lleva |
 |---|---|
-| Tiene web | Dominio y DNS en Cloudflare, Pages (`<dominio>` y `dev.<dominio>`) |
+| Tiene web | Dominio y DNS en Cloudflare, un Worker con archivos estáticos por frontend (`<dominio>` y `dev.<dominio>`) |
 | Tiene API o usuarios | Workers con Hono, Neon Auth, Neon vía Hyperdrive |
 | Hace trabajo pesado o masivo | Queues, con su dead letter queue |
 | Hace algo programado | Cron Triggers (que solo encolan) |
@@ -145,14 +145,14 @@ Guardá las respuestas (sin datos personales innecesarios) en `project:` del est
 
 - Las cuentas ya existen desde el paso 0.
 - [manual] Dominio: si no existe, comprarlo en Cloudflare Registrar (es pago: preguntá antes). Si ya existe en otro registrador, agregarlo a Cloudflare y cambiar sus nameservers por los que indica Cloudflare (o transferirlo). Esperar a que la zona quede activa.
-- [mixto] Crear solo las piezas elegidas en el paso 2 y sus dominios por entorno (guidelines, sección 1.2): `<dominio>` y `dev.<dominio>` en Pages; `api.<dominio>` y `api-dev.<dominio>` en los Workers, como custom domains. Neon Auth se activa en el proyecto de Neon de cada entorno.
+- [mixto] Crear solo las piezas elegidas en el paso 2 y sus dominios por entorno (guidelines, sección 1.2): `<dominio>` y `dev.<dominio>` en los Workers de los frontends; `api.<dominio>` y `api-dev.<dominio>` en los Workers, como custom domains. Neon Auth se activa en el proyecto de Neon de cada entorno.
 - [manual] `wrangler login` (autorización de la persona).
 - [mixto] Neon: crear `<app>-dev` y `<app>-prod` con `neonctl` si la persona te da acceso, o guiarla en la consola. Crear los roles `app_owner` y `app_user`. Las contraseñas las guarda la persona.
 - [manual] La persona crea los Hyperdrive con el connection string directo (sin pooling): le das el comando `npx wrangler hyperdrive create <app>-db-dev --connection-string="..."` para que lo corra ella. Vos anotás los IDs (no son secretos) en el estado y en los `wrangler.jsonc`.
 - [auto] Crear buckets de R2 y colas por entorno con `wrangler`.
 - [manual] Cargar los secretos de cada Worker: le das los comandos `wrangler secret put <NOMBRE> --env dev|prod` para que los corra ella.
-- [manual] Conectar cada Worker a Workers Builds y cada frontend a Pages desde el dashboard, con directorio raíz y rutas a vigilar (sección 8.5).
-- [auto] Health check (guidelines, sección 3.10) en `apps/crons`. Todo en planes gratis: dev cuesta 0.
+- [manual] Conectar cada Worker, de la API y de los frontends, a Workers Builds desde el dashboard, con directorio raíz y rutas a vigilar (sección 8.5).
+- [auto] Health check (guidelines, sección 3.10) en `apps/api/src/workers/crons`. Todo en planes gratis: dev cuesta 0.
 - Backup (sección 3.8): no se activa en el arranque. Es de prod fase 2 y necesita Workers Paid (5 USD por mes); dejalo anotado como pendiente en el issue “Bootstrap” y se activa cuando la persona lo pida.
 
 **Chequeo [auto]:** push a `develop`, esperar el deploy y llamar al endpoint de salud; responde y llega a Neon. Cada dominio de dev responde con TLS.
