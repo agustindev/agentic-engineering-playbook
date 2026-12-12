@@ -16,6 +16,7 @@
 
 ## Antes de pedir review (autor)
 
+- Checks locales en verde antes de commitear, sin `--no-verify` (guidelines, sección 14.7).
 - CI en verde (lint, typecheck, tests, docs).
 - Plantilla de PR completa: qué cambia, por qué, cómo se probó, migraciones, docs, riesgos, rollback.
 - PR chico y de un solo tema.

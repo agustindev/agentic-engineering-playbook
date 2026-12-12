@@ -1,4 +1,5 @@
 # Control rápido antes de cada commit (guidelines, sección 14.7).
-# Lint y formato solo sobre los archivos en stage, y typecheck de lo afectado.
+# Lint y formato solo sobre los archivos en stage, y typecheck de lo afectado
+# (mismo filtro que el CI, contra la rama base develop).
 pnpm exec lint-staged
-pnpm turbo run typecheck --affected
+pnpm turbo run typecheck --filter="...[origin/develop]"

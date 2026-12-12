@@ -1,0 +1,48 @@
+# Arquitectura del producto: `<producto>`
+
+> Plantilla. La completa el Arquitecto al arrancar el proyecto (paso 8 de `docs/setup/PRIMEROS_PASOS.md`) y la mantiene al día. Describe **este** producto; cómo se construye en general está en `docs/guidelines/`. Si algo de acá contradice las guidelines, hace falta un ADR que lo justifique.
+> Se completa con lo estable. Lo que se construye en cada feature va en los specs de Linear; las decisiones, en `docs/adr/`.
+
+- Última actualización: AAAA-MM-DD
+- ADRs relacionados: `docs/adr/0001-stack-inicial.md`, …
+
+## 1. Resumen
+Qué es el producto en dos o tres frases y para quién es.
+
+## 2. Repositorios
+- Monorepo o repos separados (guidelines, sección 1.3), y por qué.
+- Lista de repos: `<org>/<repo>`.
+
+## 3. Componentes
+| Componente | Tipo | Qué hace | Carpeta |
+|---|---|---|---|
+| `web` | Frontend (Pages) | … | `apps/web` |
+| `api-<recurso>` | Worker | … | `apps/api-<recurso>` |
+| `auth` | Worker | … | `apps/auth` |
+
+## 4. Diagrama
+Un diagrama de componentes y de cómo se comunican (Mermaid o imagen en `docs/architecture/`).
+
+## 5. Datos
+- Base: Neon, con los esquemas principales y qué guarda cada uno.
+- Tablas con datos de usuario y su política de RLS (guidelines, sección 7).
+- Archivos en R2: qué buckets y para qué.
+
+## 6. Autenticación y permisos
+Proveedor elegido (guidelines, sección 5), roles y qué puede hacer cada uno.
+
+## 7. Integraciones externas
+| Servicio | Para qué | Cómo se conecta | Secretos que usa (solo el nombre) |
+|---|---|---|---|
+
+## 8. Asincronía
+Colas, crons y webhooks: qué hace cada uno y qué pasa si falla.
+
+## 9. IA (si aplica)
+Proveedor, modelos, cuotas y presupuesto (guidelines, sección 13).
+
+## 10. Entornos
+Dominios de dev y prod, y lo que difiere entre entornos.
+
+## 11. Riesgos y deuda conocida
+Lo que se sabe que hay que mejorar, con su issue de Linear.

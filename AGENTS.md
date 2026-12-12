@@ -34,7 +34,7 @@ Todo trabajo lo hace un rol, con su skill cargado. Ver `docs/team/TEAM.md`.
 ## Reglas de oro
 
 - Nada se mergea sin: tests, documentación actualizada, CI en verde y **code review de un rol distinto al autor**.
-- Nunca commitees sin checks en verde en tu máquina: hacé el cambio, corré `pnpm lint`, `pnpm typecheck` y `pnpm test` (o `pnpm turbo run lint typecheck test --affected`), y recién si pasan commiteá y abrí el PR. Nunca uses `--no-verify` ni `HUSKY=0`: si un hook falla, arreglá la causa. Los hooks de `.husky/` y de `.claude/settings.json` lo controlan (guidelines, sección 14.7), y después CI vuelve a correr todo.
+- Nunca commitees sin checks en verde en tu máquina: hacé el cambio, corré `pnpm lint`, `pnpm typecheck` y `pnpm test` (o solo lo afectado: `pnpm turbo run lint typecheck test --filter=...[origin/develop]`), y recién si pasan commiteá y abrí el PR. Nunca uses `--no-verify` ni `HUSKY=0`: si un hook falla, arreglá la causa. Los hooks de `.husky/` y de `.claude/settings.json` lo controlan (guidelines, sección 14.7), y después CI vuelve a correr todo.
 - Nunca se despliega a prod a mano: prod solo por merge a `main`.
 - Nunca secretos en el código, logs ni respuestas.
 - Comandos estándar en todas las apps: `pnpm dev`, `build`, `test`, `lint`, `typecheck`.

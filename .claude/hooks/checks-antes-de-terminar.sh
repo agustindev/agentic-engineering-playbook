@@ -16,7 +16,7 @@ cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 [ -f package.json ] || exit 0
 [ -n "$(git status --porcelain 2>/dev/null)" ] || exit 0
 
-if ! salida=$(pnpm turbo run lint typecheck test --affected 2>&1); then
+if ! salida=$(pnpm turbo run lint typecheck test --filter="...[origin/develop]" 2>&1); then
   echo "Los checks locales fallaron. Arreglalos antes de terminar o de commitear:" >&2
   tail -n 60 <<<"$salida" >&2
   exit 2

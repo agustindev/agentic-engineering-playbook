@@ -2,10 +2,10 @@
 
 > Metodología de desarrollo y baseline técnico **genérico y reutilizable** para productos web (frontend + backend) sobre Cloudflare + Neon.
 > Define **infraestructura, patrones de diseño, frontend, autenticación, seguridad, entornos y despliegue**. No define la arquitectura de ningún producto: eso va en un documento aparte de **Arquitectura del producto**, que se apoya en este.
-> Se copia tal cual a cada proyecto nuevo. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
+> Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance actual: **solo web** (sin apps móviles ni desktop).
 
-Versión 15 · 12/12/2026
+Versión 16 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `docs/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `docs/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -103,7 +103,7 @@ Reglas del monorepo:
 
 Reglas de repos separados:
 - Contratos de API versionados (OpenAPI o un paquete `contracts` publicado) para que front y back no se rompan sin aviso.
-- Estas guías se referencian desde un repo central versionado (submódulo o link a una versión fija), no se copian a mano.
+- Estas guías se copian en cada repo en la **misma versión** (la que figura arriba de este documento) y se actualizan juntas, en un PR por repo. No se editan por separado en un repo.
 
 ### 1.4 Estructura del monorepo (resumen; detalle en la sección 14)
 
@@ -825,17 +825,19 @@ Sentry.init({
 
 ### 11.4 Alertas
 
+**Todo error nuevo va a Linear**, al team del proyecto (sección 18.4): una sola alerta de Sentry, “Todo error nuevo → Linear”, crea el issue con cada error nuevo y con cada regresión, de cualquier prioridad. Linear es donde se decide qué se arregla. Las alertas de **alta prioridad**, además, avisan por **mail**.
+
 | Alerta | Condición | Canal |
 |---|---|---|
-| Issue nuevo en prod | Primer evento de un error | Mail / Slack |
-| Pico de errores | Tasa de errores > umbral en 5 min | Mail / Slack |
-| Crash-free bajo | Crash-free users < objetivo en el release actual | Mail / Slack |
-| Cron fallido o no ejecutado | Cron Monitor en estado `error` o `missed` | Mail / Slack |
-| Mensajes en DLQ | Cualquier mensaje en una dead letter queue | Mail / Slack |
-| Latencia | p95 de un endpoint > umbral | Slack |
+| Error nuevo o regresión en prod | Primer evento de un error, o un error resuelto que vuelve | Linear (siempre) + mail si es de alta prioridad |
+| Pico de errores | Tasa de errores > umbral en 5 min | Mail (alta prioridad) |
+| Crash-free bajo | Crash-free users < objetivo en el release actual | Mail (alta prioridad) |
+| Cron fallido o no ejecutado | Cron Monitor en estado `error` o `missed` | Mail (alta prioridad) |
+| Mensajes en DLQ | Cualquier mensaje en una dead letter queue | Mail |
+| Latencia | p95 de un endpoint > umbral | Mail |
 
-- Alertas de dev van a un canal aparte o se silencian; solo prod notifica.
-- Todo issue de prod se asigna, se resuelve con un PR (con test) y se marca resuelto en el release que lo corrige.
+- Las alertas de dev se silencian: solo prod notifica.
+- Todo error de prod llega como issue a Linear, se arregla con un PR (con test) y se marca resuelto en el release que lo corrige. Al completar el issue en Linear, el error se resuelve solo en Sentry.
 
 ### 11.5 Logs y métricas
 
@@ -921,28 +923,7 @@ Los specs viven en Linear (sección 18.7), pero las **decisiones** quedan siempr
 - El ADR de producto lo redacta el PO y el de arquitectura el Arquitecto, con el nivel de modelo Estándar (sección 17).
 - Un ADR reemplazado no se borra: se marca *Reemplazado por NNNN*.
 
-**Plantilla corta**
-```markdown
-# NNNN. Título de la decisión
-
-- Estado: Propuesto | Aceptado | Reemplazado por NNNN
-- Fecha: AAAA-MM-DD
-- Tipo: producto | arquitectura
-- Spec / issue: <enlace al documento o issue de Linear>
-
-## Contexto
-Qué pasa y por qué hay que decidir ahora.
-
-## Opciones consideradas
-1. Opción A: a favor y en contra.
-2. Opción B: a favor y en contra.
-
-## Decisión
-Qué se eligió, en una o dos frases.
-
-## Consecuencias
-Qué cambia, qué se gana, qué se pierde y qué hay que hacer después.
-```
+**Plantilla:** `docs/adr/0000-plantilla.md` (estado, fecha, tipo, enlace al spec o issue de Linear, contexto, opciones consideradas, decisión y consecuencias). Es la única copia: no se duplica en otro lado.
 
 ---
 
@@ -1002,6 +983,11 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 ├─ turbo.json                → pipeline de tareas y caché
 ├─ tsconfig.base.json        → config TypeScript compartida
 ├─ .editorconfig  .gitignore  .nvmrc  .env.example
+├─ .husky/                   → hooks de git: pre-commit y pre-push (sección 14.7)
+├─ .claude/
+│  ├─ settings.json          → hooks de Claude Code (sección 14.7)
+│  ├─ hooks/                 → scripts de esos hooks
+│  └─ skills/<rol>/SKILL.md  → un skill por rol del equipo
 ├─ .github/
 │  ├─ workflows/             → ci.yml, migrate.yml, docs.yml
 │  ├─ CODEOWNERS
@@ -1020,9 +1006,11 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 ├─ tools/                    → scripts de desarrollo, generadores, seeds, CLIs internas
 └─ docs/
    ├─ guidelines/            → este documento
-   ├─ architecture/          → arquitectura del producto
-   ├─ adr/                   → decisiones (NNNN-titulo.md)
-   ├─ business/              → definiciones de negocio y producto
+   ├─ team/                  → TEAM.md (roles y flujo) y CODE_REVIEW.md
+   ├─ setup/                 → PRIMEROS_PASOS.md, BOOTSTRAP_AGENT.md y la plantilla de estado
+   ├─ architecture/          → arquitectura del producto (parte de la plantilla README.md)
+   ├─ adr/                   → decisiones (NNNN-titulo.md), plantilla en 0000-plantilla.md
+   ├─ business/              → definiciones de negocio y producto (parte de la plantilla README.md)
    └─ reference/  db/        → documentación generada
 ```
 
@@ -1110,8 +1098,8 @@ Para no commitear código roto hay **dos controles**: uno local, en la máquina 
 
 | Momento | Qué corre | Herramienta |
 |---|---|---|
-| Antes de cada commit (`pre-commit`) | Lint y formato sobre los archivos en stage; typecheck de los paquetes afectados | Husky + lint-staged + `turbo run typecheck --affected` |
-| Antes de cada push (`pre-push`) | Tests de los paquetes afectados | Husky + `turbo run test --affected` |
+| Antes de cada commit (`pre-commit`) | Lint y formato sobre los archivos en stage; typecheck de los paquetes afectados | Husky + lint-staged + `turbo run typecheck --filter=...[origin/develop]` |
+| Antes de cada push (`pre-push`) | Tests de los paquetes afectados | Husky + `turbo run test --filter=...[origin/develop]` |
 | Antes de que un agente dé por terminado un cambio | Lint, typecheck y tests de lo afectado; si fallan, el agente sigue hasta arreglarlo | Hook `Stop` de Claude Code |
 | Cuando un agente intenta saltear los hooks | Bloquea `--no-verify`, `git commit -n` y `HUSKY=0` | Hook `PreToolUse` de Claude Code |
 | En cada PR | Todo de nuevo, completo | GitHub Actions (checks obligatorios) |
@@ -1119,7 +1107,7 @@ Para no commitear código roto hay **dos controles**: uno local, en la máquina 
 **Archivos que vienen con el playbook**
 - `.husky/pre-commit` y `.husky/pre-push`: los hooks de git.
 - `.claude/settings.json` con dos hooks de Claude Code (vale para todos los que abran el repo con Claude Code):
-  - `Stop` → `.claude/hooks/checks-antes-de-terminar.sh`: si hay cambios, corre `pnpm turbo run lint typecheck test --affected`; si falla, sale con código 2 y Claude Code no deja terminar y le pasa el error al agente. Para no entrar en bucle, si ya bloqueó una vez en ese turno (`stop_hook_active`), deja pasar.
+  - `Stop` → `.claude/hooks/checks-antes-de-terminar.sh`: si hay cambios, corre `pnpm turbo run lint typecheck test --filter=...[origin/develop]`; si falla, sale con código 2 y Claude Code no deja terminar y le pasa el error al agente. Para no entrar en bucle, si ya bloqueó una vez en ese turno (`stop_hook_active`), deja pasar.
   - `PreToolUse` sobre `Bash` → `.claude/hooks/bloquear-no-verify.sh`: si el comando saltea los hooks, sale con código 2 y Claude Code bloquea el comando.
 
 **Configuración en el `package.json` raíz**
@@ -1133,7 +1121,7 @@ Para no commitear código roto hay **dos controles**: uno local, en la máquina 
 }
 ```
 - Se instala con `pnpm add -D husky lint-staged` en la raíz. El script `prepare` instala los hooks solo en cada `pnpm install`, así que nadie tiene que acordarse.
-- `--affected` es de Turborepo (versión 2.1 o posterior **(verificar en la versión del proyecto)**): corre solo lo que cambió respecto de `main`. Si un proyecto no lo tiene, se usa `--filter=...[origin/main]`.
+- Local y CI usan la **misma forma** de correr solo lo afectado: el filtro de Turborepo `--filter=...[<rama base>]` (sección 8.5). En local la base es `origin/develop`, porque las ramas `feature/*` salen de `develop`; en CI es la rama destino del PR.
 - Alternativa equivalente: **lefthook**, si el proyecto prefiere un solo archivo de configuración. Se elige uno, no los dos.
 
 **Reglas**
@@ -1346,7 +1334,7 @@ Cómo trabaja el agente con Linear:
 - Los issues vinculados muestran el ícono de Sentry en las listas y tableros, con link al error.
 
 El flujo:
-1. **Alerta → issue (verificado).** Una regla de alerta de Sentry con la acción *Linear* crea el issue sola, con team, label, prioridad y asignado elegidos en la regla. La configuración recomendada es **una sola alerta por organización**, “Todo error nuevo → Linear”: se dispara con cada issue nuevo y con cada regresión, de **todos** los proyectos y de cualquier prioridad, con labels `tipo:bug` y `origen:sentry`. Linear es la herramienta central donde se decide qué se arregla; las alertas por mail pueden quedar solo como aviso. Crear una alerta sobre todos los proyectos requiere ser Owner o Manager de la organización de Sentry; si no, se conecta cada proyecto. Detalle en `docs/setup/PRIMEROS_PASOS.md`, paso 3.
+1. **Alerta → issue (verificado).** Una regla de alerta de Sentry con la acción *Linear* crea el issue sola, con team, label, prioridad y asignado elegidos en la regla. La configuración recomendada es **una sola alerta por organización**, “Todo error nuevo → Linear”: se dispara con cada issue nuevo y con cada regresión, de **todos** los proyectos y de cualquier prioridad, con labels `tipo:bug` y `origen:sentry`. Linear es la herramienta central donde se decide qué se arregla; las alertas de alta prioridad, además, avisan por mail (sección 11.4). Crear una alerta sobre todos los proyectos requiere ser Owner o Manager de la organización de Sentry; si no, se conecta cada proyecto. Detalle en `docs/setup/PRIMEROS_PASOS.md`, paso 3.
 2. **Triage humano.** La persona responsable mira Triage y decide: descartar, dejarlo para después o pedir el arreglo.
 3. **Análisis y arreglo (beta, verificado).** Con el *Sentry Agent for Linear* instalado, se asigna el issue a Sentry o se comenta `@sentry` y Sentry corre su análisis de causa raíz (Seer) y puede proponer el arreglo. Con la ejecución automática **apagada**, el agente pide confirmación con botones antes de correr: ese es el clic de aprobación. Hay un interruptor para que abra el PR solo cuando el arreglo está listo.
 4. **El arreglo pasa por el flujo normal.** El PR de Sentry, o el de un agente `rol:back` / `rol:front` que tomó el análisis, va a **En revisión** y sigue code review, CI y QA como cualquier cambio. Nada llega a prod sin el merge humano a `main`.
@@ -1443,4 +1431,4 @@ Cada proyecto decide si lo implementa. La recomendación es que uno de los canal
 - Plan de Sentry según volumen de eventos y replays; objetivos de crash-free por proyecto.
 - Plan de Linear cuando el límite de issues del plan Free no alcance.
 - Plan de Notion y si se usa dominio propio para la documentación pública.
-- Puntos marcados **(verificar)** en las secciones 12.1 (Notion) y 18 (Linear y Sentry).
+- Puntos marcados **(verificar)** en todo el playbook: en estas guidelines (secciones 12.1 y 18), en `docs/setup/PRIMEROS_PASOS.md` y en `docs/setup/BOOTSTRAP_AGENT.md`. Se buscan con `grep -rn "(verificar)" docs`.

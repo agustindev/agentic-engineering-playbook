@@ -1,2 +1,2 @@
 # Control antes de subir (guidelines, sección 14.7): tests de lo afectado.
-pnpm turbo run test --affected
+pnpm turbo run test --filter="...[origin/develop]"

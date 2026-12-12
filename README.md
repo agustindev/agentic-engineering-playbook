@@ -44,8 +44,8 @@
 │  ├─ setup/PRIMEROS_PASOS.md        → cómo dejar todas las herramientas creadas y conectadas (personas)
 │  ├─ setup/BOOTSTRAP_AGENT.md       → runbook para que un agente levante el proyecto desde cero
 │  ├─ setup/bootstrap-state.template.yaml → estado del bootstrap, para retomar
-│  ├─ architecture/                  → (por proyecto) arquitectura del producto
-│  ├─ business/                      → (por proyecto) definiciones de negocio y producto
+│  ├─ architecture/README.md         → plantilla de la arquitectura del producto
+│  ├─ business/README.md             → plantilla de la definición de negocio y producto
 │  └─ adr/0000-plantilla.md          → decisiones de producto y de arquitectura (ADRs), siempre en el repo
 ├─ .claude/skills/<rol>/SKILL.md     → un skill por rol del equipo
 ├─ .claude/settings.json + hooks/    → hooks de Claude Code: checks antes de terminar y bloqueo de --no-verify

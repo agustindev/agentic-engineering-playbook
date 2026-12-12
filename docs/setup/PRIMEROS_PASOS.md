@@ -98,7 +98,7 @@ Linear es la herramienta central: ahí se decide qué se arregla, sea cual sea l
 - [ ] Fuente: **todos los proyectos** de la organización. Solo Owners y Managers de la organización pueden crear alertas sobre todos los proyectos (verificado). Si no tenés ese permiso, conectá cada proyecto a la alerta uno por uno.
 - [ ] Acción: **Linear** (crear un issue de Linear). En el modal *Linear Settings*, elegir el team del producto, el label (`tipo:bug` y `origen:sentry`) y la prioridad (verificado).
 - [ ] El modal no muestra un campo de estado. Con Triage activo en el team, los issues que crean las integraciones deberían entrar a **Triage** **(verificar)**.
-- [ ] Las alertas por mail que ya existan (por ejemplo las de prioridad alta) pueden quedar, solo como aviso por mail. Ninguna otra alerta necesita la acción de Linear, así no se duplican issues.
+- [ ] Las alertas de **alta prioridad** (pico de errores, crash-free bajo, cron fallido) avisan además por **mail** (sección 11.4). Ninguna otra alerta necesita la acción de Linear, así no se duplican issues.
 
 **Opcional: análisis y arreglo desde Linear**
 - [ ] Instalar el *Sentry Agent for Linear* (beta). Dejar la ejecución automática **apagada**, para que pida confirmación con un botón antes de analizar.
@@ -174,7 +174,7 @@ Ver la sección 12.1 de las guidelines.
 
 - [ ] Abrir el repo en Claude Code. Los skills de `.claude/skills/` (uno por rol) y `AGENTS.md` se leen desde el repo.
 - [ ] Confirmar que están conectados el MCP de Linear (paso 2) y, si se usa, el de Notion (paso 7).
-- [ ] Completar `docs/architecture/` y `docs/business/` con lo estable del producto.
+- [ ] Completar `docs/architecture/README.md` (Arquitecto) y `docs/business/README.md` (Product Owner) con lo estable del producto: las dos plantillas vienen con el playbook.
 - [ ] Confirmar que existe `docs/adr/` con la plantilla `0000-plantilla.md` (viene con el playbook) y escribir el primer ADR, `0001-stack-inicial.md`, con las decisiones del stack y los enlaces a Linear. Desde ahí, todo cambio de definición de producto o de arquitectura deja su ADR en el mismo PR (guidelines, sección 12.2).
 
 **Cómo comprobar**
