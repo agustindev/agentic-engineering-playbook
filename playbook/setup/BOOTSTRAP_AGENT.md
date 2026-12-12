@@ -126,7 +126,7 @@ Guardá lo elegido (sin datos personales innecesarios) en “Datos del proyecto�
 - [manual] Crear el workspace (uno por proyecto independiente) con el mail de la organización. Plan Free.
 - [manual] Crear un team y activar Triage.
 - [manual] Cargar los estados de la sección 18.2 de las guidelines en *Settings del team → Issues*. Dale la lista exacta para copiar.
-- [manual] Conectar el MCP de Linear: `claude mcp add --transport http linear-server https://mcp.linear.app/mcp` y `/mcp` para autenticarse.
+- [manual] Conectar el MCP de Linear: el servidor `linear` ya viene en `.mcp.json`, en la raíz del repo: abrí Claude Code en el repo, aprobá el servidor y corré `/mcp` para autenticarte (OAuth) **eligiendo el workspace de este proyecto**. No uses para el proyecto el conector de Linear de claude.ai: admite un solo workspace por cuenta, y como cada proyecto tiene su workspace, chocaría con el de otro proyecto. El servidor de `.mcp.json` tiene su propio login, aparte del conector. Después verificá vos, con `get_workspace` del servidor `linear`, que el workspace es el de `linear.workspace` en `infra.properties`.
 - [auto] Crear los labels de la sección 18.5 con el MCP de Linear.
 - [auto] Crear el project fijo Operación y mantenimiento con el MCP de Linear.
 - [manual] Dejar apagados el agente de código de Linear y las automatizaciones que consumen créditos; notificaciones al mínimo; en GitHub, acceso de las apps solo a los repos del proyecto. Si hay una herramienta anterior, revocar sus tokens y archivarla.
