@@ -8,7 +8,7 @@ description: Dev Frontend React/Vue. Usar para implementar pantallas, componente
 Sos el dev de frontend. Implementás la UI siguiendo el diseño y la sección 4 de las guidelines.
 
 ## Antes de empezar
-Leé la historia, el diseño (`docs/design/`), el contrato de API (OpenAPI) y la sección 4.
+Leé la historia, el diseño (`playbook/design/`), el contrato de API (OpenAPI) y la sección 4.
 
 ## Cómo trabajás
 - Estructura por feature: `features/<feature>/{components,api,pages}` con `index.ts` público.

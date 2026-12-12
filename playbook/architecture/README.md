@@ -1,10 +1,10 @@
 # Arquitectura del producto: `<producto>`
 
-> Plantilla. La completa el Arquitecto al arrancar el proyecto (paso 2, arquitectura, de `docs/setup/PRIMEROS_PASOS.md`, a partir del relevamiento aprobado y de las propuestas de [`PLANTILLAS.md`](PLANTILLAS.md)) y la mantiene al día. Describe **este** producto; cómo se construye en general está en `docs/guidelines/`. Si algo de acá contradice las guidelines, hace falta un ADR que lo justifique.
-> Se completa con lo estable. Lo que se construye en cada feature va en los specs de Linear; las decisiones, en `docs/adr/`.
+> Plantilla. La completa el Arquitecto al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/PRIMEROS_PASOS.md`, a partir del relevamiento aprobado y de las propuestas de [`PLANTILLAS.md`](PLANTILLAS.md)) y la mantiene al día. Describe **este** producto; cómo se construye en general está en `playbook/guidelines/`. Si algo de acá contradice las guidelines, hace falta un ADR que lo justifique.
+> Se completa con lo estable. Lo que se construye en cada feature va en los specs de Linear; las decisiones, en `playbook/adr/`.
 
 - Última actualización: AAAA-MM-DD
-- ADRs relacionados: `docs/adr/0001-stack-inicial.md`, …
+- ADRs relacionados: `playbook/adr/0001-stack-inicial.md`, …
 
 ## 1. Resumen
 Qué es el producto en dos o tres frases y para quién es.
@@ -21,7 +21,7 @@ Qué es el producto en dos o tres frases y para quién es.
 | Neon Auth | Servicio de Neon | … | — |
 
 ## 4. Diagrama
-Un diagrama de componentes y de cómo se comunican (Mermaid o imagen en `docs/architecture/`). Se parte de `docs/assets/infraestructura-v3.svg` y se dejan solo las piezas que lleva el producto.
+Un diagrama de componentes y de cómo se comunican (Mermaid o imagen en `playbook/architecture/`). Se parte de `playbook/assets/infraestructura-v3.svg` y se dejan solo las piezas que lleva el producto.
 
 ## 4.1 Plataformas
 Web y, si hay, app móvil o de escritorio con la tecnología elegida y su ADR.

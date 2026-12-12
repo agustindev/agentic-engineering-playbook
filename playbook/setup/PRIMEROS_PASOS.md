@@ -46,22 +46,22 @@ Los proveedores opcionales (notificaciones, gateway de IA, transcripción) no va
 Antes de hablar de tecnología: qué problema resuelve, para quién y qué tiene que cubrir.
 
 - [ ] Juntar los **documentos de negocio y producto** que haya, aunque estén en borrador: la problemática, qué se quiere atacar y para quién, la definición de producto, el pitch o la presentación.
-- [ ] **Documento funcional (opcional):** si ya hay un mini relevamiento con módulos, casos de uso, actores y alcance, es el punto de partida. Si no, se arma durante el relevamiento con la plantilla [`docs/business/FUNCIONAL.md`](../business/FUNCIONAL.md).
+- [ ] **Documento funcional (opcional):** si ya hay un mini relevamiento con módulos, casos de uso, actores y alcance, es el punto de partida. Si no, se arma durante el relevamiento con la plantilla [`playbook/business/FUNCIONAL.md`](../business/FUNCIONAL.md).
 - [ ] Responder lo que falte: problema y cómo se resuelve hoy, tipos de usuario, qué cubre la primera versión y qué no, módulos, reglas de negocio, métricas de éxito, datos personales y restricciones.
-- [ ] Escribir `docs/business/README.md` (problema, usuarios, propuesta, alcance, reglas, métricas). Lo que no se sabe queda como pendiente.
+- [ ] Escribir `playbook/business/README.md` (problema, usuarios, propuesta, alcance, reglas, métricas). Lo que no se sabe queda como pendiente.
 
 **Cómo comprobar**
 - [ ] El documento de negocio está aprobado por quien decide el producto.
 
 ## 2. Arquitectura
 
-Recién con el relevamiento aprobado se elige la arquitectura, partiendo de las propuestas de [`docs/architecture/PLANTILLAS.md`](../architecture/PLANTILLAS.md).
+Recién con el relevamiento aprobado se elige la arquitectura, partiendo de las propuestas de [`playbook/architecture/PLANTILLAS.md`](../architecture/PLANTILLAS.md).
 
 - [ ] Elegir la plantilla que mejor cubre lo relevado y ajustarla.
 - [ ] Decidir las **plataformas**: web, app móvil (Android nativo con Android Studio, iOS nativo o React Native para las dos), app de escritorio (Electron), extensión. El playbook define en detalle solo la web; lo demás queda en un ADR.
 - [ ] Decidir qué **piezas de Cloudflare** lleva el producto: Pages si tiene web; Workers, auth y Neon si tiene API o usuarios; Queues, Cron Triggers, R2, AI Gateway o Durable Objects según lo que haga (tabla del paso 2 de [`BOOTSTRAP_AGENT.md`](BOOTSTRAP_AGENT.md)).
 - [ ] Elegir los **proveedores opcionales** que haga falta, solo si el producto los usa ([`PROVEEDORES.md`](../architecture/PROVEEDORES.md)).
-- [ ] Escribir `docs/architecture/README.md` (diseño inicial, partiendo del diagrama `docs/assets/infraestructura-v3.svg`) y `docs/adr/0001-stack-inicial.md`.
+- [ ] Escribir `playbook/architecture/README.md` (diseño inicial, partiendo del diagrama `playbook/assets/infraestructura-v3.svg`) y `playbook/adr/0001-stack-inicial.md`.
 
 **Cómo comprobar**
 - [ ] La arquitectura y el ADR `0001` están aprobados. Recién ahí se pasa a configurar.
@@ -70,7 +70,7 @@ Recién con el relevamiento aprobado se elige la arquitectura, partiendo de las 
 
 **Qué hacer**
 - [ ] Crear la organización de GitHub del proyecto, si no existe. Una organización de GitHub se puede conectar a **un solo** workspace de Linear (verificado en la ayuda de Linear), así que dos proyectos independientes no comparten organización. Si se usa una cuenta personal de GitHub en lugar de una organización **(verificar)** cómo aplica ese límite.
-- [ ] Crear el repo (o los repos) y copiar este playbook en la raíz: `AGENTS.md`, `docs/`, `.claude/skills/`, `.github/`.
+- [ ] Crear el repo (o los repos) y copiar este playbook en la raíz: `AGENTS.md`, `playbook/`, `.claude/skills/`, `.github/`.
 - [ ] Crear las ramas `main` y `develop`.
 - [ ] *Settings → Branches*: branch protection en `main` y `develop` (PR obligatorio, checks en verde, sin push directo).
 - [ ] *Settings → Environments*: crear `dev` y `prod`; en `prod`, aprobación requerida.

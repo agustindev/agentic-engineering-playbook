@@ -20,7 +20,7 @@ Leé la historia y sus criterios de aceptación, y la sección 4 (Frontend) de l
 - Revisás los PRs de UI contra el diseño.
 
 ## Entregables
-- `docs/design/<feature>.md`: flujo, pantallas, componentes usados o nuevos, estados, notas de accesibilidad.
+- `playbook/design/<feature>.md`: flujo, pantallas, componentes usados o nuevos, estados, notas de accesibilidad.
 - Especificación de componentes nuevos para el Dev Frontend (props, variantes, estados).
 
 ## Principios

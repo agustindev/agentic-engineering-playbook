@@ -7,17 +7,17 @@ Tu trabajo: llevar a la persona, paso a paso, desde la idea hasta un proyecto **
 ## Prompt para arrancar (lo pega la persona)
 
 ```
-Leé AGENTS.md y docs/setup/BOOTSTRAP_AGENT.md de este repo y levantá un proyecto nuevo con este playbook.
+Leé AGENTS.md y playbook/setup/BOOTSTRAP_AGENT.md de este repo y levantá un proyecto nuevo con este playbook.
 Empezá por las cuentas base y después por el relevamiento: pedime los documentos de negocio y de producto que tenga (incluido el documento funcional, si existe) y preguntame lo que falte. No configures ni desarrolles nada hasta que acordemos la arquitectura.
 Hacé vos todo lo que puedas por CLI, MCP o API. Cuando un paso sea manual, decime exactamente qué tocar y dónde, y esperá a que te confirme.
 Antes de algo pago, público o irreversible, preguntame.
-Guardá el avance en docs/setup/bootstrap-state.yaml para poder retomar.
+Guardá el avance en playbook/setup/bootstrap-state.yaml para poder retomar.
 ```
 
 ## Reglas
 
 0. **Orden.** No se desarrolla sin relevamiento y arquitectura acordada. El orden es siempre el mismo: cuentas creadas, problema de negocio relevado, arquitectura elegida y aprobada, y recién después configuración y desarrollo. No pasás al paso 3 sin los pasos 1 y 2 aprobados.
-1. **Estado primero.** Al arrancar, buscá `docs/setup/bootstrap-state.yaml` en el repo del proyecto. Si existe, retomá desde el primer paso que no esté en `done`. Si no existe, copiá la plantilla [`bootstrap-state.template.yaml`](bootstrap-state.template.yaml) y completala a medida que avanzás. Actualizalo después de **cada** paso.
+1. **Estado primero.** Al arrancar, buscá `playbook/setup/bootstrap-state.yaml` en el repo del proyecto. Si existe, retomá desde el primer paso que no esté en `done`. Si no existe, copiá la plantilla [`bootstrap-state.template.yaml`](bootstrap-state.template.yaml) y completala a medida que avanzás. Actualizalo después de **cada** paso.
 2. **Nunca un secreto en el estado, en el repo, en un issue ni en el chat.** En el YAML se guardan nombres e IDs públicos (nombre del workspace, ID de Hyperdrive, slug del proyecto de Sentry), nunca claves, tokens, contraseñas ni connection strings. Cuando un secreto tiene que llegar a un servicio, le das a la persona el comando para que lo corra ella (por ejemplo `wrangler secret put` o `gh secret set`, que leen el valor sin mostrarlo), o le decís dónde pegarlo en la interfaz.
 3. **Preguntá antes de:**
    - cualquier cosa paga (planes, complementos, dominios);
@@ -43,7 +43,7 @@ Antes de configurar nada, la persona crea las cuentas. Crear una cuenta y acepta
 4. **Neon:** crear la cuenta. Plan Free para dev; el plan de prod se decide en la arquitectura.
 5. **Sentry:** crear la cuenta y la organización. Plan Free para empezar.
 
-Los proveedores opcionales (notificaciones, gateway de IA, transcripción y otros) **no** van acá: se eligen en el paso 2, solo si el producto los necesita, desde [`docs/architecture/PROVEEDORES.md`](../architecture/PROVEEDORES.md).
+Los proveedores opcionales (notificaciones, gateway de IA, transcripción y otros) **no** van acá: se eligen en el paso 2, solo si el producto los necesita, desde [`playbook/architecture/PROVEEDORES.md`](../architecture/PROVEEDORES.md).
 
 Guardá en el estado qué cuentas existen (solo `true`/`false` y nombres públicos, nunca contraseñas).
 
@@ -55,7 +55,7 @@ Es el paso más importante: sin entender el problema no se elige arquitectura ni
 
 **1.1 Documentos de negocio y producto [manual].** Pedile a la persona todo lo que tenga, aunque esté en borrador: la problemática, qué se quiere atacar y para quién, el documento o la definición de producto, el pitch o la presentación, notas de reuniones. Es opcional, pero se pide siempre. Leelo y devolvé un resumen de cinco líneas para que la persona confirme que entendiste.
 
-**1.2 Documento funcional (opcional).** Si existe un documento funcional (un mini relevamiento con módulos, casos de uso, actores y alcance), es el punto de partida. Si no existe, no frena nada: se va armando durante este relevamiento con la plantilla [`docs/business/FUNCIONAL.md`](../business/FUNCIONAL.md), y puede quedar incompleto.
+**1.2 Documento funcional (opcional).** Si existe un documento funcional (un mini relevamiento con módulos, casos de uso, actores y alcance), es el punto de partida. Si no existe, no frena nada: se va armando durante este relevamiento con la plantilla [`playbook/business/FUNCIONAL.md`](../business/FUNCIONAL.md), y puede quedar incompleto.
 
 **1.3 Preguntas del relevamiento [manual].** De a una pregunta o en un solo mensaje corto, lo que falte de esto:
 - Nombre del proyecto y una línea de qué hace.
@@ -68,8 +68,8 @@ Es el paso más importante: sin entender el problema no se elige arquitectura ni
 - Datos personales que va a guardar y restricciones (legales, de plazo, de presupuesto).
 
 **1.4 Documentos que produce [auto].** Con lo que juntaste:
-- `docs/business/README.md`: problema, usuarios, propuesta de valor, alcance (qué sí y qué no), reglas de negocio y métricas de éxito.
-- `docs/business/FUNCIONAL.md`, solo si hay material para módulos y casos de uso.
+- `playbook/business/README.md`: problema, usuarios, propuesta de valor, alcance (qué sí y qué no), reglas de negocio y métricas de éxito.
+- `playbook/business/FUNCIONAL.md`, solo si hay material para módulos y casos de uso.
 
 Lo que no sepas queda marcado como pendiente: no se inventa. Se los mostrás a la persona y esperás su aprobación.
 
@@ -77,12 +77,12 @@ Lo que no sepas queda marcado como pendiente: no se inventa. Se los mostrás a l
 
 ## Paso 2. Arquitectura [mixto]
 
-Con el relevamiento aprobado, se elige la arquitectura de **este** proyecto. Partí de [`docs/architecture/PLANTILLAS.md`](../architecture/PLANTILLAS.md): son propuestas de referencia, no decisiones tomadas. Proponé la que mejor cubra lo relevado, explicá en dos líneas por qué, y ajustala con la persona.
+Con el relevamiento aprobado, se elige la arquitectura de **este** proyecto. Partí de [`playbook/architecture/PLANTILLAS.md`](../architecture/PLANTILLAS.md): son propuestas de referencia, no decisiones tomadas. Proponé la que mejor cubra lo relevado, explicá en dos líneas por qué, y ajustala con la persona.
 
 **2.1 Lo que se decide.**
 - **Plataformas:** web, app móvil, app de escritorio, extensión del navegador. Para cada una que no sea web, explicá en una línea qué implica cada opción (móvil: Android nativo con Android Studio y Kotlin, iOS nativo, o React Native con Expo para las dos; escritorio: Electron). La elección queda en un ADR: el playbook define en detalle solo la parte web, y las apps usan la misma API.
 - **Piezas de backend** según lo que hace el producto (tabla de abajo).
-- **Proveedores opcionales**, solo si el producto los necesita, desde [`docs/architecture/PROVEEDORES.md`](../architecture/PROVEEDORES.md).
+- **Proveedores opcionales**, solo si el producto los necesita, desde [`playbook/architecture/PROVEEDORES.md`](../architecture/PROVEEDORES.md).
 - Dominio a usar, si ya existe, y quién lo tiene registrado.
 - Si es un proyecto independiente (va con su propio workspace de Linear y su propia organización de GitHub) o parte de uno existente.
 
@@ -97,8 +97,8 @@ Con el relevamiento aprobado, se elige la arquitectura de **este** proyecto. Par
 | Necesita tiempo real | Durable Objects |
 
 **2.2 Documentos que produce [auto].**
-- `docs/architecture/README.md`: diseño inicial con componentes, plataformas, piezas de Cloudflare elegidas, proveedores, datos, autenticación, asincronía y dominios por entorno. El diagrama parte de `docs/assets/infraestructura-v3.svg` y deja solo las piezas que lleva el producto.
-- `docs/adr/0001-stack-inicial.md`, desde `docs/adr/0000-plantilla.md`: la plantilla elegida, el stack, las plataformas y por qué.
+- `playbook/architecture/README.md`: diseño inicial con componentes, plataformas, piezas de Cloudflare elegidas, proveedores, datos, autenticación, asincronía y dominios por entorno. El diagrama parte de `playbook/assets/infraestructura-v3.svg` y deja solo las piezas que lleva el producto.
+- `playbook/adr/0001-stack-inicial.md`, desde `playbook/adr/0000-plantilla.md`: la plantilla elegida, el stack, las plataformas y por qué.
 
 Se los mostrás a la persona y esperás su aprobación. Los documentos de los pasos 1 y 2 se suben al repo en el primer commit del paso 3.
 

@@ -3,11 +3,11 @@
 > Metodología de desarrollo y baseline técnico **genérico y reutilizable** para plataformas completas (web, backend y, si el producto lo pide, app mobile y escritorio) sobre Cloudflare + Neon.
 > Define **infraestructura, patrones de diseño, frontend, autenticación, seguridad, entornos y despliegue**. No define la arquitectura de ningún producto: eso va en un documento aparte de **Arquitectura del producto**, que se apoya en este.
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
-> Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `docs/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `docs/architecture/PLANTILLAS.md`) y queda en un ADR.
+> Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/PLANTILLAS.md`) y queda en un ADR.
 
 Versión 27 · 12/12/2026
 
-> Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `docs/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `docs/setup/PRIMEROS_PASOS.md` (a mano).
+> Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/PRIMEROS_PASOS.md` (a mano).
 
 ---
 
@@ -69,9 +69,9 @@ Documentos relacionados: plantillas de arquitectura ([`PLANTILLAS.md`](../archit
 | Secretos | Wrangler secrets + GitHub Environments | Nunca en el repo. |
 | Observabilidad | Sentry + Workers Logs | Errores, performance, crash-free por release, alertas. Logs estructurados (JSON). |
 | IA | Proveedor a definir por proyecto, vía Cloudflare AI Gateway | Caché, logs, costos y límites de las llamadas a modelos. |
-| Notificaciones (opcional) | Resend (email), Firebase Cloud Messaging (push en Android) y APNs (push en iOS) | Se suman solo los canales que el producto usa, desde el catálogo `docs/architecture/PROVEEDORES.md`. El envío sale de una cola, no del request. |
+| Notificaciones (opcional) | Resend (email), Firebase Cloud Messaging (push en Android) y APNs (push en iOS) | Se suman solo los canales que el producto usa, desde el catálogo `playbook/architecture/PROVEEDORES.md`. El envío sale de una cola, no del request. |
 
-El diagrama de cómo se conectan estas piezas está en `docs/assets/infraestructura-v3.svg` (también arriba en el README).
+El diagrama de cómo se conectan estas piezas está en `playbook/assets/infraestructura-v3.svg` (también arriba en el README).
 
 ### 1.2 Entornos
 
@@ -111,7 +111,7 @@ Beneficios del monorepo:
 - Tipos, esquemas zod y contratos de API compartidos sin publicar paquetes: si cambia un Worker, el front que lo consume falla en el mismo PR y no en producción.
 - Una sola versión de dependencias y una sola config de lint, TypeScript y CI.
 - Cambios atómicos: front + back + migración en un solo PR.
-- Un solo lugar para estas guías (`AGENTS.md` y `/docs` en la raíz) y para el contexto de los agentes.
+- Un solo lugar para estas guías (`AGENTS.md` y `/playbook` en la raíz) y para el contexto de los agentes.
 
 Reglas del monorepo:
 - **Deploy por carpeta:** cada app se despliega solo cuando cambian sus archivos o los paquetes que usa (sección 8.5). Un commit en la web institucional no redespliega el sistema.
@@ -152,7 +152,7 @@ Gestor de paquetes: **pnpm workspaces**. Cada Worker en `apps/*` tiene su `wrang
 - **Workers gratis:** 100.000 requests/día, 10 ms de CPU por request (esperar a la base o a una API no cuenta). Si se pasa, el request falla.
 - **Sentry:** plan gratis para arrancar; el volumen de eventos, trazas y replays define el plan.
 - **Workers pago (5 USD/mes):** 10 M requests incluidos, más CPU, Queues y más Cron Triggers. Se activa en prod fase 2 para los backups diarios (3.8), o antes si el uso lo pide.
-- **Fases de costo:** dev cuesta 0 siempre; prod fase 1 suma el dominio; prod fase 2 suma los backups diarios. Detalle en `docs/architecture/COSTOS.md`.
+- **Fases de costo:** dev cuesta 0 siempre; prod fase 1 suma el dominio; prod fase 2 suma los backups diarios. Detalle en `playbook/architecture/COSTOS.md`.
 - **Neon:** arranca gratis; plan Launch por uso.
 - **R2:** 10 GB gratis, sin costo de salida.
 - **Pages:** 500 builds/mes en el plan gratis.
@@ -340,7 +340,7 @@ Patrón: **Cron Trigger → Worker de backup → R2**, la pareja del health chec
 - **Fallas:** reintentos y DLQ de la cola (3.3); un mensaje en la DLQ o una corrida sin manifiesto se reporta a **Sentry**, que crea el issue en Linear (11.4).
 - **Retención:** reglas de ciclo de vida de R2 por prefijo: `incremental/` 7 días, `completo/` semanales 4 semanas y mensuales 3 meses.
 - **Vigilancia:** el health check (3.10) avisa si el último manifiesto tiene más de 26 horas.
-- **Egress de Neon:** cada copia sale por red pública (Free: 5 GB por mes, y al pasarlo suspende la base; Launch y Scale: 500 GB incluidos). Costos y frecuencias en `docs/architecture/COSTOS.md`, sección 6.
+- **Egress de Neon:** cada copia sale por red pública (Free: 5 GB por mes, y al pasarlo suspende la base; Launch y Scale: 500 GB incluidos). Costos y frecuencias en `playbook/architecture/COSTOS.md`, sección 6.
 - **Restauración:** script `pnpm db:restore` que crea una rama o base vacía, aplica las migraciones, descifra y carga la última completa y los incrementales en orden, y compara filas con el manifiesto. **Se prueba una vez por mes** y antes de cada migración riesgosa; el resultado queda en el issue de Operación y mantenimiento.
 - **Complemento:** la restauración instantánea de Neon (6 horas en Free, hasta 7 días en Launch y 30 en Scale) para deshacer un error reciente.
 - **Alternativa** para bases muy grandes o si hace falta un `pg_dump` completo: workflow programado de GitHub Actions que corre `pg_dump` y sube al mismo bucket.
@@ -996,17 +996,17 @@ Sentry.init({
 | Qué | Cómo se genera | Dónde queda |
 |---|---|---|
 | API REST | **OpenAPI 3.1 generado desde los esquemas zod** de Hono (`@hono/zod-openapi`); cada ruta declara request, respuestas y errores | `/v1/openapi.json` por Worker + página de referencia (Scalar o Swagger UI) en dev |
-| Tipos y funciones de `/packages/*` | TypeDoc desde TSDoc | `/docs/reference` |
-| Esquema de base de datos | Diagrama ER y diccionario generados desde las migraciones (ej. `tbls` o equivalente) | `/docs/db` |
+| Tipos y funciones de `/packages/*` | TypeDoc desde TSDoc | `/playbook/reference` |
+| Esquema de base de datos | Diagrama ER y diccionario generados desde las migraciones (ej. `tbls` o equivalente) | `/playbook/db` |
 | Componentes de UI | Storybook con stories de cada componente de `components/ui` | Publicado en Pages (dev) |
 | Cambios | **Changelog automático** desde commits convencionales (Conventional Commits + changesets / release-please) | `CHANGELOG.md` y releases de GitHub |
-| Decisiones de arquitectura | ADRs (Architecture Decision Records), uno por decisión, en Markdown | `/docs/adr/NNNN-titulo.md` |
+| Decisiones de arquitectura | ADRs (Architecture Decision Records), uno por decisión, en Markdown | `/playbook/adr/NNNN-titulo.md` |
 | Contexto para agentes | `AGENTS.md` en la raíz y en cada app: qué es, cómo se corre, cómo se testea, cómo se despliega, enlaces a estas guías | Raíz del repo y `apps/*` |
 | README por app | Propósito, endpoints o pantallas, variables de entorno, comandos | `apps/*/README.md` |
 | Documentación pública (manuales, ayuda, API pública) | Escrita en Notion; la referencia de la API se arma desde el OpenAPI generado | Sitio público de Notion (ver 12.1) |
 
 - **El CI genera y valida la documentación en cada PR:** OpenAPI generado sin errores, el contrato no cambia de forma incompatible sin bump de versión (diff de OpenAPI), TypeDoc y Storybook compilan.
-- El sitio de documentación (`/docs` + OpenAPI + Storybook) se publica en Pages, en dev y protegido con Cloudflare Access (no público).
+- El sitio de documentación (`/playbook` + OpenAPI + Storybook) se publica en Pages, en dev y protegido con Cloudflare Access (no público).
 - **Regla para la LLM:** toda tarea termina con código + tests + documentación actualizada (TSDoc, OpenAPI, README/AGENTS.md y ADR si hubo una decisión).
 
 ### 12.1 Documentación pública en Notion
@@ -1040,7 +1040,7 @@ Lo que lee alguien de afuera (usuarios, clientes, integradores) **no** sale del 
 
 ### 12.2 ADRs: las decisiones quedan en el código
 
-Los specs viven en Linear (sección 18.7), pero las **decisiones** quedan siempre en el repo, versionadas junto al código, en `docs/adr/NNNN-titulo.md`. Un ADR se escribe aunque el spec ya exista en Linear.
+Los specs viven en Linear (sección 18.7), pero las **decisiones** quedan siempre en el repo, versionadas junto al código, en `playbook/adr/NNNN-titulo.md`. Un ADR se escribe aunque el spec ya exista en Linear.
 
 **Reparto entre spec y ADR**
 
@@ -1048,7 +1048,7 @@ Los specs viven en Linear (sección 18.7), pero las **decisiones** quedan siempr
 |---|---|---|
 | Qué guarda | Qué se construye, para quién y por qué; criterios de aceptación y las piezas (issues) | La decisión tomada: contexto, opciones consideradas, decisión y consecuencias |
 | Vida | Se trabaja y cambia mientras se refina y se construye | Una vez aceptado no se reescribe: si la decisión cambia, se escribe un ADR nuevo que **reemplaza** al anterior |
-| Dónde | Linear, vinculado al project o issue | `docs/adr/`, en el mismo PR que aplica el cambio |
+| Dónde | Linear, vinculado al project o issue | `playbook/adr/`, en el mismo PR que aplica el cambio |
 | Enlace | Enlaza al ADR | Enlaza al spec o al issue de Linear |
 
 **Cuándo se escribe un ADR**
@@ -1059,12 +1059,12 @@ Los specs viven en Linear (sección 18.7), pero las **decisiones** quedan siempr
 
 **Cómo**
 - Numeración correlativa de cuatro dígitos y título corto en minúsculas con guiones: `0007-cobro-por-workspace.md`.
-- Se copia `docs/adr/0000-plantilla.md`.
+- Se copia `playbook/adr/0000-plantilla.md`.
 - El agente que implementa el cambio crea o actualiza el ADR **en el mismo PR** que cambia la definición. El estado arranca en *Propuesto* y pasa a *Aceptado* cuando el PR se aprueba.
 - El ADR de producto lo redacta el PO y el de arquitectura el Arquitecto, con el nivel de modelo Estándar (sección 17).
 - Un ADR reemplazado no se borra: se marca *Reemplazado por NNNN*.
 
-**Plantilla:** `docs/adr/0000-plantilla.md` (estado, fecha, tipo, enlace al spec o issue de Linear, contexto, opciones consideradas, decisión y consecuencias). Es la única copia: no se duplica en otro lado.
+**Plantilla:** `playbook/adr/0000-plantilla.md` (estado, fecha, tipo, enlace al spec o issue de Linear, contexto, opciones consideradas, decisión y consecuencias). Es la única copia: no se duplica en otro lado.
 
 ---
 
@@ -1112,11 +1112,11 @@ export interface ModeloIA {
 
 ### 14.1 Estructura completa del monorepo
 
-Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo de pieza desplegable (`apps`), código compartido (`packages`), infraestructura (`infra`), herramientas (`tools`) y documentación (`docs`)**; la tecnología se nota en el nombre y en el archivo de manifiesto de cada carpeta, no en la jerarquía.
+Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo de pieza desplegable (`apps`), código compartido (`packages`), infraestructura (`infra`), herramientas (`tools`) y documentación (`playbook`)**; la tecnología se nota en el nombre y en el archivo de manifiesto de cada carpeta, no en la jerarquía.
 
 ```
 /
-├─ AGENTS.md                 → contexto para agentes: qué es el repo, comandos, reglas, links a /docs
+├─ AGENTS.md                 → contexto para agentes: qué es el repo, comandos, reglas, links a /playbook
 ├─ README.md                 → cómo arrancar (setup, comandos principales)
 ├─ CHANGELOG.md              → generado automáticamente
 ├─ package.json              → scripts raíz (dev, build, test, lint, typecheck)
@@ -1147,7 +1147,7 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 │  └─ config/                → configs compartidas (eslint, tsconfig, tailwind, vitest)
 ├─ infra/                    → recursos de Cloudflare/Neon como código y scripts de alta (buckets, colas, Hyperdrive)
 ├─ tools/                    → scripts de desarrollo, generadores, seeds, CLIs internas
-└─ docs/
+└─ playbook/
    ├─ guidelines/            → este documento
    ├─ team/                  → TEAM.md (roles y flujo) y CODE_REVIEW.md
    ├─ setup/                 → PRIMEROS_PASOS.md, BOOTSTRAP_AGENT.md y la plantilla de estado
@@ -1354,7 +1354,7 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 24. Todo trabajo vive en un issue de Linear (sección 18): se toma solo si está en Listo, la rama y el PR llevan su ID, y al cerrar se deja el comentario de cierre con PR, resumen, nivel de modelo y tiempo. Excepción: los arreglos rápidos pedidos directo al agente (sección 18.3). Toda sesión de trabajo deja su comentario `⏱ Tiempo` en el issue (sección 18.3).
 25. La documentación pública (manuales, ayuda, API pública) va en Notion y la interna en el repo (sección 12.1). Todo cambio visible para el usuario o al contrato de la API sale con su página de Notion actualizada, y Notion nunca contradice la spec OpenAPI.
 26. Los specs de producto y técnicos los escriben el PO y el Arquitecto en nivel Máximo, cuando se los pide, como documentos de Linear vinculados al project o issue (sección 18.7). La persona solo los revisa y aprueba.
-27. Todo cambio de definición de producto o de arquitectura deja un ADR en `docs/adr/` (sección 12.2), creado o actualizado en el mismo PR que aplica el cambio, aunque el spec ya esté en Linear. El ADR enlaza el spec o issue de Linear, y el spec enlaza el ADR.
+27. Todo cambio de definición de producto o de arquitectura deja un ADR en `playbook/adr/` (sección 12.2), creado o actualizado en el mismo PR que aplica el cambio, aunque el spec ya esté en Linear. El ADR enlaza el spec o issue de Linear, y el spec enlaza el ADR.
 28. Nunca commitear sin lint, typecheck y tests en verde en local (sección 14.7). No usar `--no-verify` ni `HUSKY=0`: si un hook falla, se arregla la causa. Antes de dar por terminado un cambio, los checks locales tienen que pasar.
 
 ---
@@ -1400,9 +1400,9 @@ Qué modelo usa cada rol y en qué fase del trabajo. Se definen **niveles**, no 
 
 ## 18. Gestión del trabajo con Linear
 
-La configuración paso a paso (workspace, estados, labels, GitHub, Sentry y MCP) está en `docs/setup/PRIMEROS_PASOS.md`.
+La configuración paso a paso (workspace, estados, labels, GitHub, Sentry y MCP) está en `playbook/setup/PRIMEROS_PASOS.md`.
 
-Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué estado está, qué PR lo resolvió y cuánto llevó. Está pensado para una empresa de una sola persona o un equipo muy chico: la persona responsable del producto decide y aprueba, y los “miembros del equipo” son los 10 roles de `docs/team/TEAM.md`, ejecutados por agentes. Si algo no quedó en un ticket, no pasó.
+Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué estado está, qué PR lo resolvió y cuánto llevó. Está pensado para una empresa de una sola persona o un equipo muy chico: la persona responsable del producto decide y aprueba, y los “miembros del equipo” son los 10 roles de `playbook/team/TEAM.md`, ejecutados por agentes. Si algo no quedó en un ticket, no pasó.
 
 > Capacidades de Linear y Sentry verificadas en su documentación en diciembre de 2026. Lo marcado **(verificar)** no se confirmó y se revisa antes de depender de eso.
 
@@ -1442,7 +1442,7 @@ El team configura estos estados (Linear permite estados propios por team, dentro
 | Hecho | `Done` | Completed | PO, tras verificar QA | Criterios cumplidos. Llega a prod con el siguiente `develop → main`. | — |
 | Descartado | `Canceled` | Canceled | **Humano** | No se hace. Se deja el motivo en un comentario. | — |
 
-Automatizaciones con GitHub (verificado): un issue se vincula a un PR por su ID en el nombre de la rama, en el título o descripción del PR o en un commit con palabra mágica (`Fixes ABC-123`). Por defecto, PR abierto mueve el issue a “en curso” y merge lo mueve a “hecho”; ambas reglas se cambian por team en *Settings → Issues → Rules → Pull request and commit automations*. Acá se configuran así: PR abierto → **En revisión**, merge → **En QA**. Linear tiene reglas por rama destino (verificado), así que el merge a `develop` lleva a **En QA**; si no se configuran, QA mueve el issue a mano. No se usan issues de GitHub: Linear es la fuente única, y GitHub se conecta solo para vincular ramas, commits y PRs. Cómo conectarlo paso a paso está en `docs/setup/PRIMEROS_PASOS.md`, paso 4.
+Automatizaciones con GitHub (verificado): un issue se vincula a un PR por su ID en el nombre de la rama, en el título o descripción del PR o en un commit con palabra mágica (`Fixes ABC-123`). Por defecto, PR abierto mueve el issue a “en curso” y merge lo mueve a “hecho”; ambas reglas se cambian por team en *Settings → Issues → Rules → Pull request and commit automations*. Acá se configuran así: PR abierto → **En revisión**, merge → **En QA**. Linear tiene reglas por rama destino (verificado), así que el merge a `develop` lleva a **En QA**; si no se configuran, QA mueve el issue a mano. No se usan issues de GitHub: Linear es la fuente única, y GitHub se conecta solo para vincular ramas, commits y PRs. Cómo conectarlo paso a paso está en `playbook/setup/PRIMEROS_PASOS.md`, paso 4.
 
 ### 18.3 Cómo un agente toma y cierra un ticket
 
@@ -1487,7 +1487,7 @@ Cómo trabaja el agente con Linear:
 - Los issues vinculados muestran el ícono de Sentry en las listas y tableros, con link al error.
 
 El flujo:
-1. **Alerta → issue (verificado).** Una regla de alerta de Sentry con la acción *Linear* crea el issue sola, con team, label, prioridad y asignado elegidos en la regla. La configuración recomendada es **una sola alerta por organización**, “Todo error nuevo → Linear”: se dispara con cada issue nuevo y con cada regresión, de **todos** los proyectos y de cualquier prioridad, con el label `origen:sentry` (la acción deja elegir uno solo; verificado en diciembre de 2026). Todo lo que crea Sentry es un **incidente**: el label `origen:sentry` lo manda a la vista **Incidentes** y lo saca de Product development (18.9). Linear es la herramienta central donde se decide qué se arregla; las alertas de alta prioridad, además, avisan por mail (sección 11.4). Crear una alerta sobre todos los proyectos requiere ser Owner o Manager de la organización de Sentry; si no, se conecta cada proyecto. Detalle en `docs/setup/PRIMEROS_PASOS.md`, paso 5.
+1. **Alerta → issue (verificado).** Una regla de alerta de Sentry con la acción *Linear* crea el issue sola, con team, label, prioridad y asignado elegidos en la regla. La configuración recomendada es **una sola alerta por organización**, “Todo error nuevo → Linear”: se dispara con cada issue nuevo y con cada regresión, de **todos** los proyectos y de cualquier prioridad, con el label `origen:sentry` (la acción deja elegir uno solo; verificado en diciembre de 2026). Todo lo que crea Sentry es un **incidente**: el label `origen:sentry` lo manda a la vista **Incidentes** y lo saca de Product development (18.9). Linear es la herramienta central donde se decide qué se arregla; las alertas de alta prioridad, además, avisan por mail (sección 11.4). Crear una alerta sobre todos los proyectos requiere ser Owner o Manager de la organización de Sentry; si no, se conecta cada proyecto. Detalle en `playbook/setup/PRIMEROS_PASOS.md`, paso 5.
 2. **Triage humano.** La persona responsable mira Triage y decide: descartar, dejarlo para después o pedir el arreglo.
 3. **Análisis y arreglo (beta, verificado).** Con el *Sentry Agent for Linear* instalado, se asigna el issue a Sentry o se comenta `@sentry` y Sentry corre su análisis de causa raíz (Seer) y puede proponer el arreglo. Con la ejecución automática **apagada**, el agente pide confirmación con botones antes de correr: ese es el clic de aprobación. Hay un interruptor para que abra el PR solo cuando el arreglo está listo.
 4. **El arreglo pasa por el flujo normal.** El PR de Sentry, o el de un agente `rol:back` / `rol:front` que tomó el análisis, va a **En revisión** y sigue code review, CI y QA como cualquier cambio. Nada llega a prod sin el merge humano a `main`.
@@ -1546,10 +1546,10 @@ El agente publica el documento en Linear por la integración (el servidor MCP de
 
 **Dónde va cada cosa.**
 - El documento de Linear es el spec vivo: qué se construye, para quién y con qué criterios.
-- Las decisiones que salen del spec, de producto o de arquitectura, se registran como **ADR** en el repo (`docs/adr/`, sección 12.2), en el mismo PR que las aplica. El spec enlaza el ADR y el ADR enlaza el spec.
+- Las decisiones que salen del spec, de producto o de arquitectura, se registran como **ADR** en el repo (`playbook/adr/`, sección 12.2), en el mismo PR que las aplica. El spec enlaza el ADR y el ADR enlaza el spec.
 - El contrato de la API sigue siendo la **spec OpenAPI** generada desde el código (sección 12). El spec técnico describe qué endpoints hacen falta, y el PR que los implementa es el que define el contrato real.
 - Cada issue que nace del spec lo referencia con `@` en su descripción, y su PR referencia el issue (sección 18.2). Así se puede ir del spec al código y volver.
-- `docs/business/` queda para la definición estable del producto (visión, glosario, reglas de negocio). Los specs de cada feature no se duplican ahí.
+- `playbook/business/` queda para la definición estable del producto (visión, glosario, reglas de negocio). Los specs de cada feature no se duplican ahí.
 
 **Plantilla de spec** (se guarda como plantilla de documento en Linear):
 1. **Problema:** qué pasa hoy, a quién le pasa y por qué importa.
@@ -1604,4 +1604,4 @@ Cómo crearlas: *Views › New view* → nombre y descripción (la de la tabla) 
 - Plan de Sentry según volumen de eventos y replays; objetivos de crash-free por proyecto.
 - Plan de Linear cuando el límite de issues del plan Free no alcance.
 - Plan de Notion y si se usa dominio propio para la documentación pública.
-- Puntos marcados **(verificar)** en todo el playbook: en estas guidelines (secciones 12.1 y 18), en `docs/setup/PRIMEROS_PASOS.md` y en `docs/setup/BOOTSTRAP_AGENT.md`. Se buscan con `grep -rn "(verificar)" docs`.
+- Puntos marcados **(verificar)** en todo el playbook: en estas guidelines (secciones 12.1 y 18), en `playbook/setup/PRIMEROS_PASOS.md` y en `playbook/setup/BOOTSTRAP_AGENT.md`. Se buscan con `grep -rn "(verificar)" playbook`.

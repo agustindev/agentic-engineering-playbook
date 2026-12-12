@@ -1,6 +1,6 @@
 # Catálogo de proveedores opcionales
 
-> Opciones ya probadas para elegir **cuando el producto las necesite**. Ninguna es obligatoria y puede que un proyecto no use ninguna. Se eligen en el paso 2 de la guía de arranque (arquitectura), quedan en `docs/architecture/README.md` y cada clave va como secreto (guidelines, sección 9). Precios, límites y planes se revisan en la página de cada proveedor al elegir.
+> Opciones ya probadas para elegir **cuando el producto las necesite**. Ninguna es obligatoria y puede que un proyecto no use ninguna. Se eligen en el paso 2 de la guía de arranque (arquitectura), quedan en `playbook/architecture/README.md` y cada clave va como secreto (guidelines, sección 9). Precios, límites y planes se revisan en la página de cada proveedor al elegir.
 
 Las cuentas base de todo proyecto (GitHub, Linear, Cloudflare, Neon y Sentry) no están acá: se crean en el paso 0.
 

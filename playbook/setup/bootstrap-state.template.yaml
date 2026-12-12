@@ -1,5 +1,5 @@
 # Estado del bootstrap. Lo completa el agente (ver BOOTSTRAP_AGENT.md).
-# Copiar como docs/setup/bootstrap-state.yaml en el repo del proyecto.
+# Copiar como playbook/setup/bootstrap-state.yaml en el repo del proyecto.
 # NUNCA guardar acá claves, tokens, contraseñas ni connection strings.
 # status: pending | in_progress | waiting_human | done | skipped | blocked
 

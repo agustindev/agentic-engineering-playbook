@@ -1,6 +1,6 @@
 # NNNN. Título de la decisión
 
-> Plantilla. Copiala como `docs/adr/NNNN-titulo.md` (cuatro dígitos correlativos, título en minúsculas con guiones). Cuándo escribir un ADR: guidelines, sección 12.2.
+> Plantilla. Copiala como `playbook/adr/NNNN-titulo.md` (cuatro dígitos correlativos, título en minúsculas con guiones). Cuándo escribir un ADR: guidelines, sección 12.2.
 
 - Estado: Propuesto | Aceptado | Reemplazado por NNNN
 - Fecha: AAAA-MM-DD

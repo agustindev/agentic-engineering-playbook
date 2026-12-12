@@ -10,7 +10,7 @@ Lo copiás a la raíz de un repo vacío y trae resuelto lo que en cada proyecto 
 
 Así cada proyecto se construye igual, cualquier agente sabe cómo trabajar en él y nada se improvisa.
 
-![Infraestructura en Cloudflare](docs/assets/infraestructura-v3.svg)
+![Infraestructura en Cloudflare](playbook/assets/infraestructura-v3.svg)
 
 **En este README:** [Cómo arrancar](#cómo-arrancar-un-proyecto-paso-a-paso) · [Stack y procesos](#stack-y-procesos) · [Diagramas](#cómo-funciona-en-diagramas) · [Dónde está cada cosa](#dónde-está-cada-cosa)
 
@@ -18,15 +18,15 @@ Así cada proyecto se construye igual, cualquier agente sabe cómo trabajar en �
 
 > **Regla: no se desarrolla sin relevamiento y arquitectura acordada.** Primero las cuentas, después el problema de negocio, después la arquitectura, y recién ahí la configuración y el código.
 
-Abrís Claude Code (u otro agente) en una carpeta nueva con este playbook y pegás el prompt de [`docs/setup/BOOTSTRAP_AGENT.md`](docs/setup/BOOTSTRAP_AGENT.md). El agente te lleva por estos pasos en orden: hace lo que puede por CLI y MCP, te dice exactamente qué tocar en lo manual, verifica cada paso antes de seguir y guarda el avance para retomar. Si preferís hacerlo a mano, la misma lista con checklist está en [`docs/setup/PRIMEROS_PASOS.md`](docs/setup/PRIMEROS_PASOS.md).
+Abrís Claude Code (u otro agente) en una carpeta nueva con este playbook y pegás el prompt de [`playbook/setup/BOOTSTRAP_AGENT.md`](playbook/setup/BOOTSTRAP_AGENT.md). El agente te lleva por estos pasos en orden: hace lo que puede por CLI y MCP, te dice exactamente qué tocar en lo manual, verifica cada paso antes de seguir y guarda el avance para retomar. Si preferís hacerlo a mano, la misma lista con checklist está en [`playbook/setup/PRIMEROS_PASOS.md`](playbook/setup/PRIMEROS_PASOS.md).
 
 0. **Cuentas base.** Creás las cuentas de GitHub, Linear, Cloudflare, Neon y Sentry (registrarte y aceptar términos lo hacés vos; el agente te guía y después conecta todo). Los proveedores opcionales se eligen más adelante.
-1. **Relevamiento del negocio.** Qué problema resuelve, para quién y qué tiene que cubrir. Te pide los documentos que tengas (problemática, definición de producto, pitch y, opcional, un [documento funcional](docs/business/FUNCIONAL.md) con módulos y casos de uso) y pregunta lo que falte. Produce el documento de negocio.
-2. **Arquitectura.** Partiendo de las [plantillas propuestas](docs/architecture/PLANTILLAS.md) (web institucional, back office, mobile, escritorio, combinado) se elige la de este proyecto, con sus plataformas, piezas de Cloudflare y [proveedores opcionales](docs/architecture/PROVEEDORES.md). Produce el documento de arquitectura y el ADR `0001`.
+1. **Relevamiento del negocio.** Qué problema resuelve, para quién y qué tiene que cubrir. Te pide los documentos que tengas (problemática, definición de producto, pitch y, opcional, un [documento funcional](playbook/business/FUNCIONAL.md) con módulos y casos de uso) y pregunta lo que falte. Produce el documento de negocio.
+2. **Arquitectura.** Partiendo de las [plantillas propuestas](playbook/architecture/PLANTILLAS.md) (web institucional, back office, mobile, escritorio, combinado) se elige la de este proyecto, con sus plataformas, piezas de Cloudflare y [proveedores opcionales](playbook/architecture/PROVEEDORES.md). Produce el documento de arquitectura y el ADR `0001`.
 3. **GitHub.** Organización, repo, `main` y `develop` protegidas, Environments `dev` y `prod`.
 4. **Linear.** Workspace, estados, labels, vistas estándar, project Operación y mantenimiento, conexión con GitHub.
 5. **Sentry.** Proyectos y la alerta que manda cada error nuevo a Linear.
-6. **Cloudflare y Neon.** Dominio y DNS, Pages, Workers y lo que lleve el producto, dominios de dev y prod, bases y Hyperdrive, secretos, y el health check. Dev cuesta 0; al salir a producción se suma el dominio, y cuando el producto crece, el backup diario de la base a R2 (unos 5 USD por mes). Ver [costos por fase](docs/architecture/COSTOS.md).
+6. **Cloudflare y Neon.** Dominio y DNS, Pages, Workers y lo que lleve el producto, dominios de dev y prod, bases y Hyperdrive, secretos, y el health check. Dev cuesta 0; al salir a producción se suma el dominio, y cuando el producto crece, el backup diario de la base a R2 (unos 5 USD por mes). Ver [costos por fase](playbook/architecture/COSTOS.md).
 7. **CI.** Workflows, hooks locales y Playwright como checks obligatorios.
 8. **Feedback desde la app** (opcional).
 9. **Notion** para la documentación pública, si hace falta.
@@ -35,9 +35,9 @@ Abrís Claude Code (u otro agente) en una carpeta nueva con este playbook y peg�
 12. **Listo para desarrollar.** Se revisa la *Definition of Ready* y la primera funcionalidad queda con su spec aprobado en Listo.
 
 **Después del arranque**
-- Cada tarea la toma el rol que corresponde (ver `docs/team/TEAM.md`), cargando su skill.
-- Todo cambio pasa por el flujo de code review (`docs/team/CODE_REVIEW.md`) antes de mergear.
-- Los documentos de `docs/business/` y `docs/architecture/` evolucionan con el producto; los specs de cada feature van en Linear y las decisiones, en `docs/adr/`.
+- Cada tarea la toma el rol que corresponde (ver `playbook/team/TEAM.md`), cargando su skill.
+- Todo cambio pasa por el flujo de code review (`playbook/team/CODE_REVIEW.md`) antes de mergear.
+- Los documentos de `playbook/business/` y `playbook/architecture/` evolucionan con el producto; los specs de cada feature van en Linear y las decisiones, en `playbook/adr/`.
 
 ## Stack y procesos
 
@@ -46,12 +46,12 @@ Abrís Claude Code (u otro agente) en una carpeta nueva con este playbook y peg�
 - Backend: Cloudflare Workers con Hono, Cron Triggers, Queues, R2 y Durable Objects.
 - Datos: Neon Postgres (pgvector + RLS) vía Hyperdrive.
 - Auth: Neon Auth; la API valida el JWT con `jose`.
-- Proveedores opcionales, solo si el producto los usa: notificaciones (Resend, FCM, APNs), gateway de IA (OpenRouter, AI Gateway) y transcripción (Groq, Workers AI). Ver [`PROVEEDORES.md`](docs/architecture/PROVEEDORES.md).
+- Proveedores opcionales, solo si el producto los usa: notificaciones (Resend, FCM, APNs), gateway de IA (OpenRouter, AI Gateway) y transcripción (Groq, Workers AI). Ver [`PROVEEDORES.md`](playbook/architecture/PROVEEDORES.md).
 - Tooling: monorepo pnpm + Turborepo, GitHub Actions, Playwright para pruebas end to end, Sentry, IA vía AI Gateway.
 - Gestión: Linear (un workspace por proyecto) para tickets, proyectos, cycles, specs y tablero del equipo de agentes; Sentry integrado con Linear para los bugs y, opcional, feedback de usuarios desde el producto.
 - Documentación pública: Notion (manuales, centro de ayuda y API pública), publicada como sitio de Notion de la organización.
 
-Cuánto cuesta en cada etapa, de cero a volumen grande: [`COSTOS.md`](docs/architecture/COSTOS.md).
+Cuánto cuesta en cada etapa, de cero a volumen grande: [`COSTOS.md`](playbook/architecture/COSTOS.md).
 
 **Procesos que resuelve**
 - Entornos dev y prod separados, deploy automático desde GitHub y manejo de secretos.
@@ -65,7 +65,7 @@ Cuánto cuesta en cada etapa, de cero a volumen grande: [`COSTOS.md`](docs/archi
 - Specs escritos por los agentes (PO y Arquitecto) como documentos de Linear: la persona solo los revisa y los aprueba.
 - Gestión del trabajo en Linear para una empresa de una sola persona o un equipo muy chico: cada tarea es un ticket que los agentes toman y cierran con PR, resumen y tiempo, y con esos tiempos se arma un reporte mensual de horas, con aprobación humana para lo que se construye y lo que va a prod.
 
-> **Si tu stack es otro**, este playbook no aplica tal cual: hay que adaptar las guidelines (`docs/guidelines/`) y los skills antes de usarlo.
+> **Si tu stack es otro**, este playbook no aplica tal cual: hay que adaptar las guidelines (`playbook/guidelines/`) y los skills antes de usarlo.
 
 ## Cómo funciona, en diagramas
 
@@ -75,32 +75,32 @@ Los diagramas están en inglés, con los nombres de los estados tal como se ven 
 
 **El flujo completo.** Organizado por los estados del issue en Linear: qué pasa en cada uno y quién lo hace.
 
-![Flujo completo de desarrollo](docs/assets/flujo-completo.svg)
+![Flujo completo de desarrollo](playbook/assets/flujo-completo.svg)
 
 **El equipo.** Una persona decide y aprueba; diez agentes definen, construyen y verifican (la verificación corre en paralelo para que sea rápida).
 
-![El equipo: una persona y diez agentes](docs/assets/equipo.svg)
+![El equipo: una persona y diez agentes](playbook/assets/equipo.svg)
 
 **El camino del código.** De la rama del issue a producción, con los controles de cada punto.
 
-![El camino del código](docs/assets/camino-del-codigo.svg)
+![El camino del código](playbook/assets/camino-del-codigo.svg)
 
 ## Dónde está cada cosa
 
 | Para… | Leé |
 |---|---|
 | Que un agente sepa cómo trabajar | [`AGENTS.md`](AGENTS.md) |
-| Arrancar un proyecto | [`BOOTSTRAP_AGENT.md`](docs/setup/BOOTSTRAP_AGENT.md) (con agente) o [`PRIMEROS_PASOS.md`](docs/setup/PRIMEROS_PASOS.md) (a mano) |
-| Stack, patrones, seguridad, despliegue y convenciones | [`ENGINEERING_GUIDELINES.md`](docs/guidelines/ENGINEERING_GUIDELINES.md) |
-| Elegir la arquitectura de un proyecto | [`PLANTILLAS.md`](docs/architecture/PLANTILLAS.md) y [`PROVEEDORES.md`](docs/architecture/PROVEEDORES.md) |
-| Saber cuánto cuesta | [`COSTOS.md`](docs/architecture/COSTOS.md) |
-| Roles y code review | [`TEAM.md`](docs/team/TEAM.md) y [`CODE_REVIEW.md`](docs/team/CODE_REVIEW.md) |
+| Arrancar un proyecto | [`BOOTSTRAP_AGENT.md`](playbook/setup/BOOTSTRAP_AGENT.md) (con agente) o [`PRIMEROS_PASOS.md`](playbook/setup/PRIMEROS_PASOS.md) (a mano) |
+| Stack, patrones, seguridad, despliegue y convenciones | [`ENGINEERING_GUIDELINES.md`](playbook/guidelines/ENGINEERING_GUIDELINES.md) |
+| Elegir la arquitectura de un proyecto | [`PLANTILLAS.md`](playbook/architecture/PLANTILLAS.md) y [`PROVEEDORES.md`](playbook/architecture/PROVEEDORES.md) |
+| Saber cuánto cuesta | [`COSTOS.md`](playbook/architecture/COSTOS.md) |
+| Roles y code review | [`TEAM.md`](playbook/team/TEAM.md) y [`CODE_REVIEW.md`](playbook/team/CODE_REVIEW.md) |
 
 ```
 /
 ├─ AGENTS.md                         → punto de entrada para cualquier agente: reglas, equipo, flujo
 ├─ README.md                         → este archivo
-├─ docs/
+├─ playbook/
 │  ├─ setup/PRIMEROS_PASOS.md        → arranque de un proyecto con checklist, para hacerlo a mano
 │  ├─ setup/BOOTSTRAP_AGENT.md       → arranque guiado: el agente te lleva paso a paso hasta dejar todo listo
 │  ├─ setup/bootstrap-state.template.yaml → estado del bootstrap, para retomar

@@ -17,7 +17,7 @@ Sos QA. Asegurás que lo entregado cumple los criterios de aceptación y no romp
 - Todo bug arreglado debe traer el test que lo reproduce.
 
 ## Entregables
-- `docs/qa/<feature>.md`: casos de prueba y resultado de la verificación.
+- `playbook/qa/<feature>.md`: casos de prueba y resultado de la verificación.
 - Tests e2e en `apps/e2e/`.
 
 ## Qué no hacés

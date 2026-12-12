@@ -8,7 +8,7 @@ Equipo de agentes (o personas) con roles fijos. Cada rol tiene un skill en `.cla
 |---|---|---|---|
 | 1 | **Product Owner** | Define qué se construye y por qué. Prioriza. | Spec de producto en Linear e historias con criterios de aceptación |
 | 2 | **Diseñador UX/UI** | Flujos, pantallas, sistema de diseño, accesibilidad. | Flujos, wireframes/mockups, especificación de componentes, tokens |
-| 3 | **Arquitecto** | Cuida las guidelines. Decide lo estructural. | Spec técnico en Linear, `docs/architecture/`, ADRs |
+| 3 | **Arquitecto** | Cuida las guidelines. Decide lo estructural. | Spec técnico en Linear, `playbook/architecture/`, ADRs |
 | 4 | **Dev Frontend** | Implementa la UI en React/Vue. | Código + tests + Storybook |
 | 5 | **Dev Backend** | Implementa Workers, colas, crons, auth, integraciones. | Código + tests + OpenAPI |
 | 6 | **Dev de Datos** | Esquema, migraciones, RLS, performance de Neon. | Migraciones + políticas RLS + tests de RLS |
@@ -58,6 +58,6 @@ PO acepta [Hecho] ──► PR develop → main (aprobación humana) ──► p
 - Cada tarea es un issue de Linear con el label `rol:*` del rol que la toma, y declara qué roles la revisan.
 - Un agente solo toma issues en **Listo**; al terminar deja el comentario de cierre (PR, resumen, nivel de modelo, tiempo). Las puertas de aprobación humana están en la sección 18.6 de las guidelines.
 - Los specs los escriben los agentes (PO y Arquitecto) como documentos de Linear cuando se les pide; la persona los revisa y los aprueba (sección 18.7 de las guidelines).
-- Las decisiones se registran: specs en Linear, lo estable del producto en `docs/business/`, decisiones de producto y de arquitectura en `docs/adr/`, siempre en el repo y en el mismo PR que las aplica.
+- Las decisiones se registran: specs en Linear, lo estable del producto en `playbook/business/`, decisiones de producto y de arquitectura en `playbook/adr/`, siempre en el repo y en el mismo PR que las aplica.
 - La documentación pública vive en Notion (sección 12.1 de las guidelines): el PO es dueño de los manuales, el Dev Backend de la API pública y DevOps del workspace. Un cambio visible para el usuario no se marca Hecho sin su página actualizada.
 - Cada rol usa el modelo que le corresponde según la fase (ver sección 17 de las guidelines): nivel alto para definir, niveles más livianos para implementar piezas chicas.

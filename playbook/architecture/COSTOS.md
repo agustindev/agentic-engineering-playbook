@@ -131,7 +131,7 @@ Un backup que nunca se restauró no cuenta como backup.
    - Queues: (operaciones − 1 M) × 0,40 por millón.
    - Backups diarios: 5 de Workers Paid si todavía no lo tenías + GB guardados en R2 × 0,0185 + (GB exportados por mes − 500) × 0,09 de egress de Neon (sección 6).
 5. Sumá aparte la IA (sección 10) y, si aplica, la gestión (sección 8) y los proveedores opcionales.
-6. Dejá el cálculo y los supuestos en `docs/architecture/README.md` del proyecto, y revisalo cuando cambie la etapa.
+6. Dejá el cálculo y los supuestos en `playbook/architecture/README.md` del proyecto, y revisalo cuando cambie la etapa.
 
 ## 8. Gestión y actividad ultra alta (lo menos prioritario)
 

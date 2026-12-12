@@ -1,6 +1,6 @@
 # Plantillas de arquitectura (propuestas)
 
-> **Son propuestas de referencia, no decisiones.** La arquitectura de cada proyecto se elige recién en el paso 2 de la guía de arranque ([`BOOTSTRAP_AGENT.md`](../setup/BOOTSTRAP_AGENT.md) o [`PRIMEROS_PASOS.md`](../setup/PRIMEROS_PASOS.md)), después del relevamiento del negocio, según lo que el proyecto tenga que cubrir. Se parte de la plantilla que más se parece, se ajusta, y lo elegido queda en `docs/architecture/README.md` y en el ADR `0001`.
+> **Son propuestas de referencia, no decisiones.** La arquitectura de cada proyecto se elige recién en el paso 2 de la guía de arranque ([`BOOTSTRAP_AGENT.md`](../setup/BOOTSTRAP_AGENT.md) o [`PRIMEROS_PASOS.md`](../setup/PRIMEROS_PASOS.md)), después del relevamiento del negocio, según lo que el proyecto tenga que cubrir. Se parte de la plantilla que más se parece, se ajusta, y lo elegido queda en `playbook/architecture/README.md` y en el ADR `0001`.
 
 Todas usan el stack de las guidelines (sección 1.1). Los proveedores opcionales salen de [`PROVEEDORES.md`](PROVEEDORES.md) y se suman solo si el producto los usa. Todas pasan por la seguridad perimetral de Cloudflare (guidelines, sección 6.1).
 
