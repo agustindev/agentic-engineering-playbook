@@ -22,15 +22,19 @@ cloudflare.workers_subdomain=<subdominio>.workers.dev
 cloudflare.zone_id=
 
 # Un bloque por app (site, backoffice, api…). url = la de workers.dev o el custom domain.
+# watch_paths = Build watch paths (Include) separados por coma; si queda vacío, scripts/cf-builds.sh los calcula y los anota.
 worker.site.name=<producto>-site
 worker.site.tag=
 worker.site.url=
+worker.site.watch_paths=
 worker.backoffice.name=<producto>-backoffice
 worker.backoffice.tag=
 worker.backoffice.url=
+worker.backoffice.watch_paths=
 worker.api.name=<producto>-api
 worker.api.tag=
 worker.api.url=
+worker.api.watch_paths=
 
 # Hyperdrive: el id va también en apps/api/wrangler.jsonc. account_id deja constancia de en qué cuenta quedó.
 hyperdrive.dev.name=<producto>-db-dev

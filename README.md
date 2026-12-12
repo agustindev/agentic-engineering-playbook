@@ -122,7 +122,7 @@ Los diagramas están en inglés, con los nombres de los estados tal como se ven 
 │  ├─ setup/SETUP_STATUS.template.md → plantilla del registro del arranque (SETUP_STATUS.md en el proyecto)
 │  ├─ setup/detectar-estado.sh       → inventario de solo lectura de lo que ya está hecho
 │  ├─ setup/CLOUDFLARE_WORKERS_BUILDS.md → ficha campo por campo del panel de Cloudflare: Root directory, comandos, ramas, previews y errores típicos
-│  ├─ setup/CLOUDFLARE_AUTOMATIZADO.md → lo mismo hecho por el agente con Wrangler y la API: token, Workers, Builds, secretos, Neon, Hyperdrive, R2, dominio
+│  ├─ setup/CLOUDFLARE_AUTOMATIZADO.md → lo mismo hecho por el agente con Wrangler y la API: token, Workers, secretos, Neon, Hyperdrive, R2, dominio
 │  ├─ setup/WRANGLER_Y_NEON.md       → referencia de comandos de Wrangler y del CLI de Neon, cuándo usar cada uno y trampas conocidas
 │  ├─ setup/scripts/                 → scripts bash del bloque 6: cf-check, cf-workers, cf-builds, cf-secrets, neon-hyperdrive
 │  ├─ setup/infra.properties.example → formato de infra.properties: todos los IDs de infraestructura del proyecto, a mano

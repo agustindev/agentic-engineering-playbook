@@ -1,43 +1,149 @@
 #!/usr/bin/env bash
-# cf-builds.sh — Pasos 6.4 a 6.4.3: conectar un Worker al repo con Workers Builds, por API.
+# cf-builds.sh — Pasos 6.4 a 6.4.5: Workers Builds de cada Worker.
 #
-# Uso: playbook/setup/scripts/cf-builds.sh <app> [--branch main]
+# Uso:
+#   playbook/setup/scripts/cf-builds.sh [app…]              Imprime la checklist del panel, con los valores de cada Worker.
+#   playbook/setup/scripts/cf-builds.sh <app> --api [--branch main]
+#                                                           Intenta configurarlo por la API (SIN PROBAR en una cuenta real).
 #
-# Configura la receta del playbook (ver CLOUDFLARE_WORKERS_BUILDS.md):
-#   Root directory apps/<app>, build "cd ../.. && npm ci && npm run build -w <paquete>" igual en producción y previews,
-#   deploy "npx wrangler deploy" en la rama de producción y "npx wrangler versions upload" en las otras,
-#   watch path apps/<app>/** y previews activadas.
+# Wrangler NO configura Workers Builds: no tiene comandos para el Root directory, el build, las ramas, las previews
+# ni los watch paths, y el login de Wrangler no tiene permiso para la API de Builds. En un proyecto real todos esos
+# campos se cargaron a mano en el panel (Settings → Build). Por eso el modo normal de este script es la checklist:
+# lee infra.properties, el wrangler.jsonc y los package.json, y muestra el valor exacto de cada campo para copiar.
 #
-# Requisitos que son de la persona:
-#   - La GitHub App de Cloudflare instalada en la organización del repo (solo desde el panel, una vez).
-#   - Un token de USUARIO con "Workers Builds Configuration: Edit" y "Workers Scripts: Read" (los de cuenta no sirven).
-#   - Un build token en la cuenta (se crea al conectar el primer Worker desde el panel si no hay ninguno).
+# El modo --api necesita un token de USUARIO creado por la persona con "Workers Builds Configuration: Edit" y
+# "Workers Scripts: Read", la GitHub App de Cloudflare instalada en la organización y un build token en la cuenta.
+# Si falta el token o el permiso, o Cloudflare rechaza el cambio, se detiene y muestra la checklist manual.
 #
-# Si el Worker ya está conectado, muestra su configuración y pregunta si la reemplaza por la receta.
-# AVISO: el cuerpo exacto de la API no se pudo probar con una cuenta real; si Cloudflare lo rechaza,
-# el script muestra el error y la ficha del panel sigue sirviendo.
+# Watch paths: apps/<app>/*, packages/<paquete>/* por cada paquete del monorepo que la app usa, package.json y el
+# lockfile de la raíz. Se pueden fijar a mano con worker.<app>.watch_paths=a,b,c en infra.properties.
 # Comandos que usa: ver playbook/setup/WRANGLER_Y_NEON.md.
 set -euo pipefail
 source "$(dirname "$0")/_lib.sh"
 
-app="${1:-}"; [[ -n "$app" ]] || { sed -n '2,19p' "$0"; exit 1; }
-shift; branch="main"
-[[ "${1:-}" == "--branch" && -n "${2:-}" ]] && branch="$2"
+apps=(); mode="checklist"; branch="main"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --api) mode="api" ;;
+    --branch) branch="${2:?falta la rama}"; shift ;;
+    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
+    *) apps+=("$1") ;;
+  esac
+  shift
+done
 
-need_cmd jq; need_cmd gh "Instalá GitHub CLI y hacé gh auth login."
+need_cmd jq
+root="$(repo_root)"
+
+# Lockfile y gestor de paquetes de la raíz.
+if [[ -f "$root/pnpm-lock.yaml" ]]; then lockfile="pnpm-lock.yaml"; pm="pnpm"
+else lockfile="package-lock.json"; pm="npm"; fi
+
+build_cmd_for() {
+  if [[ "$pm" == "pnpm" ]]; then printf 'cd ../.. && pnpm install --frozen-lockfile && pnpm --filter %s build' "$1"
+  else printf 'cd ../.. && npm ci && npm run build -w %s' "$1"; fi
+}
+
+# Watch paths de una app: los de infra.properties si están; si no, se calculan y se anotan.
+watch_paths_for() {
+  local app="$1" fixed deps d pname out
+  fixed="$(prop_get "worker.$app.watch_paths")"
+  if [[ -n "$fixed" ]]; then printf '%s' "$fixed"; return; fi
+  out="apps/$app/*"
+  deps="$(jq -r '((.dependencies // {}) + (.devDependencies // {})) | keys[]' "$root/apps/$app/package.json" 2>/dev/null || true)"
+  for d in "$root"/packages/*/; do
+    [[ -f "$d/package.json" ]] || continue
+    pname="$(jq -r '.name // empty' "$d/package.json")"
+    if [[ -n "$pname" ]] && grep -qxF "$pname" <<<"$deps"; then out="$out,packages/$(basename "$d")/*"; fi
+  done
+  out="$out,package.json,$lockfile"
+  prop_set "worker.$app.watch_paths" "$out" >/dev/null 2>&1 || true
+  printf '%s' "$out"
+}
+
+# Imprime la checklist del panel para una app, con los valores ya resueltos.
+checklist() {
+  local app="$1" dir cfg name pkg repo acct wp bc aux
+  dir="$root/apps/$app"; cfg="$dir/wrangler.jsonc"
+  [[ -f "$cfg" ]] || die "No existe apps/$app/wrangler.jsonc."
+  name="$(prop_get "worker.$app.name")"; [[ -n "$name" && "$name" != *"<"* ]] || name="$(jsonc_field "$cfg" name)"
+  pkg="$(jq -r '.name // empty' "$dir/package.json" 2>/dev/null || true)"; [[ -n "$pkg" ]] || pkg="@<scope>/$app"
+  repo="$(prop_get github.repo)"
+  [[ -n "$repo" ]] || repo="$(git -C "$root" remote get-url origin 2>/dev/null | sed -E 's#(git@github\.com:|https://github\.com/)##; s#\.git$##' || true)"
+  acct="$(prop_get cloudflare.account_name)"
+  wp="$(watch_paths_for "$app")"; bc="$(build_cmd_for "$pkg")"
+
+  printf '\n### Worker %s (apps/%s)%s\n\n' "$name" "$app" "${acct:+, cuenta $acct}"
+  printf 'Workers & Pages → %s → Settings → Build. Cargá cada campo y confirmá con "listo".\n\n' "$name"
+  printf '| # | Campo | Dónde | Valor |\n|---|---|---|---|\n'
+  printf '| 1 | Nombre del Worker | Settings → General | `%s` |\n' "$name"
+  printf '| 2 | Git repository | Settings → Build → Git repository | `%s` |\n' "${repo:-<org>/<repo>}"
+  printf '| 3 | Root directory | Build configuration (al crear: Advanced settings → Path) | `apps/%s` |\n' "$app"
+  printf '| 4 | Build command | Build configuration | `%s` |\n' "$bc"
+  printf '| 5 | Deploy command | Build configuration | `npx wrangler deploy` |\n'
+  printf '| 6 | Non-production branch deploy command | Build configuration | `npx wrangler versions upload` |\n'
+  printf '| 7 | Production branch | Branch control | `%s` |\n' "$branch"
+  printf '| 8 | Builds for non-production branches | Branch control | activado (todas las ramas) |\n'
+  printf '| 9 | Build watch paths → Include | Build watch paths | %s |\n' "$(sed -E 's/([^,]+)/`\1`/g; s/,/, /g' <<<"$wp")"
+  printf '| 10 | Build watch paths → Exclude | Build watch paths | vacío |\n'
+  printf '| 11 | Preview URLs | Settings → Domains & Routes | Enable |\n'
+  printf '| 12 | API token | al conectar el repo | el que crea Cloudflare en ese paso; no se pega ninguno |\n'
+  printf '| 13 | Cloudflare Access | — | no se activa |\n'
+  for aux in "$dir"/wrangler.*.jsonc; do
+    [[ -f "$aux" ]] || continue
+    printf '\nWorker auxiliar `%s` (%s): mismos campos 2, 3, 4, 7 a 10; deploy `npx wrangler deploy -c %s` y en las otras ramas `npx wrangler versions upload -c %s`.\n' \
+      "$(jsonc_field "$aux" name)" "$(basename "$aux")" "$(basename "$aux")" "$(basename "$aux")"
+  done
+  printf '\nNo tocar **Disable builds**. Después: paso 6.4.4 (rama de prueba) y 6.4.5 (la persona confirma estos 13 campos).\n'
+}
+
+if [[ ${#apps[@]} -eq 0 ]]; then
+  [[ "$mode" == "api" ]] && die "Con --api pasá una sola app: cf-builds.sh <app> --api"
+  while IFS= read -r a; do apps+=("$a"); done < <(list_apps)
+  [[ ${#apps[@]} -gt 0 ]] || die "No encontré apps/*/wrangler.jsonc."
+fi
+
+if [[ "$mode" == "checklist" ]]; then
+  info "Workers Builds se configura en el panel de Cloudflare: Wrangler no tiene comandos para esto."
+  for a in "${apps[@]}"; do checklist "$a"; done
+  exit 0
+fi
+
+# ---------------------------------------------------------------------------
+# Modo --api (SIN PROBAR en una cuenta real). Ante cualquier falta, muestra la checklist y sale con 2.
+# ---------------------------------------------------------------------------
+app="${apps[0]}"
+fallback() { warn "$1"; warn "Workers Builds queda para el panel. Esta es la checklist:"; checklist "$app"; exit 2; }
+
+load_env_local
+[[ -n "${CLOUDFLARE_API_TOKEN:-}" ]] || fallback "No hay CLOUDFLARE_API_TOKEN en la terminal. El login de Wrangler no sirve para la API de Builds."
+need_cmd gh "Instalá GitHub CLI y hacé gh auth login."
 require_cf_env
-root="$(repo_root)"; dir="$root/apps/$app"; cfg="$dir/wrangler.jsonc"
+dir="$root/apps/$app"; cfg="$dir/wrangler.jsonc"
 [[ -f "$cfg" ]] || die "No existe apps/$app/wrangler.jsonc."
 name="$(jsonc_field "$cfg" name)"
 pkg="$(jq -r '.name // empty' "$dir/package.json")"; [[ -n "$pkg" ]] || die "apps/$app/package.json no tiene \"name\"."
 A="/accounts/$CLOUDFLARE_ACCOUNT_ID"
 
 # 1. Tag del Worker (la API de Builds usa el tag, no el nombre).
-tag="$(cf_api GET "$A/workers/scripts" | jq -r --arg n "$name" '.result[] | select(.id==$n) | .tag')"
+scripts="$(cf_api GET "$A/workers/scripts")" || fallback "El token no puede leer los Workers (falta 'Workers Scripts: Read')."
+tag="$(jq -r --arg n "$name" '.result[] | select(.id==$n) | .tag' <<<"$scripts")"
 [[ -n "$tag" ]] || die "El Worker $name no existe en la cuenta. Crealo primero con cf-workers.sh."
 prop_set "worker.$app.name" "$name"; prop_set "worker.$app.tag" "$tag"
 
-# 2. Repo de GitHub: de infra.properties o del remoto origin.
+# 2. Build token de la cuenta: si no se pueden listar, el token no tiene permiso de Workers Builds.
+tokens="$(cf_api GET "$A/builds/tokens")" || fallback "El token no tiene permiso de Workers Builds (hace falta un token de USUARIO con 'Workers Builds Configuration: Edit')."
+count="$(jq '.result | length' <<<"$tokens")"
+if [[ "$count" == "0" ]]; then
+  fallback "La cuenta no tiene build tokens: se crea al conectar el primer Worker desde el panel."
+elif [[ "$count" == "1" ]]; then
+  bt="$(jq -r '.result[0].build_token_uuid' <<<"$tokens")"
+else
+  info "Hay varios build tokens:"; jq -r '.result[] | "    \(.build_token_uuid)  \(.build_token_name)"' <<<"$tokens"
+  read -r -p "¿Cuál uso? (uuid) " bt
+fi
+
+# 3. Repo de GitHub: de infra.properties o del remoto origin.
 repo="$(prop_get github.repo)"
 if [[ -z "$repo" ]]; then
   repo="$(git -C "$root" remote get-url origin | sed -E 's#(git@github\.com:|https://github\.com/)##; s#\.git$##')"
@@ -46,21 +152,10 @@ fi
 repo_json="$(gh api "repos/$repo")" || die "No pude leer $repo en GitHub con gh."
 repo_id="$(jq -r .id <<<"$repo_json")"; owner="$(jq -r .owner.login <<<"$repo_json")"; owner_id="$(jq -r .owner.id <<<"$repo_json")"
 
-# 3. Build token de la cuenta (no es el token de la persona: es el que usa el build para desplegar).
-tokens="$(cf_api GET "$A/builds/tokens")" || die "No pude listar los build tokens. ¿El token es de USUARIO y tiene 'Workers Builds Configuration: Edit'?"
-count="$(jq '.result | length' <<<"$tokens")"
-if [[ "$count" == "0" ]]; then
-  die "La cuenta no tiene build tokens. Conectá el primer Worker desde el panel (CLOUDFLARE_WORKERS_BUILDS.md) y corré esto para los demás."
-elif [[ "$count" == "1" ]]; then
-  bt="$(jq -r '.result[0].build_token_uuid' <<<"$tokens")"
-else
-  info "Hay varios build tokens:"; jq -r '.result[] | "    \(.build_token_uuid)  \(.build_token_name)"' <<<"$tokens"
-  read -r -p "¿Cuál uso? (uuid) " bt
-fi
-
-build_cmd="cd ../.. && npm ci && npm run build -w $pkg"
-settings() { jq -n --arg b "$build_cmd" --arg d "$1" --arg r "apps/$app" --arg p "apps/$app/**" --arg t "$bt" \
-  '{build_command:$b, deploy_command:$d, root_directory:$r, path_includes:[$p], build_token_uuid:$t}'; }
+build_cmd="$(build_cmd_for "$pkg")"
+paths_json="$(watch_paths_for "$app" | jq -R 'split(",")')"
+settings() { jq -n --arg b "$build_cmd" --arg d "$1" --arg r "apps/$app" --argjson p "$paths_json" --arg t "$bt" \
+  '{build_command:$b, deploy_command:$d, root_directory:$r, path_includes:$p, path_excludes:[], build_token_uuid:$t}'; }
 prod="$(settings "npx wrangler deploy")"; prev="$(settings "npx wrangler versions upload")"
 
 # 4. ¿Ya está conectado?
@@ -70,7 +165,7 @@ if current="$(cf_api GET "$A/builds/workers/$tag" 2>/dev/null)" && [[ "$(jq -r '
   confirm "¿La reemplazo por la receta del playbook?" || { info "No cambié nada."; exit 0; }
   body="$(jq -n --argjson p "$prod" --argjson v "$prev" --arg br "$branch" \
     '{git_repository:{branch:$br}, production_settings:$p, previews_enabled:true, previews_base_config:$v}')"
-  cf_api PATCH "$A/builds/workers/$tag" "$body" >/dev/null || die "Cloudflare rechazó el cambio (arriba está el error). Hacelo desde el panel con la ficha."
+  cf_api PATCH "$A/builds/workers/$tag" "$body" >/dev/null || fallback "Cloudflare rechazó el cambio (arriba está el error)."
 else
   info "Voy a conectar $name a $repo (rama $branch), root apps/$app, con previews en las otras ramas."
   confirm "¿Sigo?" || { info "No cambié nada."; exit 0; }
@@ -79,10 +174,11 @@ else
     '{script_tag:$tag,
       git_repository:{provider_type:"github", provider_account_id:$oid, provider_account_name:$own, repo_id:$rid, repo_name:$rn, branch:$br},
       production_settings:$p, previews_enabled:true, previews_base_config:$v}')"
-  cf_api POST "$A/builds/workers" "$body" >/dev/null || die "Cloudflare rechazó la conexión (arriba está el error). ¿Está instalada la GitHub App de Cloudflare en $owner? Si no, seguí la ficha del panel."
+  cf_api POST "$A/builds/workers" "$body" >/dev/null || fallback "Cloudflare rechazó la conexión (arriba está el error). ¿Está instalada la GitHub App de Cloudflare en $owner?"
 fi
 
-# 5. Verificación.
+# 5. Verificación: lo que dice la API no reemplaza la confirmación de la persona en el panel (paso 6.4.5).
 after="$(cf_api GET "$A/builds/workers/$tag")"
-jq -e '.result.previews_enabled == true' <<<"$after" >/dev/null && ok "Previews activadas." || warn "Las previews no quedaron activadas."
-ok "$name conectado. Falta probar con una rama (paso 6.4.4) y activar Preview URLs (\"preview_urls\": true en wrangler.jsonc + deploy)."
+if jq -e '.result.previews_enabled == true' <<<"$after" >/dev/null; then ok "Previews activadas."; else warn "Las previews no quedaron activadas."; fi
+ok "$name configurado por API. Igual pedile a la persona que confirme en el panel los 13 campos (paso 6.4.5):"
+checklist "$app"

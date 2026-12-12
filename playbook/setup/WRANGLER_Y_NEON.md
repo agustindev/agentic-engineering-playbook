@@ -99,6 +99,7 @@ Se instala con npm (`npm i -g neonctl` o `npx neonctl`, **verificar el nombre de
 4. **Token sacado de la configuración de Wrangler.** Una sesión usó el token OAuth guardado por `wrangler login` para llamar a la API. No se hace: la API se llama con el `CLOUDFLARE_API_TOKEN` que cargó la persona, con los permisos que ella eligió.
 5. **Workers placeholder.** Para conectar Workers Builds a una app que todavía no tiene código, se crea el Worker con un “Hello world” (`workers_dev: false`, `preview_urls: false`). El primer build real lo reemplaza. `scripts/cf-workers.sh --placeholder <app>`.
 6. **Driver.** La api usa `pg` (node-postgres) con drizzle a través del binding de Hyperdrive; la prueba es `npm run dev -w @<scope>/api` y un `GET /health` que llegue a Neon.
+7. **Workers Builds no se configura con Wrangler.** Una sesión intentó dejar los builds listos con Wrangler: no hay comandos para el Root directory, el build, las ramas, las previews ni los watch paths, y el permiso de `wrangler login` no alcanza para la API de Builds. Se cargaron los 13 campos a mano en el panel. Arreglo: `scripts/cf-builds.sh` imprime la checklist con los valores de cada Worker; la vía por API necesita un token de usuario con permiso de Workers Builds y está sin probar.
 
 ## 4. Qué va en cada lugar
 

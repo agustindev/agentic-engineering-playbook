@@ -4,6 +4,8 @@ Esta guía es para el **modo automatizado** del bloque 6 del arranque guiado. La
 
 Si la persona prefiere hacerlo a mano en el panel, la referencia es [`CLOUDFLARE_WORKERS_BUILDS.md`](CLOUDFLARE_WORKERS_BUILDS.md). Las dos llegan a la misma configuración.
 
+> **Workers Builds no se automatiza con Wrangler.** Wrangler no tiene comandos para el Root directory, el build, el deploy, las ramas, las previews ni los watch paths, y el permiso de `wrangler login` no alcanza para la API de Builds. En un proyecto real esos campos se cargaron todos a mano en el panel. En este modo el agente arma la checklist con los valores de cada Worker (`scripts/cf-builds.sh`) y la persona la carga y la confirma (sección 6).
+
 > **Comandos:** qué hace cada comando de Wrangler y del CLI de Neon, cuándo usarlo y las trampas conocidas están en [`WRANGLER_Y_NEON.md`](WRANGLER_Y_NEON.md). Leela antes de empezar.
 
 > **Scripts:** cada paso de esta guía tiene su script en [`scripts/`](scripts/README.md) (`cf-check.sh`, `cf-workers.sh`, `cf-builds.sh`, `neon-hyperdrive.sh`, `cf-secrets.sh`). Leen la cuenta de [`infra.properties`](infra.properties.example), preguntan antes de crear y anotan cada ID que obtienen. Lo que sigue explica qué hacen por dentro y sirve si hay que hacerlo a mano.
@@ -15,11 +17,12 @@ Si la persona prefiere hacerlo a mano en el panel, la referencia es [`CLOUDFLARE
 | De la persona (el agente le dice dónde y espera) | Lo hace el agente |
 |---|---|
 | Crear la cuenta de Cloudflare y decidir cuál usar (sección 2) | Crear y desplegar los Workers desde sus `wrangler.jsonc` |
-| Crear el token de API y cargarlo en **su** terminal (sección 3) | Conectar cada Worker al repo con Workers Builds por API |
+| Crear el token de API y cargarlo en **su** terminal (sección 3) | Armar la checklist de Workers Builds de cada Worker con sus valores (`scripts/cf-builds.sh`) y verificar el resultado |
 | Instalar una vez la GitHub App de Cloudflare en la organización | Activar las Preview URLs, Hyperdrive, R2, colas, KV y Smart Placement |
 | Crear el proyecto de Neon si no le da una API key al agente | Cargar los secretos desde un archivo local que preparó la persona |
 | Escribir los valores de los secretos en ese archivo local | Dominio y DNS por API, si la persona lo pide |
 | Cambiar los nameservers del dominio en el registrador | Verificar cada paso y registrarlo |
+| Cargar Workers Builds en el panel, campo por campo, y confirmarlo (pasos 6.4 a 6.4.5) | |
 
 Reglas que no cambian en modo automatizado:
 
@@ -48,7 +51,7 @@ La API de Workers Builds **solo acepta tokens de usuario**, no tokens de cuenta.
 | Grupo | Permiso | Nivel | Para qué |
 |---|---|---|---|
 | Account | Workers Scripts | Edit | Crear y desplegar los Workers, secretos |
-| Account | Workers Builds Configuration | Edit | Conectar el repo y configurar los builds por API |
+| Account | Workers Builds Configuration | Edit | Solo para la vía por API de Workers Builds (opcional y sin probar; lo normal es el panel) |
 | Account | Account Settings | Read | Que Wrangler lea la cuenta |
 | Account | Hyperdrive | Edit | Crear la configuración de Hyperdrive **(verificar el nombre exacto en el panel)** |
 | Account | Workers R2 Storage | Edit | Buckets de R2, si hacen falta |
@@ -116,9 +119,15 @@ En el `wrangler.jsonc` de cada app:
 
 Y un `npx wrangler deploy`. Es lo mismo que el switch del panel (*Settings → Domains & Routes*, que la documentación ahora llama **Version URLs**). Si `preview_urls` no está en el archivo, Wrangler no toca lo que haya en el panel, así que conviene dejarlo escrito.
 
-## 6. Workers Builds por API
+## 6. Workers Builds: a mano en el panel (la API, sin probar)
 
-Esto reemplaza la configuración del panel de la ficha [`CLOUDFLARE_WORKERS_BUILDS.md`](CLOUDFLARE_WORKERS_BUILDS.md). Necesita que el Worker ya exista (sección 4).
+**Lo probado es el panel.** Wrangler no configura Workers Builds y el login de Wrangler no tiene permiso para su API. El camino normal:
+
+1. El agente corre `scripts/cf-builds.sh` (sin argumentos hace todas las apps). Imprime, por Worker, la tabla de 13 campos de [`CLOUDFLARE_WORKERS_BUILDS.md`](CLOUDFLARE_WORKERS_BUILDS.md) con los valores resueltos: nombre, repo, Root directory, build command, los dos deploy commands, rama, builds de otras ramas, watch paths Include y Exclude, Preview URLs, API token y Access. No necesita token.
+2. La persona carga cada campo en *Settings → Build* y en *Settings → Domains & Routes*, uno por mensaje.
+3. El agente hace la prueba de la rama (6.4.4) y la persona confirma, leyendo el panel, que los 13 campos coinciden (6.4.5).
+
+**La vía por API** (lo que sigue) sirve solo si la persona crea un token de **usuario** con permiso *Workers Builds Configuration: Edit* y lo carga en su terminal. **No se probó con una cuenta real.** `scripts/cf-builds.sh <app> --api` la intenta y, si falta el token o el permiso o Cloudflare rechaza el cambio, se detiene y muestra la checklist del panel. Aunque funcione, la persona igual confirma los 13 campos en el panel (6.4.5). Necesita que el Worker ya exista (sección 4).
 
 **Lo que sigue siendo del panel, una sola vez por organización de GitHub:** instalar la GitHub App de Cloudflare. *Workers & Pages → cualquier Worker → Settings → Builds → Connect → GitHub*, y autorizarla para la organización del repo. La API no puede hacer esto.
 
@@ -162,7 +171,7 @@ curl -s "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers" \
       "build_command": "cd ../.. && npm ci && npm run build -w @<scope>/site",
       "deploy_command": "npx wrangler deploy",
       "root_directory": "apps/site",
-      "path_includes": ["apps/site/**"],
+      "path_includes": ["apps/site/*", "package.json", "package-lock.json"],
       "build_token_uuid": "<build token>"
     },
     "previews_enabled": true,
@@ -170,7 +179,7 @@ curl -s "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers" \
       "build_command": "cd ../.. && npm ci && npm run build -w @<scope>/site",
       "deploy_command": "npx wrangler versions upload",
       "root_directory": "apps/site",
-      "path_includes": ["apps/site/**"],
+      "path_includes": ["apps/site/*", "package.json", "package-lock.json"],
       "build_token_uuid": "<build token>"
     }
   }'
@@ -281,6 +290,8 @@ Verificación: `curl -sI https://app.<dominio>` responde con TLS.
 
 ## 11. Lo que no se pudo automatizar o comprobar
 
+- **Configurar Workers Builds con Wrangler:** no se puede. Wrangler no tiene comandos para eso y su login no tiene permiso para la API de Builds. Se carga en el panel con la checklist de `scripts/cf-builds.sh` (sección 6).
+- **Workers Builds por API:** **sin probar** en una cuenta real; necesita un token de usuario con permiso de Workers Builds que crea la persona.
 - **Instalar la GitHub App de Cloudflare:** solo desde el panel, una vez por organización.
 - **Crear la cuenta y el token:** son de la persona.
 - **Crear el primer build token** si no existe ninguno: desde el panel **(verificar si la API lo permite)**.

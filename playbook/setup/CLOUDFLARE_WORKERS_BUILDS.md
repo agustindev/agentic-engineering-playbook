@@ -2,9 +2,11 @@
 
 Esta ficha dice **qué poner en cada campo del panel de Cloudflare** para que cada app del monorepo se construya y despliegue sola desde GitHub, con preview en cada rama. Se completa una vez por cada Worker (`<producto>-site`, `<producto>-backoffice`, `<producto>-api`, …). Es la configuración que funcionó en un proyecto real con npm workspaces y turbo.
 
-En el arranque guiado corresponde a los pasos 6.4 a 6.4.4 de [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md). El agente le dicta a la persona campo por campo, en este orden, y verifica cada uno antes de seguir.
+En el arranque guiado corresponde a los pasos 6.4 a 6.4.5 de [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md). El agente le dicta a la persona campo por campo, en este orden, y verifica cada uno antes de seguir.
 
-> **¿Que lo haga el agente?** Todo lo de esta ficha, salvo instalar la GitHub App de Cloudflare, se puede hacer con Wrangler y la API de Cloudflare. La guía es [`CLOUDFLARE_AUTOMATIZADO.md`](CLOUDFLARE_AUTOMATIZADO.md): la persona carga un token en su terminal y el agente configura y verifica.
+> **Esto se carga a mano, en el panel. Wrangler no lo hace.** Wrangler no tiene comandos para Workers Builds (Root directory, build, deploy, ramas, previews, watch paths) y el permiso de `wrangler login` no alcanza para la API de Builds. En un proyecto real, todos los campos de esta ficha se cargaron a mano en *Settings → Build*. Lo que sí hace el agente: correr [`scripts/cf-builds.sh`](scripts/README.md), que imprime esta tabla con los valores de cada Worker ya resueltos (desde `infra.properties`, el `wrangler.jsonc` y los `package.json`), dictarla y verificar.
+>
+> Existe una vía por la API de Cloudflare, solo con un token que crea la persona con permiso de Workers Builds (sección 6 de [`CLOUDFLARE_AUTOMATIZADO.md`](CLOUDFLARE_AUTOMATIZADO.md)). **No está probada en una cuenta real**; aunque se use, la persona confirma después los 13 campos en el panel (paso 6.4.5).
 
 ## 1. Tres ideas antes de empezar
 
@@ -39,26 +41,41 @@ Reemplazá `<app>` por la carpeta de la app (`site`, `backoffice`, `api`) y `<sc
 | 4 | Build command (npm) | Settings → Build → Build configuration | `cd ../.. && npm ci && npm run build -w @<scope>/<app>` |
 | 4b | Build command (pnpm) | ídem | `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @<scope>/<app> build` |
 | 5 | Deploy command (producción) | Settings → Build → Build configuration | `npx wrangler deploy` |
-| 6 | Deploy command de las otras ramas (*non-production branch deploy command*) | Settings → Build → Build configuration | `npx wrangler versions upload` |
+| 6 | Non-production branch deploy command (el deploy de las otras ramas) | Settings → Build → Build configuration | `npx wrangler versions upload` |
 | 7 | Production branch | Settings → Build → Branch control | `main` |
-| 8 | Builds de las ramas que no son la de producción | Settings → Build → Branch control | activados, todas las ramas |
-| 9 | Build watch paths, Include | Settings → Build → Build watch paths | `apps/<app>/**` (sumá `packages/**` si la app usa paquetes compartidos) |
+| 8 | Builds for non-production branches (los builds de las otras ramas) | Settings → Build → Branch control | activados, todas las ramas |
+| 9 | Build watch paths, Include | Settings → Build → Build watch paths | `apps/<app>/*`, más `packages/<paquete>/*` por cada paquete del monorepo que use la app, más `package.json` y `package-lock.json` de la raíz (sección 3.1) |
 | 10 | Build watch paths, Exclude | ídem | vacío |
 | 11 | Preview URLs | Settings → Domains & Routes → Preview URLs | **Enable** (por defecto dice “Preview URLs are disabled”) |
 | 12 | API token | al conectar el repo | el que crea Cloudflare en ese paso; no se pega ninguno |
 | 13 | Cloudflare Access | — | no se activa: la autenticación la hace la app |
 
+### 3.1 Build watch paths: el ejemplo real
+
+Los watch paths dicen qué cambios disparan el build de ese Worker. Van **la carpeta de la app**, **cada paquete compartido que usa** (si cambia `packages/db`, el api se tiene que reconstruir) y **el `package.json` y el lockfile de la raíz** (un cambio de dependencias afecta a todas las apps). Así quedaron en un proyecto real:
+
+| Worker | Include | Exclude |
+|---|---|---|
+| `<producto>-site` | `apps/site/*`, `package.json`, `package-lock.json` | vacío |
+| `<producto>-api` | `apps/api/*`, `packages/db/*`, `package.json`, `package-lock.json` | vacío |
+
+`scripts/cf-builds.sh` los calcula leyendo las dependencias de `apps/<app>/package.json` y los anota en `infra.properties` como `worker.<app>.watch_paths`. Si hace falta otra lista, se cambia ahí y el script la usa.
+
+### 3.2 Workers auxiliares
+
 Workers auxiliares de `apps/api` (cron, colas): mismo Root directory `apps/api`, mismo build command que el api, y los deploy commands con `-c`: `npx wrangler deploy -c wrangler.<tipo>.jsonc` y `npx wrangler versions upload -c wrangler.<tipo>.jsonc`.
 
 ## 4. Checklist de verificación
 
-El agente marca cada línea en `SETUP_STATUS.md` (pasos 6.4 a 6.4.4) con cómo lo comprobó.
+El agente marca cada línea en `SETUP_STATUS.md` (pasos 6.4 a 6.4.5) con cómo lo comprobó.
 
 - [ ] El nombre del Worker es igual al `name` del `wrangler.jsonc` (`npx wrangler deployments list` desde `apps/<app>` responde).
 - [ ] Root directory `apps/<app>` y el build command arranca con `cd ../..` (la persona lo confirma leyendo el panel).
 - [ ] El deploy de producción es `npx wrangler deploy`, no `npx wrangler preview` ni otro valor por defecto.
 - [ ] Builds de otras ramas activados y su deploy es `npx wrangler versions upload`.
 - [ ] Preview URLs en Enable.
+- [ ] Build watch paths: Include con la carpeta de la app, sus paquetes, `package.json` y el lockfile; Exclude vacío.
+- [ ] La persona leyó en el panel los 13 campos de la tabla de `scripts/cf-builds.sh` para ese Worker y dijo que coinciden (paso 6.4.5).
 - [ ] Un push a `main` que toca `apps/<app>` termina en verde y la URL de producción muestra el cambio.
 - [ ] Un push a una rama de prueba termina en verde, aparece en **Deployments** con su link de preview, el link muestra el cambio y producción sigue igual. Después se borra la rama.
 - [ ] Un push que solo toca otra app no dispara el build de esta.
@@ -77,6 +94,8 @@ El agente marca cada línea en `SETUP_STATUS.md` (pasos 6.4 a 6.4.4) con cómo l
 | El build no encuentra la configuración de Wrangler o el directorio | Root directory mal escrito, con barra al principio, o apuntando a la raíz | Root directory `apps/<app>` |
 | El build falla pidiendo que el nombre coincida | El nombre del Worker no es igual al `name` del `wrangler.jsonc` | Igualarlos (fila 1) |
 | El build termina en verde pero producción no cambia | El deploy command de producción no es `npx wrangler deploy` | Fila 5 |
+| Se intentó configurar con Wrangler o con el login de Wrangler y no cambió nada | Wrangler no tiene comandos para Workers Builds y su login no tiene permiso para esa API | Cargarlo en el panel con la tabla de `scripts/cf-builds.sh` |
+| Un cambio en `packages/<paquete>` o en las dependencias no reconstruye la app | Faltan esos caminos en los watch paths | Fila 9 y sección 3.1 |
 | Un push a una rama no dispara ningún build | Builds de otras ramas apagados, o el cambio está fuera de los watch paths | Filas 8 y 9 |
 | La rama construye en verde pero no hay link de preview | Preview URLs apagadas | Fila 11 |
 | Las ramas despliegan a producción | Se puso `npx wrangler deploy` también en el deploy de las otras ramas | Fila 6 |
