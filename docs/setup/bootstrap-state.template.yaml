@@ -1,0 +1,69 @@
+# Estado del bootstrap. Lo completa el agente (ver BOOTSTRAP_AGENT.md).
+# Copiar como docs/setup/bootstrap-state.yaml en el repo del proyecto.
+# NUNCA guardar acá claves, tokens, contraseñas ni connection strings.
+# status: pending | in_progress | waiting_human | done | skipped | blocked
+
+version: 1
+project:
+  name: ""
+  description: ""
+  components: []          # ej. [web, api, worker-colas, app-ios, extension]
+  domain: ""
+  independent: true       # true = workspace de Linear y org de GitHub propios
+  org_email_domain: ""    # solo el dominio, ej. empresa.com
+
+steps:
+  "0_preguntas":       { status: pending, notes: "" }
+  "1_github":
+    status: pending
+    org: ""
+    repos: []
+    branch_protection: false
+    environments: [dev, prod]
+    claude_app_access: false
+  "2_linear":
+    status: pending
+    workspace: ""
+    team: ""
+    triage_enabled: false
+    statuses_ok: false
+    labels_ok: false
+    templates_ok: false
+    github_integration: false
+    pr_automations: false
+    mcp_connected: false
+  "3_sentry":
+    status: pending
+    org: ""
+    projects: []          # slugs
+    linear_integration_sentry_side: false
+    linear_integration_linear_side: false
+    alert_all_errors_to_linear: false
+    e2e_error_test: false
+  "4_cloudflare_neon":
+    status: pending
+    neon_projects: []     # nombres, no connection strings
+    hyperdrive_ids: { dev: "", prod: "" }
+    r2_buckets: []
+    queues: []
+    worker_secrets_loaded: false   # true/false, nunca valores
+    workers_builds_connected: false
+    pages_connected: false
+    health_check_ok: false
+  "5_github_actions":
+    status: pending
+    workflows: false
+    required_checks: false
+    env_secrets_loaded: false
+  "6_feedback_app":    { status: pending, enabled: null, e2e_ok: false }
+  "7_notion":
+    status: pending
+    workspace: ""
+    connected_to_agent: false
+    published: false
+    indexed: false
+  "8_docs_base":       { status: pending, linear_bootstrap_issue: "" }
+  "9_e2e":             { status: pending, notes: "" }
+
+pending_verify: []        # puntos (verificar) que siguen abiertos
+log: []                   # una línea por paso: fecha, paso, resultado

@@ -3,6 +3,7 @@
 > **Qué es:** un manual listo para copiar a la raíz de un repo, para que un equipo de agentes de IA (o personas) construya productos web siempre de la misma forma.
 
 **Para qué sirve**
+- Dárselo a un agente para que levante un proyecto nuevo desde cero con todo el stack conectado, guiándote solo en lo que es manual.
 - Da a cualquier agente el contexto completo de cómo se construye: reglas, patrones y convenciones.
 - Define un equipo de 10 roles, cada uno con su skill (PO, UX/UI, arquitecto, devs front/back/datos, QA, seguridad, DevOps, code reviewer).
 - Fija el flujo de trabajo de punta a punta: historia → diseño → código → code review por alguien distinto al autor → dev → prod.
@@ -38,7 +39,9 @@
 │  ├─ guidelines/ENGINEERING_GUIDELINES.md  → stack, patrones, seguridad, despliegue, testing, convenciones
 │  ├─ team/TEAM.md                   → roles, responsabilidades y flujo de trabajo del equipo
 │  ├─ team/CODE_REVIEW.md            → proceso de code review entre roles
-│  ├─ setup/PRIMEROS_PASOS.md        → cómo dejar todas las herramientas creadas y conectadas
+│  ├─ setup/PRIMEROS_PASOS.md        → cómo dejar todas las herramientas creadas y conectadas (personas)
+│  ├─ setup/BOOTSTRAP_AGENT.md       → runbook para que un agente levante el proyecto desde cero
+│  ├─ setup/bootstrap-state.template.yaml → estado del bootstrap, para retomar
 │  ├─ architecture/                  → (por proyecto) arquitectura del producto
 │  ├─ business/                      → (por proyecto) definiciones de negocio y producto
 │  └─ adr/                           → decisiones de arquitectura
@@ -48,7 +51,9 @@
 
 ## Cómo se usa
 
-0. Seguir [`docs/setup/PRIMEROS_PASOS.md`](docs/setup/PRIMEROS_PASOS.md): crear y conectar GitHub, Linear, Sentry, Cloudflare, Neon, Notion y Claude Code, en orden y con checklist.
+0. Levantar el proyecto y conectar todas las herramientas:
+   - **Con un agente:** abrir Claude Code (u otro) en el repo y pegar el prompt de [`docs/setup/BOOTSTRAP_AGENT.md`](docs/setup/BOOTSTRAP_AGENT.md). El agente hace lo que puede por CLI y MCP, te guía en lo manual y guarda el avance para poder retomar.
+   - **A mano:** seguir [`docs/setup/PRIMEROS_PASOS.md`](docs/setup/PRIMEROS_PASOS.md), en orden y con checklist.
 1. Copiar el kit a la raíz del repo nuevo.
 2. Completar `docs/architecture/` y `docs/business/` del producto; los specs de cada feature van en Linear.
 3. Cada tarea la toma el rol que corresponde (ver `docs/team/TEAM.md`), cargando su skill.

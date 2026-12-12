@@ -12,6 +12,8 @@ Pedido ──► Spec (doc de Linear) ──► Issues en Linear ──► Rama 
                                                     Notion (documentación pública)
 ```
 
+¿Querés que lo haga un agente? Pegale el prompt de [`BOOTSTRAP_AGENT.md`](BOOTSTRAP_AGENT.md): sigue estos mismos pasos, hace lo que puede por CLI y MCP, y te guía en lo manual.
+
 Cómo leerla:
 - Seguí los pasos en orden: cada uno usa algo del anterior.
 - Cada paso dice **qué hacer**, **dónde** y **cómo comprobar** que funciona.
@@ -79,11 +81,16 @@ Ver la sección 11 (observabilidad) y la 18.4 (bugs a Linear) de las guidelines.
 - [ ] En Sentry: *Organization Settings → Integrations → Linear* e instalarla (verificado; requiere ser owner, manager o admin, y no funciona con Sentry autoalojado).
 - [ ] En Linear: *Settings → Workspace → Integrations → Sentry* y activarla (verificado). Conecta **una** organización de Sentry por workspace y solo funciona con teams públicos de Linear.
 
-**Que los errores lleguen solos a Linear**
-- [ ] En Sentry, editar los monitores o reglas de alerta de errores que ya existen. En la interfaz nueva están en *Monitors* y en la vieja en *Alerts* **(verificar el nombre exacto del menú y de la sección de acciones en tu versión)**.
-- [ ] A cada uno, agregarle la acción **Linear** (crear un issue de Linear). En el modal *Linear Settings* elegir el team, el label (`tipo:bug` y `origen:sentry`), la prioridad y, si se quiere, el asignado (verificado).
+**Que todos los errores lleguen solos a Linear (configuración recomendada)**
+
+Linear es la herramienta central: ahí se decide qué se arregla, sea cual sea la prioridad. Por eso todo error nuevo, de cualquier prioridad, tiene que terminar en Linear.
+
+- [ ] En Sentry, crear **una sola alerta por organización** llamada “Todo error nuevo → Linear”. En la interfaz nueva se crea en *Monitors → Alerts* (verificado en la documentación de Sentry); en la vieja, en *Alerts*.
+- [ ] Disparadores: cuando se crea un issue **nuevo** y cuando un issue resuelto vuelve a no resuelto (**regresión**).
+- [ ] Fuente: **todos los proyectos** de la organización. Solo Owners y Managers de la organización pueden crear alertas sobre todos los proyectos (verificado). Si no tenés ese permiso, conectá cada proyecto a la alerta uno por uno.
+- [ ] Acción: **Linear** (crear un issue de Linear). En el modal *Linear Settings*, elegir el team del producto, el label (`tipo:bug` y `origen:sentry`) y la prioridad (verificado).
 - [ ] El modal no muestra un campo de estado. Con Triage activo en el team, los issues que crean las integraciones deberían entrar a **Triage** **(verificar)**.
-- [ ] Usarlo para errores nuevos y regresiones, no para cada evento, así Linear no se llena de ruido.
+- [ ] Las alertas por mail que ya existan (por ejemplo las de prioridad alta) pueden quedar, solo como aviso por mail. Ninguna otra alerta necesita la acción de Linear, así no se duplican issues.
 
 **Opcional: análisis y arreglo desde Linear**
 - [ ] Instalar el *Sentry Agent for Linear* (beta). Dejar la ejecución automática **apagada**, para que pida confirmación con un botón antes de analizar.

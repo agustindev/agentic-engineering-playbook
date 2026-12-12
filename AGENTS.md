@@ -2,7 +2,7 @@
 
 Leé esto antes de tocar el repo.
 
-Si el proyecto es nuevo, primero se sigue `docs/setup/PRIMEROS_PASOS.md`: deja GitHub, Linear, Sentry, Cloudflare, Neon, Notion y Claude Code creados y conectados.
+Si el proyecto es nuevo y te pidieron levantarlo desde cero, seguí `docs/setup/BOOTSTRAP_AGENT.md`: es tu runbook, paso a paso, con qué hacés vos y qué guiás a la persona, y guarda el avance en `docs/setup/bootstrap-state.yaml`. La versión para personas es `docs/setup/PRIMEROS_PASOS.md`.
 
 ## Fuente de verdad
 
