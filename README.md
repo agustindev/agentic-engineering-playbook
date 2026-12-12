@@ -27,9 +27,27 @@
 - Code review con revisores obligatorios según lo que toca cada PR.
 - Qué modelo de IA usar en cada rol y fase: nivel alto para definir el pedido, modelos más simples para implementar en piezas chicas.
 - Specs escritos por los agentes (PO y Arquitecto) como documentos de Linear: la persona solo los revisa y los aprueba.
-- Gestión del trabajo en Linear para una empresa de una sola persona o un equipo muy chico: cada tarea es un ticket que los agentes toman y cierran con PR, resumen y tiempo, con aprobación humana para lo que se construye y lo que va a prod.
+- Gestión del trabajo en Linear para una empresa de una sola persona o un equipo muy chico: cada tarea es un ticket que los agentes toman y cierran con PR, resumen y tiempo, y con esos tiempos se arma un reporte mensual de horas, con aprobación humana para lo que se construye y lo que va a prod.
 
 > **Si tu stack es otro**, este playbook no aplica tal cual: hay que adaptar las guidelines (`docs/guidelines/`) y los skills antes de usarlo.
+
+## Cómo funciona, en diagramas
+
+**El flujo completo.** De un pedido a producción: quién trabaja en cada paso y en qué estado de Linear está el issue.
+
+![Flujo completo de desarrollo](docs/assets/flujo-completo.svg)
+
+**El equipo.** Una persona decide y aprueba; diez agentes definen, construyen y verifican, cada uno con su nivel de modelo.
+
+![El equipo: una persona y diez agentes](docs/assets/equipo.svg)
+
+**Los estados en Linear.** Quién mueve cada paso y dónde están las dos aprobaciones de la persona.
+
+![Estados de un issue en Linear](docs/assets/estados-linear.svg)
+
+**El camino del código.** De la rama del issue a producción, con los controles de cada punto.
+
+![El camino del código](docs/assets/camino-del-codigo.svg)
 
 ## Contenido
 
@@ -46,7 +64,8 @@
 │  ├─ setup/bootstrap-state.template.yaml → estado del bootstrap, para retomar
 │  ├─ architecture/README.md         → plantilla de la arquitectura del producto
 │  ├─ business/README.md             → plantilla de la definición de negocio y producto
-│  └─ adr/0000-plantilla.md          → decisiones de producto y de arquitectura (ADRs), siempre en el repo
+│  ├─ adr/0000-plantilla.md          → decisiones de producto y de arquitectura (ADRs), siempre en el repo
+│  └─ assets/                        → diagramas del README (SVG)
 ├─ .claude/skills/<rol>/SKILL.md     → un skill por rol del equipo
 ├─ .claude/settings.json + hooks/    → hooks de Claude Code: checks antes de terminar y bloqueo de --no-verify
 ├─ .husky/pre-commit, pre-push       → hooks de git: lint, typecheck y tests antes de commitear y de subir

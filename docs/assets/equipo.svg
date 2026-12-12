@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="784" viewBox="0 0 1050 784" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<title>El equipo: una persona y diez agentes</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94A3B8"/></marker><marker id="ap" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B45309"/></marker><marker id="ag" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4338CA"/></marker><marker id="at" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0F766E"/></marker><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B91C1C"/></marker><marker id="ak" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F8FAFC"/></linearGradient></defs>
+<rect x="1" y="1" width="1048" height="782" rx="18" fill="url(#bg)" stroke="#E2E8F0" stroke-width="2"/>
+<text x="32" y="46" font-size="22" font-weight="700" fill="#0F172A" text-anchor="start">El equipo: una persona y diez agentes</text>
+<text x="32" y="70" font-size="14" font-weight="400" fill="#475569" text-anchor="start">La persona decide y aprueba. Los agentes definen, construyen y verifican, cada uno con su skill y su nivel de modelo.</text>
+<rect x="32" y="88" width="153" height="22" rx="11.0" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1"/>
+<text x="108.5" y="103.14" font-size="11.5" font-weight="600" fill="#B45309" text-anchor="middle">Persona responsable</text>
+<rect x="195" y="88" width="103" height="22" rx="11.0" fill="#EEF2FF" stroke="#818CF8" stroke-width="1"/>
+<text x="246.5" y="103.14" font-size="11.5" font-weight="600" fill="#4338CA" text-anchor="middle">Agente de IA</text>
+<rect x="308" y="88" width="89" height="22" rx="11.0" fill="#CCFBF1" stroke="#2DD4BF" stroke-width="1"/>
+<text x="352.5" y="103.14" font-size="11.5" font-weight="600" fill="#0F766E" text-anchor="middle">Automático</text>
+<rect x="407" y="88" width="132" height="22" rx="11.0" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+<text x="473.0" y="103.14" font-size="11.5" font-weight="600" fill="#334155" text-anchor="middle">Estado en Linear</text>
+<rect x="32" y="135" width="986" height="92" rx="14" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.8"/>
+<circle cx="74" cy="181" r="22" fill="#B45309" stroke="#fff" stroke-width="0"/>
+<text x="74" y="187" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">P</text>
+<text x="112" y="173" font-size="17" font-weight="700" fill="#B45309" text-anchor="start">Persona responsable del producto</text>
+<text x="112" y="197" font-size="13" font-weight="400" fill="#78350F" text-anchor="start">Pide, aprueba el spec (pasa a Listo), aprueba el pase a producción y decide qué se descarta.</text>
+<rect x="32.0" y="290" width="302.0" height="282" rx="14" fill="#F8FAFF" stroke="#818CF8" stroke-width="1.5"/>
+<text x="50.0" y="320" font-size="17" font-weight="700" fill="#4338CA" text-anchor="start">Definir</text>
+<text x="123.5" y="320" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">qué se hace y cómo</text>
+<rect x="44.0" y="340" width="278.0" height="62" rx="10" fill="#FFFFFF" stroke="#E0E7FF" stroke-width="1.2"/>
+<text x="58.0" y="365" font-size="14" font-weight="700" fill="#0F172A" text-anchor="start">Product Owner</text>
+<text x="58.0" y="386" font-size="12" font-weight="400" fill="#475569" text-anchor="start">historias, criterios y spec</text>
+<rect x="186.0" y="349" width="126" height="20" rx="10.0" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+<text x="249.0" y="362.78" font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle">Máximo · Estándar</text>
+<rect x="44.0" y="412" width="278.0" height="62" rx="10" fill="#FFFFFF" stroke="#E0E7FF" stroke-width="1.2"/>
+<text x="58.0" y="437" font-size="14" font-weight="700" fill="#0F172A" text-anchor="start">Diseñador UX/UI</text>
+<text x="58.0" y="458" font-size="12" font-weight="400" fill="#475569" text-anchor="start">flujos y pantallas</text>
+<rect x="244.0" y="421" width="68" height="20" rx="10.0" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+<text x="278.0" y="434.78" font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle">Estándar</text>
+<rect x="44.0" y="484" width="278.0" height="62" rx="10" fill="#FFFFFF" stroke="#E0E7FF" stroke-width="1.2"/>
+<text x="58.0" y="509" font-size="14" font-weight="700" fill="#0F172A" text-anchor="start">Arquitecto</text>
+<text x="58.0" y="530" font-size="12" font-weight="400" fill="#475569" text-anchor="start">spec técnico y ADRs</text>
+<rect x="257.0" y="493" width="55" height="20" rx="10.0" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+<text x="284.5" y="506.78" font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle">Máximo</text>
+<rect x="374.0" y="290" width="302.0" height="354" rx="14" fill="#F8FAFF" stroke="#818CF8" stroke-width="1.5"/>
+<text x="392.0" y="320" font-size="17" font-weight="700" fill="#4338CA" text-anchor="start">Construir</text>
+<text x="486.5" y="320" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">en piezas chicas</text>
+<rect x="386.0" y="340" width="278.0" height="62" rx="10" fill="#FFFFFF" stroke="#E0E7FF" stroke-width="1.2"/>
+<text x="400.0" y="365" font-size="14" font-weight="700" fill="#0F172A" text-anchor="start">Dev Frontend</text>
+<text x="400.0" y="386" font-size="12" font-weight="400" fill="#475569" text-anchor="start">React o Vue</text>
+<rect x="521.0" y="349" width="133" height="20" rx="10.0" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+<text x="587.5" y="362.78" font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle">Liviano · Estándar</text>
+<rect x="386.0" y="412" width="278.0" height="62" rx="10" fill="#FFFFFF" stroke="#E0E7FF" stroke-width="1.2"/>
+<text x="400.0" y="437" font-size="14" font-weight="700" fill="#0F172A" text-anchor="start">Dev Backend</text>
+<text x="400.0" y="458" font-size="12" font-weight="400" fill="#475569" text-anchor="start">Workers y Hono</text>
+<rect x="521.0" y="421" width="133" height="20" rx="10.0" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+<text x="587.5" y="434.78" font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle">Liviano · Estándar</text>
+<rect x="386.0" y="484" width="278.0" height="62" rx="10" fill="#FFFFFF" stroke="#E0E7FF" stroke-width="1.2"/>
+<text x="400.0" y="509" font-size="14" font-weight="700" fill="#0F172A" text-anchor="start">Dev de Datos</text>
+<text x="400.0" y="530" font-size="12" font-weight="400" fill="#475569" text-anchor="start">esquema, migraciones, RLS</text>
+<rect x="586.0" y="493" width="68" height="20" rx="10.0" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+<text x="620.0" y="506.78" font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle">Estándar</text>
+<rect x="386.0" y="556" width="278.0" height="62" rx="10" fill="#FFFFFF" stroke="#E0E7FF" stroke-width="1.2"/>
+<text x="400.0" y="581" font-size="14" font-weight="700" fill="#0F172A" text-anchor="start">DevOps</text>
+<text x="400.0" y="602" font-size="12" font-weight="400" fill="#475569" text-anchor="start">CI, entornos y deploy</text>
+<rect x="521.0" y="565" width="133" height="20" rx="10.0" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+<text x="587.5" y="578.78" font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle">Estándar · Liviano</text>
+<rect x="716.0" y="290" width="302.0" height="282" rx="14" fill="#F8FAFF" stroke="#818CF8" stroke-width="1.5"/>
+<text x="734.0" y="320" font-size="17" font-weight="700" fill="#4338CA" text-anchor="start">Verificar</text>
+<text x="828.5" y="320" font-size="12.5" font-weight="400" fill="#475569" text-anchor="start">antes de que llegue a prod</text>
+<rect x="728.0" y="340" width="278.0" height="62" rx="10" fill="#FFFFFF" stroke="#E0E7FF" stroke-width="1.2"/>
+<text x="742.0" y="365" font-size="14" font-weight="700" fill="#0F172A" text-anchor="start">QA</text>
+<text x="742.0" y="386" font-size="12" font-weight="400" fill="#475569" text-anchor="start">criterios y pruebas e2e</text>
+<rect x="863.0" y="349" width="133" height="20" rx="10.0" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+<text x="929.5" y="362.78" font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle">Liviano · Estándar</text>
+<rect x="728.0" y="412" width="278.0" height="62" rx="10" fill="#FFFFFF" stroke="#E0E7FF" stroke-width="1.2"/>
+<text x="742.0" y="437" font-size="14" font-weight="700" fill="#0F172A" text-anchor="start">Revisor de seguridad</text>
+<text x="742.0" y="458" font-size="12" font-weight="400" fill="#475569" text-anchor="start">auth, datos y secretos</text>
+<rect x="941.0" y="421" width="55" height="20" rx="10.0" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+<text x="968.5" y="434.78" font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle">Máximo</text>
+<rect x="728.0" y="484" width="278.0" height="62" rx="10" fill="#FFFFFF" stroke="#E0E7FF" stroke-width="1.2"/>
+<text x="742.0" y="509" font-size="14" font-weight="700" fill="#0F172A" text-anchor="start">Code reviewer</text>
+<text x="742.0" y="530" font-size="12" font-weight="400" fill="#475569" text-anchor="start">siempre un rol distinto al autor</text>
+<rect x="870.0" y="493" width="126" height="20" rx="10.0" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+<text x="933.0" y="506.78" font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle">Estándar · Máximo</text>
+<path d="M338.0 440 H370.0" fill="none" stroke="#4338CA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag)"/>
+<path d="M680.0 440 H712.0" fill="none" stroke="#4338CA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag)"/>
+<text x="354.0" y="430" font-size="11.5" font-weight="600" fill="#4338CA" text-anchor="middle">spec</text>
+<text x="696.0" y="430" font-size="11.5" font-weight="600" fill="#4338CA" text-anchor="middle">PR</text>
+<path d="M712.0 500 H680.0" fill="none" stroke="#818CF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5" marker-end="url(#ag)"/>
+<text x="696.0" y="520" font-size="11.5" font-weight="600" fill="#4338CA" text-anchor="middle">cambios</text>
+<path d="M183.0 230 V285" fill="none" stroke="#B45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ap)"/>
+<text x="193.0" y="265" font-size="12" font-weight="600" fill="#B45309" text-anchor="start">aprueba el spec</text>
+<path d="M867.0 230 V285" fill="none" stroke="#B45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ap)"/>
+<text x="877.0" y="265" font-size="12" font-weight="600" fill="#B45309" text-anchor="start">aprueba el pase a prod</text>
+<text x="32" y="684" font-size="15" font-weight="700" fill="#0F172A" text-anchor="start">Dónde trabajan</text>
+<rect x="32.0" y="698" width="154.33333333333334" height="58" rx="10" fill="#CCFBF1" stroke="#2DD4BF" stroke-width="1.2"/>
+<text x="109.16666666666667" y="722" font-size="14" font-weight="700" fill="#0F766E" text-anchor="middle">Linear</text>
+<text x="109.16666666666667" y="742" font-size="11.5" font-weight="400" fill="#115E59" text-anchor="middle">todo es un issue</text>
+<rect x="198.33333333333334" y="698" width="154.33333333333334" height="58" rx="10" fill="#CCFBF1" stroke="#2DD4BF" stroke-width="1.2"/>
+<text x="275.5" y="722" font-size="14" font-weight="700" fill="#0F766E" text-anchor="middle">Claude Code</text>
+<text x="275.5" y="742" font-size="11.5" font-weight="400" fill="#115E59" text-anchor="middle">skills y hooks</text>
+<rect x="364.6666666666667" y="698" width="154.33333333333334" height="58" rx="10" fill="#CCFBF1" stroke="#2DD4BF" stroke-width="1.2"/>
+<text x="441.83333333333337" y="722" font-size="14" font-weight="700" fill="#0F766E" text-anchor="middle">GitHub</text>
+<text x="441.83333333333337" y="742" font-size="11.5" font-weight="400" fill="#115E59" text-anchor="middle">rama, PR y CI</text>
+<rect x="531.0" y="698" width="154.33333333333334" height="58" rx="10" fill="#CCFBF1" stroke="#2DD4BF" stroke-width="1.2"/>
+<text x="608.1666666666666" y="722" font-size="14" font-weight="700" fill="#0F766E" text-anchor="middle">Cloudflare</text>
+<text x="608.1666666666666" y="742" font-size="11.5" font-weight="400" fill="#115E59" text-anchor="middle">dev y prod</text>
+<rect x="697.3333333333334" y="698" width="154.33333333333334" height="58" rx="10" fill="#CCFBF1" stroke="#2DD4BF" stroke-width="1.2"/>
+<text x="774.5" y="722" font-size="14" font-weight="700" fill="#0F766E" text-anchor="middle">Sentry</text>
+<text x="774.5" y="742" font-size="11.5" font-weight="400" fill="#115E59" text-anchor="middle">errores</text>
+<rect x="863.6666666666667" y="698" width="154.33333333333334" height="58" rx="10" fill="#CCFBF1" stroke="#2DD4BF" stroke-width="1.2"/>
+<text x="940.8333333333334" y="722" font-size="14" font-weight="700" fill="#0F766E" text-anchor="middle">Notion</text>
+<text x="940.8333333333334" y="742" font-size="11.5" font-weight="400" fill="#115E59" text-anchor="middle">docs públicas</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpmYWM5YzZiMC1mOWU0LTRiMTAtYjliMy1mMGI3OGU4OWI3YzIAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaMAnqCI7ZGspJ9eVZg5PF5AAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo2MjNlNjc3Yi1iMzc5LTQ3ZjItOTNjOC1hN2M0OTRlZDI2N2JscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoeMyPtQEU9urE1NNJI9dL2gAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggMcdFg6vuEHbwuSo4sp1PyA2OT+gwDgTbPBkYjvnjjT2kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaFftV1zDKodyZMCMgME+hSwAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIMwgeQesMPG9Eh7FTDv9sg/WJpJCSMKz+p2/EDMqD3gAZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GTYcZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmZhYzljNmIwLWY5ZTQtNGIxMC1iOWIzLWYwYjc4ZTg5YjdjMi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjFlZjRmNmYyLTM3OTUtNDNmOS1hZDgzLWU1MDAwODU3MTVlNnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAxx0WDq+4QdvC5KjiynU/IDY5P6DAOBNs8GRiO+eONPaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg7iSo45naIzcSPOBkg5vYGPIteBOfpyLWMfNblIJ1SvaiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggHQFr/OUMywvDA2dfljjfq0wb3PXMlbUwcoiOU4Njm/F0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQPPSdSuvkx+tUSGfea1ieFF2ORirftBw7qg++TArqEikrN42s4RW415zDkHbXQqfn8mTxVieVbaXEi3NUdmA/NU=</c2pa:manifest></metadata></svg>
