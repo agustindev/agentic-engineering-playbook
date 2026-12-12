@@ -5,7 +5,9 @@
 > Se copia tal cual a cada proyecto nuevo. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance actual: **solo web** (sin apps móviles ni desktop).
 
-Versión 12 · 12/12/2026
+Versión 13 · 12/12/2026
+
+> Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas, seguir `docs/setup/PRIMEROS_PASOS.md`.
 
 ---
 
@@ -1178,6 +1180,8 @@ Qué modelo usa cada rol y en qué fase del trabajo. Se definen **niveles**, no 
 ---
 
 ## 18. Gestión del trabajo con Linear
+
+La configuración paso a paso (workspace, estados, labels, GitHub, Sentry y MCP) está en `docs/setup/PRIMEROS_PASOS.md`.
 
 Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué estado está, qué PR lo resolvió y cuánto llevó. Está pensado para una empresa de una persona: la persona fundadora decide y aprueba, y los “miembros del equipo” son los 10 roles de `docs/team/TEAM.md`, ejecutados por agentes. Si algo no quedó en un ticket, no pasó.
 

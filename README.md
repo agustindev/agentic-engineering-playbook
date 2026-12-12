@@ -38,6 +38,7 @@
 │  ├─ guidelines/ENGINEERING_GUIDELINES.md  → stack, patrones, seguridad, despliegue, testing, convenciones
 │  ├─ team/TEAM.md                   → roles, responsabilidades y flujo de trabajo del equipo
 │  ├─ team/CODE_REVIEW.md            → proceso de code review entre roles
+│  ├─ setup/PRIMEROS_PASOS.md        → cómo dejar todas las herramientas creadas y conectadas
 │  ├─ architecture/                  → (por proyecto) arquitectura del producto
 │  ├─ business/                      → (por proyecto) definiciones de negocio y producto
 │  └─ adr/                           → decisiones de arquitectura
@@ -47,6 +48,7 @@
 
 ## Cómo se usa
 
+0. Seguir [`docs/setup/PRIMEROS_PASOS.md`](docs/setup/PRIMEROS_PASOS.md): crear y conectar GitHub, Linear, Sentry, Cloudflare, Neon, Notion y Claude Code, en orden y con checklist.
 1. Copiar el kit a la raíz del repo nuevo.
 2. Completar `docs/architecture/` y `docs/business/` del producto; los specs de cada feature van en Linear.
 3. Cada tarea la toma el rol que corresponde (ver `docs/team/TEAM.md`), cargando su skill.

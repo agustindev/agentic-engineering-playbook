@@ -2,6 +2,8 @@
 
 Leé esto antes de tocar el repo.
 
+Si el proyecto es nuevo, primero se sigue `docs/setup/PRIMEROS_PASOS.md`: deja GitHub, Linear, Sentry, Cloudflare, Neon, Notion y Claude Code creados y conectados.
+
 ## Fuente de verdad
 
 1. `docs/guidelines/ENGINEERING_GUIDELINES.md` → cómo se construye (genérico, no se cambia sin un ADR aprobado).
