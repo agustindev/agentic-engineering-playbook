@@ -166,6 +166,8 @@ En `apps/api` se agregan los de cada Worker auxiliar, por ejemplo `"deploy:cron"
 
 ## 3. Parte B: conectar cada app en el panel de Cloudflare (manual)
 
+> **Para configurar sin pensar, usá la ficha [`CLOUDFLARE_WORKERS_BUILDS.md`](CLOUDFLARE_WORKERS_BUILDS.md)**: campo por campo, dónde está, valor exacto, checklist y errores típicos. Esta sección explica el porqué.
+
 Se repite **una vez por cada Worker** de la tabla de la sección 4. Así se configuró `medcenter-site` en diciembre de 2026.
 
 ### 3.1 Crear el Worker desde el repo
@@ -266,6 +268,8 @@ Así cada parte tiene dos Workers (prod y dev) y la tabla de la sección 4 se du
 - Con varios Workers en un repo, cada push puede disparar varios builds: las rutas a vigilar (paso 3.4) evitan gastar minutos de más.
 
 ## 7. Problemas comunes
+
+La lista completa, con cómo se ve cada error en el log, está en [`CLOUDFLARE_WORKERS_BUILDS.md`](CLOUDFLARE_WORKERS_BUILDS.md), sección 6.
 
 | Síntoma | Causa probable | Qué hacer |
 |---|---|---|

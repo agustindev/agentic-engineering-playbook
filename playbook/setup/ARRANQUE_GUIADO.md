@@ -205,7 +205,7 @@ Nota de 4.9: una organización de GitHub se conecta a **un solo** workspace de L
 | 6.2 | `wrangler.jsonc` por app | agente | cada app tiene el suyo y su `name` es `<producto>-<app>` |
 | 6.3 | Un Worker por app en Cloudflare | los dos | `npx wrangler deployments list` desde cada app responde |
 | 6.4 | Cada Worker conectado a GitHub con Workers Builds | persona | un push que toca `apps/<app>` dispara el build de ese Worker y termina en verde |
-| 6.4.1 | Build de producción de cada Worker | persona | la persona confirma en *Settings → Build*: Production branch `main`, el build command de la receta y Deploy command `npx wrangler deploy`; un push a `main` despliega |
+| 6.4.1 | Build de producción de cada Worker | persona | la persona confirma en *Settings → Build*: Root directory `apps/<app>`, el build command con `cd ../..`, Production branch `main` y Deploy command `npx wrangler deploy`; un push a `main` despliega |
 | 6.4.2 | Builds de las ramas que no son `main` | persona | la persona confirma en *Settings → Build → Branch control* que los builds de otras ramas están activos y que el deploy de esas ramas es `npx wrangler versions upload` |
 | 6.4.3 | Preview URLs activas | persona | en *Settings → Domains & Routes → Preview URLs* ya no dice “Preview URLs are disabled” |
 | 6.4.4 | Prueba de preview con una rama | los dos | el agente pushea una rama de prueba; en *Deployments* aparece la versión con su link de preview, el link abre la app y producción no cambió. Después se borra la rama |
@@ -216,32 +216,14 @@ Nota de 4.9: una organización de GitHub se conecta a **un solo** workspace de L
 | 6.9 | Hyperdrive, R2, colas y secretos | los dos | los IDs están en los `wrangler.jsonc`; los secretos, cargados por la persona |
 | 6.10 | Health check | agente | el endpoint de salud de dev responde y llega a Neon |
 
-Receta de 6.4 a 6.4.4, por cada Worker (panel de Cloudflare: *Workers & Pages → Create application → Continue with GitHub*, o en un Worker existente *Settings → Build*). Esto es lo que funcionó en un monorepo con npm workspaces y turbo.
+**Pasos 6.4 a 6.4.4: seguí la ficha [`CLOUDFLARE_WORKERS_BUILDS.md`](CLOUDFLARE_WORKERS_BUILDS.md)** campo por campo, en su orden, un campo por mensaje, y verificá con su checklist. Tiene dónde está cada campo en el panel, el valor exacto para copiar y los errores típicos con cómo se ven en el log. Lo esencial:
 
-Una **preview** es una versión de la app construida desde una rama que no es `main`, con su propio link, para probarla sin tocar producción. El estándar del playbook es tener preview en cada rama.
-
-| Campo | Valor |
-|---|---|
-| Nombre del Worker | igual al `name` del `wrangler.jsonc` de la app (si no coinciden, el build falla) |
-| Root directory (Path) | `apps/<app>`, sin barra al principio |
-| Build command (npm) | `cd ../.. && npm ci && npm run build -w @<scope>/<app>` |
-| Build command (pnpm) | `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @<scope>/<app> build` |
-| Production branch | `main` |
-| Deploy command (producción) | `npx wrangler deploy`. Si el panel trae otro valor por defecto, como `npx wrangler preview`, corregilo |
-| Builds de otras ramas (*Branch control*) | activados |
-| Build command de otras ramas | el mismo de producción |
-| Deploy command de otras ramas (*non-production branch deploy command*) | `npx wrangler versions upload` |
-| Preview URLs (*Settings → Domains & Routes*) | **Enable**. Por defecto dice “Preview URLs are disabled” |
-| Build watch paths | `apps/<app>/**` (y `packages/**` si usa paquetes compartidos) |
-| API token | el que crea Cloudflare en ese paso; no se pega ninguno |
-| Cloudflare Access | no: la autenticación la hace la app con Neon Auth |
-
-- **No toques “Disable builds”** en *Settings → Build*: apaga todos los deploys del Worker, también los de producción.
-- Dónde está cada cosa: todo lo del build vive en *Settings → Build* (*Build configuration* para los comandos, *Branch control* para las ramas); las Preview URLs están aparte, en *Settings → Domains & Routes*. Los links de cada versión se ven en *Deployments*.
-- El `cd ../..` es necesario porque el lockfile está en la raíz: sin eso el build no instala las dependencias del workspace.
-- **Si Workers Builds no dispara el primer build**, el primer deploy se hace a mano desde la carpeta de la app con `npx wrangler deploy` (después de 6.1) y se vuelve a probar con un push.
-- Los Workers auxiliares de `apps/api` (cron, colas) usan el mismo Path `apps/api` y el deploy con `-c wrangler.<tipo>.jsonc`.
-- Si existe [`MONOREPO_CLOUDFLARE.md`](MONOREPO_CLOUDFLARE.md) en esta carpeta, tiene el detalle completo y los problemas comunes.
+- Una **preview** es una versión de la app construida desde una rama que no es `main`, con su propio link, para probarla sin tocar producción. El estándar es preview en cada rama.
+- **Root directory** `apps/<app>`. Como el lockfile está en la raíz, el **build command** sube primero: `cd ../.. && npm ci && npm run build -w @<scope>/<app>`. Es **el mismo** para producción y para las previews.
+- Solo cambia el **deploy command**: `npx wrangler deploy` en `main`, `npx wrangler versions upload` en las otras ramas.
+- Builds de otras ramas activados en *Branch control* y **Preview URLs en Enable** en *Settings → Domains & Routes* (vienen apagadas).
+- **No toques “Disable builds”**: apaga todos los deploys.
+- **Si Workers Builds no dispara el primer build** (por ejemplo, después de transferir el repo), se reconecta el repo y el primer deploy se hace a mano desde `apps/<app>` con `npx wrangler deploy`.
 
 Neon (6.8) y lo que depende de la base (6.9, 6.10) pueden quedar `después` mientras se arma el resto: lo decide la persona.
 
