@@ -7,13 +7,13 @@ Todas usan el stack de las guidelines (sección 1.1). Los proveedores opcionales
 ## 1. Web institucional / landing
 
 - **Cuándo:** sitio público de contenido, sin usuarios ni datos propios, o con un formulario de contacto.
-- **Componentes:** Pages (sitio estático o SPA). Si hay formulario: un Worker con Hono que lo recibe y, si hace falta, Resend para avisar por mail. Turnstile en el formulario.
+- **Componentes:** Worker con archivos estáticos (sitio estático o SPA) en `apps/site`. Si hay formulario: la API (`apps/api`, Worker con Hono) lo recibe y, si hace falta, Resend para avisar por mail. Turnstile en el formulario.
 - **Notas:** sin base ni auth mientras no haga falta. Contenido editable en Markdown en el repo. Cuidar SEO, performance y headers de seguridad (sección 4.5).
 
 ## 2. Sistema de administración / back office
 
 - **Cuándo:** usuarios que entran con login y gestionan datos (ABMs, reportes, flujos internos).
-- **Componentes:** Pages (React o Vue), Workers con Hono (un Worker por recurso, patrón controller), Neon + Neon Auth vía Hyperdrive, R2 para archivos, Queues y Cron Triggers para lo pesado o programado.
+- **Componentes:** Worker con archivos estáticos (React o Vue) en `apps/backoffice`, la API en `apps/api` (Worker con Hono, un router por recurso, patrón controller), Neon + Neon Auth vía Hyperdrive, R2 para archivos, Queues y Cron Triggers para lo pesado o programado.
 - **Notas:** roles y permisos desde el día uno (secciones 5 y 6), RLS en las tablas con datos de usuario (sección 7), auditoría de cambios en lo sensible. Paneles internos de dev detrás de Cloudflare Access.
 
 ## 3. App mobile (Android / iOS)
@@ -31,7 +31,7 @@ Todas usan el stack de las guidelines (sección 1.1). Los proveedores opcionales
 ## 5. Producto combinado (web + mobile y/o escritorio)
 
 - **Cuándo:** el mismo producto en varias plataformas.
-- **Componentes:** una sola API (Workers con Hono) y una sola base (Neon + Neon Auth) para todos los clientes; web en Pages, mobile y escritorio como en las plantillas 3 y 4. Monorepo con paquetes compartidos (tipos, cliente de la API, validaciones).
+- **Componentes:** una sola API (Workers con Hono) y una sola base (Neon + Neon Auth) para todos los clientes; web en Workers con archivos estáticos, mobile y escritorio como en las plantillas 3 y 4. Monorepo con paquetes compartidos (tipos, cliente de la API, validaciones).
 - **Notas:** el contrato de la API (OpenAPI) es la fuente de verdad entre clientes. Las funcionalidades se habilitan por plataforma cuando hace falta, sin duplicar lógica.
 
 ## Cómo elegir

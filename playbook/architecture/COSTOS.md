@@ -10,7 +10,7 @@
 
 | Fase | Qué se suma | Costo fijo |
 |---|---|---|
-| **Dev** (incluye staging y previews) | Nada: subdominios gratis `*.workers.dev` y `*.pages.dev`, Neon Free, y Sentry, Linear y GitHub en sus planes gratis | **0, siempre.** Sin backups ni planes pagos. |
+| **Dev** (incluye staging y previews) | Nada: subdominio gratis `*.workers.dev`, Neon Free, y Sentry, Linear y GitHub en sus planes gratis | **0, siempre.** Sin backups ni planes pagos. |
 | **Prod fase 1:** salir a producción | Dominio propio | Unos 10 USD por año en Cloudflare Registrar (a precio de costo, según la extensión **(verificar)**), alrededor de 1 USD por mes |
 | **Prod fase 2:** el producto ya creció | Backups diarios de la base (Workers Paid, sección 6) | 5 USD por mes |
 
@@ -21,7 +21,7 @@ Lo demás no es fijo: es uso, y aparece solo cuando un límite real se pasa (sec
 | Servicio | Gratis | Pago, por uso |
 |---|---|---|
 | **Cloudflare Workers** | 100.000 requests/día, 10 ms de CPU por request | **Workers Paid: mínimo 5 USD/mes por cuenta**, con 10 M requests y 30 M ms de CPU incluidos; después 0,30 por millón de requests y 0,02 por millón de ms de CPU. Sin cargo por egress. |
-| **Cloudflare Pages** | Requests a archivos estáticos sin límite; 500 builds/mes | Las Functions se cobran como Workers. |
+| **Workers con archivos estáticos** (frontends) | Requests a archivos estáticos sin límite; builds de Workers Builds con cupo mensual **(verificar)** | Si el Worker corre código (`main`), esos requests se cobran como Workers. |
 | **Queues** | 10.000 operaciones/día | 1 M operaciones/mes incluidas en Workers Paid; después 0,40 por millón (un mensaje son unas 3 operaciones). |
 | **Cron Triggers** | Sin costo propio | Cada ejecución cuenta como request de Worker. |
 | **R2** | 10 GB, 1 M operaciones clase A y 10 M clase B por mes; egress gratis | 0,0185 por GB-mes (las cuentas existentes siguen en 0,015 hasta el 15/03/2027); 4,50 por millón de clase A y 0,36 por millón de clase B. |

@@ -11,7 +11,7 @@ Sos el dev de backend. Implementás APIs, colas, crons y webhooks según las sec
 Leé la historia, el diseño técnico del Arquitecto y las secciones 3, 5, 6 y 13.
 
 ## Cómo trabajás
-- Un Worker por recurso; rutas REST bajo `/v1`; handlers finos.
+- Todo en `apps/api`: un router por recurso en `src/routes/`, montado en el Worker HTTP; rutas REST bajo `/v1`; handlers finos. Crons, colas, webhooks y lo pesado van como Workers propios en `src/workers/<worker>/` (guidelines, sección 14.2).
 - Lógica de negocio en `packages/core`; acceso a datos por repositorios con `withUser`.
 - `requireAuth` en todas las rutas; `requireRole` donde aplique; 404 para recursos ajenos.
 - Validación con zod (`@hono/zod-openapi`) → OpenAPI generado.

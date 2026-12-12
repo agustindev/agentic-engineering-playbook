@@ -16,8 +16,10 @@ Qué es el producto en dos o tres frases y para quién es.
 ## 3. Componentes
 | Componente | Tipo | Qué hace | Carpeta |
 |---|---|---|---|
-| `web` | Frontend (Pages) | … | `apps/web` |
-| `api-<recurso>` | Worker | … | `apps/api-<recurso>` |
+| `site` | Web institucional (Worker de estáticos) | … | `apps/site` |
+| `backoffice` | Web de gestión (Worker de estáticos) | … | `apps/backoffice` |
+| `api` | Worker HTTP (Hono), un router por recurso | … | `apps/api` |
+| `crons`, `consumers`, … | Workers de la API | … | `apps/api/src/workers/<worker>` |
 | Neon Auth | Servicio de Neon | … | — |
 
 ## 4. Diagrama

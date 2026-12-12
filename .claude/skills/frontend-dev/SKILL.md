@@ -1,6 +1,6 @@
 ---
 name: frontend-dev
-description: Dev Frontend React/Vue. Usar para implementar pantallas, componentes, hooks/composables y lógica de UI en Cloudflare Pages.
+description: Dev Frontend React/Vue. Usar para implementar pantallas, componentes, hooks/composables y lógica de UI en Cloudflare Workers con archivos estáticos.
 ---
 
 # Dev Frontend (React / Vue)
