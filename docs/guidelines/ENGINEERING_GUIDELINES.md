@@ -1574,11 +1574,13 @@ Cada proyecto decide si lo implementa. La recomendación es que uno de los canal
 
 Todo proyecto arranca con tres vistas, para separar lo que se construye de lo que reportan los usuarios y de lo que se rompe en producción. Son vistas **de workspace** (no personales ni de un team), así aparecen para todos en la sección *Views*, y usan layout **Board** por estado.
 
-| Vista | Filtro | Display |
-|---|---|---|
-| **Product development** | Labels **do not include** `origen:usuario` ni `origen:sentry` (specs, features, mantenimiento) | Todas las columnas visibles, incluidas Backlog e In Review. |
-| **User reports** | Labels **include** `origen:usuario` | Done oculto (*Completed issues: None*) y columnas vacías visibles. |
-| **Incidentes** | Labels **include** `origen:sentry` | Done oculto (*Completed issues: None*) y columnas vacías visibles. |
+| Vista | Descripción de la vista | Filtro | Display |
+|---|---|---|---|
+| **Product development** | “Specs cargadas para el desarrollo y la evolución del producto.” | Labels **do not include** `origen:usuario` ni `origen:sentry` (specs, features, mantenimiento) | Todas las columnas visibles, incluidas Backlog e In Review. |
+| **User reports** | “Proviene del canal de soporte; lo carga y reporta el usuario.” | Labels **include** `origen:usuario` | Done oculto (*Completed issues: None*) y columnas vacías visibles. |
+| **Incidentes** | “Crashes y errores automáticos detectados por Sentry.” | Labels **include** `origen:sentry` | Done oculto (*Completed issues: None*) y columnas vacías visibles. |
+
+La descripción va en el campo *Description* de cada vista, con ese texto, para que quien la abra sepa de dónde sale lo que ve: lo que el equipo carga como spec (Product development), lo que reporta el usuario por soporte (User reports) y lo que detecta Sentry solo (Incidentes).
 
 **Incidentes.** Es la corrección de lo que se rompe: la estabilidad del producto en producción, separada del desarrollo de producto.
 - **Qué entra:** todo lo que crea Sentry (sección 18.4), es decir errores nuevos y regresiones de cualquier proyecto: excepciones, respuestas 500, timeouts de la base, fallas del health check y de los crons. Si un error de producción se detecta por otro lado, se vincula a su issue de Sentry o lleva el mismo label.
@@ -1586,7 +1588,7 @@ Todo proyecto arranca con tres vistas, para separar lo que se construye de lo qu
 - **No se mezcla:** un incidente no aparece en Product development, aunque su arreglo pase por el mismo flujo (PR, code review, CI, QA). Si el análisis muestra que hace falta una feature o un cambio de diseño, se abre un issue aparte en Product development y se vinculan.
 - **Lo que reportan los usuarios** sigue en User reports, aunque sea un bug: Incidentes es solo lo que detecta el monitoreo.
 
-Cómo crearlas: *Views › New view* → filtro *Labels* (include o do not include `origen:usuario` y `origen:sentry`, según la tabla) → *Display*: Board, *Show empty columns* → *Save to: Workspace*. Si el proyecto usa otros labels para los reportes de usuarios o para lo que llega de Sentry (por ejemplo `reporte-usuario` e `incidente`), se usan esos en las tres vistas, y la alerta de Sentry pone el de incidentes.
+Cómo crearlas: *Views › New view* → nombre y descripción (la de la tabla) → filtro *Labels* (include o do not include `origen:usuario` y `origen:sentry`, según la tabla) → *Display*: Board, *Show empty columns* → *Save to: Workspace*. Si el proyecto usa otros labels para los reportes de usuarios o para lo que llega de Sentry (por ejemplo `reporte-usuario` e `incidente`), se usan esos en las tres vistas, y la alerta de Sentry pone el de incidentes.
 
 ---
 
