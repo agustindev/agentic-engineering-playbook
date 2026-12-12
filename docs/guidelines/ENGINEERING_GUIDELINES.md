@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 0 de `docs/setup/BOOTSTRAP_AGENT.md`) y queda en un ADR.
 
-Versión 22 · 12/12/2026
+Versión 23 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `docs/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `docs/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -49,14 +49,14 @@ Versión 22 · 12/12/2026
 | Procesos en segundo plano | Cloudflare Queues | Productor/consumidor, reintentos, dead letter queue. |
 | Base de datos | Neon (Postgres) | pgvector, RLS. Una base de **dev** y una de **prod**. |
 | Conexión a la base | Hyperdrive | Pool y caché de conexiones desde Workers. Uno por entorno. |
-| Autenticación | Better Auth en un Worker (o Neon Auth, basado en Better Auth) | Usuarios y sesiones en Neon. Emite JWT firmados. Alternativa gestionada: Clerk. |
+| Autenticación | Neon Auth (Better Auth gestionado por Neon) | Usuarios y sesiones en Neon. La API valida el JWT con el JWKS de Neon Auth. Alternativas: Better Auth propio en un Worker, o Clerk. |
 | Storage | Cloudflare R2 | API S3. Buckets privados, uno por entorno. |
 | Realtime (si hace falta) | Durable Objects + WebSockets | Única pieza fuertemente atada a Cloudflare. |
 | Código y CI/CD | GitHub + GitHub Actions | Push → checks → migración → deploy automático. |
 | Secretos | Wrangler secrets + GitHub Environments | Nunca en el repo. |
 | Observabilidad | Sentry + Workers Logs | Errores, performance, crash-free por release, alertas. Logs estructurados (JSON). |
 | IA | Proveedor a definir por proyecto, vía Cloudflare AI Gateway | Caché, logs, costos y límites de las llamadas a modelos. |
-| Mails | A definir por proyecto (ej. Resend) | |
+| Notificaciones | Resend (email), Firebase Cloud Messaging (push en Android) y APNs (push en iOS) | Se suman solo los canales que el producto usa. El envío sale de una cola, no del request. |
 
 El diagrama de cómo se conectan estas piezas está en `docs/assets/infraestructura.svg` (también arriba en el README).
 
@@ -70,7 +70,7 @@ Dos entornos, **dev** y **prod**. Nada en el medio. Detalle en la sección 8.
 | Frontend | Pages, rama `develop` → `dev.<dominio>` | Pages, rama `main` → `<dominio>` |
 | Workers | `wrangler deploy --env dev` (`<worker>-dev`) | `wrangler deploy --env prod` (`<worker>`) |
 | API | `api-dev.<dominio>` | `api.<dominio>` |
-| Auth | `auth-dev.<dominio>` | `auth.<dominio>` |
+| Auth | Neon Auth del proyecto `<app>-dev` | Neon Auth del proyecto `<app>-prod` |
 | Base | Neon `<app>-dev` | Neon `<app>-prod` |
 | Storage | Bucket R2 `<app>-dev` | Bucket R2 `<app>-prod` |
 | Colas | `<cola>-dev` | `<cola>` |
@@ -113,7 +113,7 @@ Reglas de repos separados:
 /apps
   /web            → frontend React o Vue (Pages)
   /site           → web institucional (Pages), si el producto tiene una
-  /auth           → Worker de autenticación
+  /auth           → Worker de autenticación, solo si se usa Better Auth propio en vez de Neon Auth
   /api-<recurso>  → un Worker por recurso (controllers)
   /crons          → Worker(s) con Cron Triggers
   /consumers      → Worker(s) consumidores de colas
@@ -174,6 +174,7 @@ Gestor de paquetes: **pnpm workspaces**. Cada Worker en `apps/*` tiene su `wrang
 | Pre-signed URLs | Storage (3.5) |
 | Webhook signature verification + async processing | Webhooks (3.7) |
 | Token-based auth (JWT + JWKS) | Autenticación (5) |
+| Health check (endpoint `/health` + Cron Trigger) | Salud de la infraestructura (3.10) |
 
 ### 3.1 API REST y controllers
 
@@ -265,7 +266,7 @@ export default {
 - **Repository** en `/packages/db`. El core no escribe SQL suelto.
 - **Toda operación de usuario corre en una transacción con contexto de usuario** (7.1).
 - **ORM y migraciones: Drizzle** (Drizzle ORM + drizzle-kit), no Prisma: es liviano, corre en Workers con el driver serverless de Neon o Hyperdrive, y genera migraciones en SQL plano revisable.
-- **Migraciones versionadas** en `/packages/db/migrations`, incluidas las políticas RLS. Se aplican solo por CI (sección 8).
+- **Migraciones versionadas** en `/packages/db/migrations`, incluidas las políticas RLS. Se aplican solo por CI: el agente o quien desarrolle escribe la migración en el PR, y GitHub Actions la aplica en Neon al mergear (dev en `develop`, prod en `main`). Nunca a mano ni desde una sesión local contra prod (sección 8).
 - **pgvector:** `CREATE EXTENSION vector;`, columnas `vector(n)`, índices HNSW.
 - **Queries parametrizadas siempre.**
 
@@ -321,9 +322,17 @@ app.get("/files/:id", async (c) => {
 | API con Hono | Alta | Estándar Web |
 | `/core` | Total | Sin dependencias de infraestructura |
 | Frontend (Vite SPA) | Total | Estático, se sirve desde cualquier CDN |
-| Auth (Better Auth) | Alta | Open source, datos en tu Postgres |
+| Auth (Neon Auth) | Alta | Basado en Better Auth, open source; se puede pasar a Better Auth propio **(verificar)** |
 | Queues | Baja | `/packages/queue` |
 | Durable Objects | Baja | `/packages/realtime` |
+
+### 3.10 Health check (patrón)
+
+Buena práctica para saber que la infraestructura responde, gratis y dentro de Cloudflare:
+
+- **Cada servicio expone `GET /health`**, sin auth y sin datos sensibles. Prueba sus dependencias con lo mínimo: un `SELECT 1` a la base vía Hyperdrive, una llamada liviana a cada API externa que usa y la hora en que procesó por última vez su cola o su cron. Responde `200` si todo está bien y `503` con el detalle si algo falla.
+- **Un Worker de health check con Cron Trigger** (`/apps/crons`) llama a esos endpoints cada pocos minutos y reporta cada falla a **Sentry**, que ya alerta y crea el issue en Linear (sección 11.4).
+- No se suma ninguna otra herramienta de monitoreo.
 
 ---
 
@@ -410,15 +419,15 @@ export function TareasPage() {
 
 ### 5.1 Modelo
 
-- **Better Auth** en su propio Worker (`/apps/auth`), en `auth.<dominio>` (prod) y `auth-dev.<dominio>` (dev). Usuarios, sesiones y cuentas en Neon.
-- Alternativas: Neon Auth (mismo modelo) o Clerk.
+- **Neon Auth** (Better Auth gestionado por Neon) es el estándar: se activa en el proyecto de Neon de cada entorno y da una URL de auth por entorno (`<NEON_AUTH_URL>`). Usuarios y sesiones quedan en Neon.
+- Alternativas: Better Auth propio en un Worker (`/apps/auth`, en `auth.<dominio>` y `auth-dev.<dominio>`), o Clerk.
 - Métodos: email + contraseña, magic link y/o OAuth; MFA cuando se necesite.
 
 ### 5.2 Flujo de login
 
 ```
-1. Usuario → frontend → POST auth.<dominio>/sign-in
-2. Worker de auth valida credenciales → crea sesión en Neon
+1. Usuario → frontend → inicio de sesión contra <NEON_AUTH_URL>
+2. Neon Auth valida credenciales → crea la sesión en Neon
 3. Devuelve cookie de sesión (HttpOnly, Secure, SameSite=Lax)
 4. Frontend pide un JWT de acceso corto (≤ 15 min)
 5. Frontend llama a la API con  Authorization: Bearer <JWT>
@@ -427,7 +436,7 @@ export function TareasPage() {
 ```
 
 - **JWT de acceso:** firmado con clave asimétrica (EdDSA/RS256), claims mínimos: `sub`, `workspace_id`, `role`, `exp`, `iss`, `aud`.
-- **JWKS** en `/.well-known/jwks.json`, rotación por `kid`. Claves distintas en dev y prod.
+- **JWKS** en `<NEON_AUTH_URL>/.well-known/jwks.json`, rotación por `kid`. Claves distintas en dev y prod. Con Neon Auth el JWT es EdDSA, dura 15 minutos y su `iss` y `aud` son el origen de `<NEON_AUTH_URL>` (verificado en la documentación de Neon). Si el JWT no trae `workspace_id` y `role`, la API los busca en la base.
 
 ### 5.3 Verificación en los Workers
 
@@ -579,8 +588,8 @@ Cada Worker define sus entornos en su `wrangler.jsonc`:
     "dev": {
       "name": "api-tareas-dev",
       "routes": [{ "pattern": "api-dev.<dominio>/v1/tareas*", "zone_name": "<dominio>" }],
-      "vars": { "APP_ENV": "dev", "AUTH_ISSUER": "https://auth-dev.<dominio>", "AUTH_AUDIENCE": "api-dev",
-                "AUTH_JWKS_URL": "https://auth-dev.<dominio>/.well-known/jwks.json" },
+      "vars": { "APP_ENV": "dev", "AUTH_ISSUER": "<origen de NEON_AUTH_URL de dev>", "AUTH_AUDIENCE": "<origen de NEON_AUTH_URL de dev>",
+                "AUTH_JWKS_URL": "<NEON_AUTH_URL de dev>/.well-known/jwks.json" },
       "hyperdrive": [{ "binding": "DB", "id": "<hyperdrive-dev-id>" }],
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "<app>-dev" }],
       "queues": { "producers": [{ "binding": "RESUMENES", "queue": "resumenes-dev" }] }
@@ -588,8 +597,8 @@ Cada Worker define sus entornos en su `wrangler.jsonc`:
     "prod": {
       "name": "api-tareas",
       "routes": [{ "pattern": "api.<dominio>/v1/tareas*", "zone_name": "<dominio>" }],
-      "vars": { "APP_ENV": "prod", "AUTH_ISSUER": "https://auth.<dominio>", "AUTH_AUDIENCE": "api",
-                "AUTH_JWKS_URL": "https://auth.<dominio>/.well-known/jwks.json" },
+      "vars": { "APP_ENV": "prod", "AUTH_ISSUER": "<origen de NEON_AUTH_URL de prod>", "AUTH_AUDIENCE": "<origen de NEON_AUTH_URL de prod>",
+                "AUTH_JWKS_URL": "<NEON_AUTH_URL de prod>/.well-known/jwks.json" },
       "hyperdrive": [{ "binding": "DB", "id": "<hyperdrive-prod-id>" }],
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "<app>-prod" }],
       "queues": { "producers": [{ "binding": "RESUMENES", "queue": "resumenes" }] }
@@ -1075,7 +1084,7 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 ├─ apps/                     → todo lo que se despliega
 │  ├─ web/                   → frontend principal (React o Vue)
 │  ├─ site/                  → web institucional
-│  ├─ auth/                  → Worker de autenticación
+│  ├─ auth/                  → Worker de autenticación (solo con Better Auth propio)
 │  ├─ api-<recurso>/         → un Worker por recurso
 │  ├─ crons/  consumers/  webhooks/  realtime/
 │  ├─ e2e/                   → pruebas end to end con Playwright (sección 10.1)
@@ -1525,8 +1534,6 @@ Cómo crearlas: *Views › New view* → filtro *Labels* (include o do not inclu
 
 - Límites exactos de Cron Triggers por plan.
 - Plan y costos de Neon a la escala esperada.
-- Neon Auth vs Better Auth propio vs Clerk.
-- Proveedor de mails.
 - React o Vue como default.
 - Límites vigentes de minutos de GitHub Actions y de builds de Cloudflare por plan.
 - Cada proyecto declara en su arquitectura: monorepo o repos separados, y patrón de CI/CD.

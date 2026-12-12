@@ -18,7 +18,7 @@ Qué es el producto en dos o tres frases y para quién es.
 |---|---|---|---|
 | `web` | Frontend (Pages) | … | `apps/web` |
 | `api-<recurso>` | Worker | … | `apps/api-<recurso>` |
-| `auth` | Worker | … | `apps/auth` |
+| Neon Auth | Servicio de Neon | … | — |
 
 ## 4. Diagrama
 Un diagrama de componentes y de cómo se comunican (Mermaid o imagen en `docs/architecture/`). Se parte de `docs/assets/infraestructura.svg` y se dejan solo las piezas que lleva el producto.

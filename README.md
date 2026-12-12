@@ -4,7 +4,7 @@
 
 ![Infraestructura en Cloudflare](docs/assets/infraestructura.svg)
 
-Todo corre sobre Cloudflare: dominio y DNS, la web en Pages, la API en Workers, y colas, crons, archivos y conexión a la base. Fuera de Cloudflare quedan la base (Neon), Sentry, GitHub y el proveedor de IA si hay. Dev y prod son dos copias completas y separadas.
+Todo corre sobre Cloudflare: dominio y DNS, la web en Pages, la API en Workers, colas, crons, archivos, conexión a la base y un Worker de health check. Fuera de Cloudflare quedan Neon (Postgres y Neon Auth), las notificaciones (Resend, FCM y APNs), Sentry y el proveedor de IA si hay. Abajo, la cadena de entrega: issue en Linear, Claude Code abre el PR, y GitHub despliega en Cloudflare y aplica las migraciones en Neon. Dev y prod son dos copias completas y separadas.
 
 **Para qué sirve**
 - Arrancar un proyecto nuevo guiado por un agente, paso a paso: desde los documentos de negocio hasta tener todo configurado y la primera funcionalidad lista para desarrollar.
@@ -16,7 +16,8 @@ Todo corre sobre Cloudflare: dominio y DNS, la web en Pages, la API en Workers, 
 - Frontend: React o Vue (Vite + TypeScript) en Cloudflare Pages.
 - Backend: Cloudflare Workers con Hono, Cron Triggers, Queues, R2 y Durable Objects.
 - Datos: Neon Postgres (pgvector + RLS) vía Hyperdrive.
-- Auth: JWT verificado con `jose` (Better Auth, Neon Auth o Clerk).
+- Auth: Neon Auth; la API valida el JWT con `jose`.
+- Notificaciones: Resend (email), Firebase Cloud Messaging y APNs (push), según lo que use el producto.
 - Tooling: monorepo pnpm + Turborepo, GitHub Actions, Playwright para pruebas end to end, Sentry, IA vía AI Gateway.
 - Gestión: Linear (un workspace por proyecto) para tickets, proyectos, cycles, specs y tablero del equipo de agentes; Sentry integrado con Linear para los bugs y, opcional, feedback de usuarios desde el producto.
 - Documentación pública: Notion (manuales, centro de ayuda y API pública), publicada como sitio de Notion de la organización.

@@ -48,7 +48,7 @@ Leyenda: **[auto]** lo hacés vos · **[manual]** lo hace la persona guiada por 
 | Si el producto… | Lleva |
 |---|---|
 | Tiene web | Dominio y DNS en Cloudflare, Pages (`<dominio>` y `dev.<dominio>`) |
-| Tiene API o usuarios | Workers con Hono, Worker de auth, Neon vía Hyperdrive |
+| Tiene API o usuarios | Workers con Hono, Neon Auth, Neon vía Hyperdrive |
 | Hace trabajo pesado o masivo | Queues, con su dead letter queue |
 | Hace algo programado | Cron Triggers (que solo encolan) |
 | Guarda archivos | R2, buckets privados con URLs firmadas |
@@ -105,7 +105,7 @@ Guardá las respuestas (sin datos personales innecesarios) en `project:` del est
 
 - [manual] Crear las cuentas (mail de la organización).
 - [manual] Dominio: si no existe, comprarlo en Cloudflare Registrar (es pago: preguntá antes). Si ya existe en otro registrador, agregarlo a Cloudflare y cambiar sus nameservers por los que indica Cloudflare (o transferirlo). Esperar a que la zona quede activa.
-- [mixto] Crear solo las piezas elegidas en el paso 0 y sus dominios por entorno (guidelines, sección 1.2): `<dominio>` y `dev.<dominio>` en Pages; `api.<dominio>`, `api-dev.<dominio>`, `auth.<dominio>` y `auth-dev.<dominio>` en los Workers, como custom domains.
+- [mixto] Crear solo las piezas elegidas en el paso 0 y sus dominios por entorno (guidelines, sección 1.2): `<dominio>` y `dev.<dominio>` en Pages; `api.<dominio>` y `api-dev.<dominio>` en los Workers, como custom domains. Neon Auth se activa en el proyecto de Neon de cada entorno.
 - [manual] `wrangler login` (autorización de la persona).
 - [mixto] Neon: crear `<app>-dev` y `<app>-prod` con `neonctl` si la persona te da acceso, o guiarla en la consola. Crear los roles `app_owner` y `app_user`. Las contraseñas las guarda la persona.
 - [manual] La persona crea los Hyperdrive con el connection string directo (sin pooling): le das el comando `npx wrangler hyperdrive create <app>-db-dev --connection-string="..."` para que lo corra ella. Vos anotás los IDs (no son secretos) en el estado y en los `wrangler.jsonc`.

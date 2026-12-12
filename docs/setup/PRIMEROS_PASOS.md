@@ -129,11 +129,11 @@ Ver las secciones 1, 8 y 9 de las guidelines.
 **Cloudflare**
 - [ ] Crear la cuenta con el mail de la organización.
 - [ ] Dominio: comprarlo en Cloudflare Registrar, o agregar el que ya existe y cambiar sus nameservers por los que indica Cloudflare. Esperar a que la zona quede activa.
-- [ ] Dominios por entorno (guidelines, sección 1.2): `<dominio>` y `dev.<dominio>` en Pages; `api`, `api-dev`, `auth` y `auth-dev` como custom domains de los Workers.
+- [ ] Dominios por entorno (guidelines, sección 1.2): `<dominio>` y `dev.<dominio>` en Pages; `api` y `api-dev` como custom domains de los Workers. Neon Auth activado en el proyecto de Neon de cada entorno.
 - [ ] Crear solo las piezas que se eligieron en el paso 0.
 - [ ] Hyperdrive, uno por entorno, desde *Hyperdrive → Create Configuration* o con `npx wrangler hyperdrive create <app>-db-dev --connection-string="..."` (verificado). Poner el ID en el `wrangler.jsonc` de cada Worker, en `env.dev` y `env.prod`.
 - [ ] Crear por entorno los buckets de R2, las colas y lo que pida la arquitectura del producto.
-- [ ] Cargar los secretos de cada Worker con `wrangler secret put <NOMBRE> --env dev` y `--env prod`: claves de auth, DSN de Sentry, clave de la API de Linear si hay feedback desde la app.
+- [ ] Cargar los secretos de cada Worker con `wrangler secret put <NOMBRE> --env dev` y `--env prod`: URL de Neon Auth, DSN de Sentry, clave de la API de Linear si hay feedback desde la app.
 - [ ] Conectar cada Worker a **Workers Builds** y cada frontend a **Pages** con el repo de GitHub, el directorio raíz y las rutas a vigilar (sección 8.5).
 
 **Cómo comprobar**
