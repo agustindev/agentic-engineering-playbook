@@ -13,7 +13,7 @@
 - Datos: Neon Postgres (pgvector + RLS) vía Hyperdrive.
 - Auth: JWT verificado con `jose` (Better Auth, Neon Auth o Clerk).
 - Tooling: monorepo pnpm + Turborepo, GitHub Actions, Sentry, IA vía AI Gateway.
-- Gestión: Linear para tickets, proyectos, cycles, specs y tablero del equipo de agentes; Sentry crea los bugs en Linear.
+- Gestión: Linear (un workspace por proyecto) para tickets, proyectos, cycles, specs y tablero del equipo de agentes; Sentry integrado con Linear para los bugs y, opcional, feedback de usuarios desde el producto.
 - Documentación pública: Notion (manuales, centro de ayuda y API pública), publicada como sitio de Notion de la organización.
 
 **Procesos que resuelve**

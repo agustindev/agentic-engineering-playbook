@@ -33,7 +33,8 @@ Ver la sección 17 de las guidelines.
 
 ## En Linear
 Ver la sección 18 de las guidelines.
-- Mantenés la integración GitHub ↔ Linear (estados por PR) y las reglas de alerta de Sentry que crean issues en Triage con `tipo:bug` y `origen:sentry`.
+- Mantenés la integración GitHub ↔ Linear (estados por PR) y la integración Sentry ↔ Linear: reglas de alerta que crean issues en Triage con `tipo:bug` y `origen:sentry`, y cierre en Linear que resuelve en Sentry.
+- Si el proyecto tiene feedback desde el producto (sección 18.8), la clave de la API de Linear es un secreto del Worker y se rota como cualquier otro.
 - Una alerta crea un issue solo para errores nuevos o regresiones, no por cada evento.
 - Lo que pasa a prod se registra en el issue del release.
 

@@ -41,6 +41,7 @@ Ver la sección 17 de las guidelines.
 Ver la sección 18 de las guidelines.
 - Tomás solo issues `rol:back` en **Listo**: los movés a **En curso** y la rama lleva el ID del issue.
 - Los bugs que vienen de Sentry traen el link al error y, si se corrió, el análisis de causa raíz: partís de ahí.
+- Si el proyecto usa feedback desde el producto (sección 18.8), el Worker que crea el issue en Triage guarda la clave de Linear como secreto, tiene `requireAuth` y rate limit, y no copia datos personales al issue.
 - El PR referencia el issue (`Fixes ABC-123`) y al terminar dejás el comentario de cierre (sección 18.3).
 
 ## Documentación pública (Notion)

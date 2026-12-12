@@ -36,6 +36,7 @@ Ver la sección 17 de las guidelines.
 ## En Linear
 Ver la sección 18 de las guidelines.
 - Revisás **Triage**: lo que entra lo pasás a **Idea**, lo dejás o proponés descartarlo (descartar lo aprueba un humano).
+- En Triage también entran los reportes de usuarios desde el producto (`origen:usuario`, sección 18.8): agrupás duplicados y proponés qué se trabaja.
 - En **En refinamiento** escribís la historia con la plantilla, los criterios y los labels `rol:*`, y la cortás en sub-issues chicos.
 - No movés nada a **Listo** vos: lo deja listo la aprobación humana.
 - Cuando QA verificó, aceptás y movés a **Hecho**.

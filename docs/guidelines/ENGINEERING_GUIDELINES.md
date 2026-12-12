@@ -5,7 +5,7 @@
 > Se copia tal cual a cada proyecto nuevo. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance actual: **solo web** (sin apps móviles ni desktop).
 
-Versión 11 · 12/12/2026
+Versión 12 · 12/12/2026
 
 ---
 
@@ -1187,13 +1187,19 @@ Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué e
 
 | Pieza de Linear | Cómo se usa acá |
 |---|---|
-| **Workspace** | Uno solo, para toda la empresa. |
-| **Teams** | Uno solo: la empresa. Los roles **no** son teams: se marcan con labels `rol:*`, porque un issue pertenece a un solo team. Si un producto crece mucho, puede tener su propio team (el plan Free admite 2). |
-| **Productos** | Cada producto es un label `producto:*` o un project de larga duración que agrupa todo su trabajo, según cuánto pese. |
+| **Workspace** | **Uno por proyecto independiente** (un producto propio, un cliente, un emprendimiento aparte). Cada uno arranca en el plan Free y se factura por separado. |
+| **Teams** | Uno solo por workspace. Los roles **no** son teams: se marcan con labels `rol:*`, porque un issue pertenece a un solo team. |
+| **Repos** | Un workspace puede conectar varios repos y organizaciones de GitHub (por ejemplo front y back separados). |
 | **Projects** | Una feature o épica con objetivo y fecha (ej. “Onboarding v1”). Agrupa los issues de todos los roles que la construyen y guarda sus specs (18.7). |
 | **Cycles** | Ventanas de 1 semana por team. Lo que entra al cycle es lo que se compromete esa semana. |
 | **Triage** | Bandeja de entrada de todo lo que llega de afuera del flujo: ideas sueltas, pedidos y bugs de Sentry. Nada se trabaja desde Triage. |
 | **Vistas** | Tablero por estado (el “equipo” trabajando), vista por `rol:*`, vista de Triage, vista de lo que espera aprobación humana y vista filtrada por *Delegate* para ver lo que tiene cada agente. |
+
+**Por qué un workspace por proyecto.** Los proyectos independientes no comparten personas, specs ni tablero, así que separarlos mantiene cada uno limpio y deja crecer o cerrar uno sin tocar a los otros. Lo que se resigna:
+- No hay un tablero unificado entre workspaces: cada proyecto se mira en el suyo.
+- Los planes pagos son por workspace (Linear factura los usuarios de cada workspace): si dos proyectos necesitan plan pago, se pagan los dos.
+- Una organización de GitHub se puede conectar a **un solo** workspace de Linear (verificado). Los repos de proyectos distintos tienen que vivir en organizaciones de GitHub distintas. Cómo aplica esto a repos de una cuenta personal de GitHub **(verificar)**.
+- Si más adelante dos proyectos se juntan, se migran a un mismo workspace.
 
 Plan: el Free alcanza para arrancar (miembros ilimitados, 2 teams, hasta 250 issues, plataforma de agentes y acceso por MCP). Si cada pieza de trabajo es un ticket, el límite de 250 issues se llena rápido: pasar a un plan pago cuando se acerque. Si los issues archivados cuentan para ese límite **(verificar)**.
 
@@ -1241,7 +1247,14 @@ Cómo trabaja el agente con Linear:
 
 ### 18.4 Bugs: de Sentry a Linear
 
-1. **Alerta → issue (verificado).** Una regla de alerta de Sentry con la acción *Linear* crea el issue sola, con team, label, prioridad y asignado elegidos en la regla. Acá: team del producto, estado Triage, labels `tipo:bug` y `origen:sentry`. Se usa para errores nuevos o regresiones, no para cada evento.
+**La integración (verificado en la ayuda de Linear y de Sentry).**
+- Se activa en Linear, en *Settings → Workspace → Integrations → Sentry*, y conecta una organización de Sentry por workspace. Solo funciona con Sentry en la nube y con teams públicos de Linear.
+- Desde un issue de Sentry se crea un issue de Linear (con la descripción completada con los datos del error) o se vincula uno existente.
+- El estado sincroniza de Linear a Sentry: cuando el issue de Linear se completa, los issues de Sentry vinculados se resuelven solos. Si se reasigna en Linear, también cambia el asignado en Sentry cuando los mails coinciden.
+- Los issues vinculados muestran el ícono de Sentry en las listas y tableros, con link al error.
+
+El flujo:
+1. **Alerta → issue (verificado).** Una regla de alerta de Sentry con la acción *Linear* crea el issue sola, con team, label, prioridad y asignado elegidos en la regla. Acá: el team del workspace, estado Triage, labels `tipo:bug` y `origen:sentry`. Se usa para errores nuevos o regresiones, no para cada evento.
 2. **Triage humano.** La persona fundadora mira Triage y decide: descartar, dejarlo para después o pedir el arreglo.
 3. **Análisis y arreglo (beta, verificado).** Con el *Sentry Agent for Linear* instalado, se asigna el issue a Sentry o se comenta `@sentry` y Sentry corre su análisis de causa raíz (Seer) y puede proponer el arreglo. Con la ejecución automática **apagada**, el agente pide confirmación con botones antes de correr: ese es el clic de aprobación. Hay un interruptor para que abra el PR solo cuando el arreglo está listo.
 4. **El arreglo pasa por el flujo normal.** El PR de Sentry, o el de un agente `rol:back` / `rol:front` que tomó el análisis, va a **En revisión** y sigue code review, CI y QA como cualquier cambio. Nada llega a prod sin el merge humano a `main`.
@@ -1283,6 +1296,12 @@ Los agentes no se mueven ellos mismos a **Listo**, no cierran como **Descartado*
 
 Los specs viven como **documentos de Linear**, pegados al project o al issue que definen. No van en Notion (que es solo para lo público, sección 12.1) y no viven solo en el repo.
 
+**Así avanza el desarrollo.**
+1. La persona fundadora pide algo (una feature, un cambio, un proyecto nuevo).
+2. El agente escribe el spec y lo sube él mismo como documento de Linear, vinculado al project o al issue, en **En refinamiento**.
+3. La persona lo lee, comenta en el documento y, cuando está conforme, mueve el issue a **Listo**. Esa es la aprobación.
+4. Los agentes implementan las piezas del spec (18.3) y siguen el flujo de 18.2 hasta prod.
+
 **Quién los escribe.** Los agentes, cuando la persona fundadora lo pide:
 - **Spec de producto:** el Product Owner.
 - **Spec técnico:** el Arquitecto, cuando el pedido toca estructura.
@@ -1305,6 +1324,16 @@ El agente publica el documento en Linear por la integración (el servidor MCP de
 5. **Notas técnicas:** solo en el spec técnico. Workers, tablas, colas, contratos de API, riesgos y ADRs relacionados.
 6. **Preguntas abiertas:** lo que falta decidir y quién lo decide.
 7. **Piezas:** los issues chicos en los que se corta, cada uno con su rol y su nivel de modelo.
+
+### 18.8 Feedback desde el producto (buena práctica, opcional)
+
+Cada proyecto decide si lo implementa. La recomendación es que uno de los canales de bugs y mejoras sea el **propio frontend del producto**: un botón de “Reportar un problema / Sugerir una mejora” que crea el issue directo en Linear.
+
+- **Cómo:** el frontend manda el reporte a un endpoint del backend (un Worker con `requireAuth` y rate limit). El Worker crea el issue en el estado **Triage** con la API de Linear (GraphQL). La clave de la API de Linear es un **secreto del Worker** (sección 9): nunca va en el frontend.
+- **Qué se guarda:** labels `tipo:bug` o `tipo:idea` y `origen:usuario`. Del contexto técnico van la pantalla, la versión, el navegador y el `request_id` o el ID del evento de Sentry si lo hay, para cruzarlo con el error.
+- **Privacidad:** el issue lleva lo mínimo para entender el reporte. Nada de mails, nombres, documentos ni datos del usuario más allá de un ID interno; si hace falta contactarlo, se busca por ese ID en el sistema. El texto del usuario se trata como dato no confiable.
+- **Quién lo procesa:** el agente PO revisa Triage, agrupa duplicados y propone qué pasa a Idea o a refinamiento. La persona fundadora aprueba, como siempre, moviendo a **Listo**.
+- Qué permisos mínimos necesita la clave de la API de Linear para solo crear issues **(verificar)**.
 
 ---
 
