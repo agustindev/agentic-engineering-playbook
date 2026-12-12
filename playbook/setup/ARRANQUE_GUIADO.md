@@ -199,9 +199,13 @@ Nota de 4.9: una organización de GitHub se conecta a **un solo** workspace de L
 
 ### Bloque 6. Cloudflare y Neon
 
+Este bloque tiene dos modos. En el **manual**, la persona hace cada paso en el panel de Cloudflare con el agente dictándole. En el **automatizado**, la persona dice algo como “hacelo vos”, carga un token en su terminal y el agente crea y configura todo con Wrangler y la API de Cloudflare, siguiendo [`CLOUDFLARE_AUTOMATIZADO.md`](CLOUDFLARE_AUTOMATIZADO.md). El agente pregunta cuál prefiere al empezar el bloque y lo anota en las notas de `SETUP_STATUS.md`. Las filas son las mismas en los dos modos; en el automatizado cambia el **Quién** de varias (ver más abajo).
+
 | ID | Paso | Quién | Cómo se verifica |
 |---|---|---|---|
-| 6.1 | `wrangler login` | persona | `npx wrangler whoami` muestra la cuenta |
+| 6.0 | Cuenta de Cloudflare decidida (los Workers no se mueven entre cuentas) | persona | el nombre de la cuenta y su `account_id` están en “Datos del proyecto” |
+| 6.0.1 | Token de API cargado en la terminal de la persona (solo modo automatizado) | persona | `npx wrangler whoami` lo muestra autenticado con token; `.env.local` está en `.gitignore`; el token nunca pasó por el chat |
+| 6.1 | `wrangler login` (o el token de 6.0.1) | persona | `npx wrangler whoami` muestra la cuenta |
 | 6.2 | `wrangler.jsonc` por app | agente | cada app tiene el suyo y su `name` es `<producto>-<app>` |
 | 6.3 | Un Worker por app en Cloudflare | los dos | `npx wrangler deployments list` desde cada app responde |
 | 6.4 | Cada Worker conectado a GitHub con Workers Builds | persona | un push que toca `apps/<app>` dispara el build de ese Worker y termina en verde |
@@ -224,6 +228,8 @@ Nota de 4.9: una organización de GitHub se conecta a **un solo** workspace de L
 - Builds de otras ramas activados en *Branch control* y **Preview URLs en Enable** en *Settings → Domains & Routes* (vienen apagadas).
 - **No toques “Disable builds”**: apaga todos los deploys.
 - **Si Workers Builds no dispara el primer build** (por ejemplo, después de transferir el repo), se reconecta el repo y el primer deploy se hace a mano desde `apps/<app>` con `npx wrangler deploy`.
+
+**Modo automatizado: seguí [`CLOUDFLARE_AUTOMATIZADO.md`](CLOUDFLARE_AUTOMATIZADO.md).** Antes de crear nada, 6.0 y 6.0.1 tienen que estar `hecho`. Después el agente hace con Wrangler y la API los pasos 6.3 (deploy inicial), 6.4 a 6.4.3 (Workers Builds por API, salvo instalar la GitHub App de Cloudflare, que la persona hace una vez desde el panel), 6.4.4 (rama de prueba), 6.7 (custom domains en `wrangler.jsonc`) y 6.9 (Hyperdrive, R2, colas, KV y secretos desde un archivo local ignorado). Siguen siendo de la persona: la cuenta, el token, la GitHub App, los valores de los secretos, la connection string de Neon y los nameservers del dominio. El agente nunca pide un token, una contraseña o una connection string en el chat y nunca los escribe en el repo ni en este registro; en la columna **Notas** de `SETUP_STATUS.md` anota “automatizado” y lo que verificó.
 
 Neon (6.8) y lo que depende de la base (6.9, 6.10) pueden quedar `después` mientras se arma el resto: lo decide la persona.
 

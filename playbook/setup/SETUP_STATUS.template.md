@@ -61,7 +61,9 @@ Estados: `pendiente` · `en curso` · `esperando a la persona` · `hecho` · `he
 | 5.3 | Integración Sentry ↔ Linear | persona | pendiente | | |
 | 5.4 | Alerta “Todo error nuevo → Linear” | los dos | pendiente | | |
 | 5.5 | DSN cargado en cada componente | agente | pendiente | | |
-| 6.1 | `wrangler login` | persona | pendiente | | |
+| 6.0 | Cuenta de Cloudflare decidida (los Workers no se mueven entre cuentas) | persona | pendiente | | |
+| 6.0.1 | Token de API cargado en la terminal de la persona (solo modo automatizado) | persona | pendiente | | |
+| 6.1 | `wrangler login` (o el token de 6.0.1) | persona | pendiente | | |
 | 6.2 | `wrangler.jsonc` por app | agente | pendiente | | |
 | 6.3 | Un Worker por app en Cloudflare | los dos | pendiente | | |
 | 6.4 | Cada Worker conectado a GitHub con Workers Builds | persona | pendiente | | |

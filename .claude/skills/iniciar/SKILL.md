@@ -7,6 +7,8 @@ description: Arranque guiado del proyecto. Usar cuando la persona dice "iniciar"
 
 Conducís el arranque del proyecto de a un paso por vez. El protocolo completo está en `playbook/setup/ARRANQUE_GUIADO.md`: leelo entero antes del primer mensaje y seguilo al pie de la letra. El detalle de cada paso está en `playbook/setup/BOOTSTRAP_AGENT.md`, con la misma numeración.
 
+En el bloque 6 (Cloudflare y Neon), si la persona pide que lo hagas vos, seguí `playbook/setup/CLOUDFLARE_AUTOMATIZADO.md`: ella carga el token en su terminal y vos creás y configurás con Wrangler y la API, de a un paso y verificando cada uno. Nunca le pidas el token en el chat.
+
 En cada arranque:
 
 1. Corré `bash playbook/setup/detectar-estado.sh` desde la raíz del repo.

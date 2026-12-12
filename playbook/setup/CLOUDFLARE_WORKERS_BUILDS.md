@@ -4,6 +4,8 @@ Esta ficha dice **qué poner en cada campo del panel de Cloudflare** para que ca
 
 En el arranque guiado corresponde a los pasos 6.4 a 6.4.4 de [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md). El agente le dicta a la persona campo por campo, en este orden, y verifica cada uno antes de seguir.
 
+> **¿Que lo haga el agente?** Todo lo de esta ficha, salvo instalar la GitHub App de Cloudflare, se puede hacer con Wrangler y la API de Cloudflare. La guía es [`CLOUDFLARE_AUTOMATIZADO.md`](CLOUDFLARE_AUTOMATIZADO.md): la persona carga un token en su terminal y el agente configura y verifica.
+
 ## 1. Tres ideas antes de empezar
 
 1. **Una preview** es una versión de la app construida desde una rama que no es `main`, con su propio link, para probarla sin tocar producción. El estándar del playbook es tener preview en cada rama.

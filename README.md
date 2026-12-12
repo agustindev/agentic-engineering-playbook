@@ -122,6 +122,7 @@ Los diagramas están en inglés, con los nombres de los estados tal como se ven 
 │  ├─ setup/SETUP_STATUS.template.md → plantilla del registro del arranque (SETUP_STATUS.md en el proyecto)
 │  ├─ setup/detectar-estado.sh       → inventario de solo lectura de lo que ya está hecho
 │  ├─ setup/CLOUDFLARE_WORKERS_BUILDS.md → ficha campo por campo del panel de Cloudflare: Root directory, comandos, ramas, previews y errores típicos
+│  ├─ setup/CLOUDFLARE_AUTOMATIZADO.md → lo mismo hecho por el agente con Wrangler y la API: token, Workers, Builds, secretos, Neon, Hyperdrive, R2, dominio
 │  ├─ setup/MONOREPO_CLOUDFLARE.md   → guía de monorepo con un Worker por app
 │  ├─ business/README.md             → plantilla de la definición de negocio y producto
 │  ├─ business/FUNCIONAL.md          → plantilla opcional del documento funcional (módulos, casos de uso)
