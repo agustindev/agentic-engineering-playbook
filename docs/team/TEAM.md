@@ -6,9 +6,9 @@ Equipo de agentes (o personas) con roles fijos. Cada rol tiene un skill en `.cla
 
 | # | Rol | Responsabilidad | Entrega |
 |---|---|---|---|
-| 1 | **Product Owner** | Define qué se construye y por qué. Prioriza. | Historias de usuario con criterios de aceptación, en `docs/business/` |
+| 1 | **Product Owner** | Define qué se construye y por qué. Prioriza. | Spec de producto en Linear e historias con criterios de aceptación |
 | 2 | **Diseñador UX/UI** | Flujos, pantallas, sistema de diseño, accesibilidad. | Flujos, wireframes/mockups, especificación de componentes, tokens |
-| 3 | **Arquitecto** | Cuida las guidelines. Decide lo estructural. | `docs/architecture/`, ADRs, revisión de diseño técnico |
+| 3 | **Arquitecto** | Cuida las guidelines. Decide lo estructural. | Spec técnico en Linear, `docs/architecture/`, ADRs |
 | 4 | **Dev Frontend** | Implementa la UI en React/Vue. | Código + tests + Storybook |
 | 5 | **Dev Backend** | Implementa Workers, colas, crons, auth, integraciones. | Código + tests + OpenAPI |
 | 6 | **Dev de Datos** | Esquema, migraciones, RLS, performance de Neon. | Migraciones + políticas RLS + tests de RLS |
@@ -25,16 +25,16 @@ Todo el flujo vive en Linear (sección 18 de las guidelines): cada paso es un ca
 Idea / bug de Sentry ──► [Triage] ──► PO acepta mirarlo [Idea]
       │
       ▼
-Product Owner ──► historia + criterios de aceptación [En refinamiento]
+Product Owner ──► spec de producto en Linear + historias [En refinamiento]
       │
       ▼
 UX/UI ──► flujo y pantallas (si hay UI)
       │
       ▼
-Arquitecto ──► diseño técnico (si toca estructura) / ADR
+Arquitecto ──► spec técnico en Linear (si toca estructura) / ADR
       │
       ▼
-Aprobación humana ──► [Listo]
+Aprobación humana del spec ──► [Listo]
       │
       ▼
 Devs (front / back / datos) ──► código + tests + docs en una rama feature/<ID> [En curso]
@@ -57,6 +57,7 @@ PO acepta [Hecho] ──► PR develop → main (aprobación humana) ──► p
 - Un rol no hace el trabajo de otro: si un dev detecta un problema de producto, lo eleva al PO; si detecta algo estructural, al Arquitecto.
 - Cada tarea es un issue de Linear con el label `rol:*` del rol que la toma, y declara qué roles la revisan.
 - Un agente solo toma issues en **Listo**; al terminar deja el comentario de cierre (PR, resumen, nivel de modelo, tiempo). Las puertas de aprobación humana están en la sección 18.6 de las guidelines.
-- Las decisiones se registran: producto en `docs/business/`, técnicas en `docs/adr/`.
+- Los specs los escriben los agentes (PO y Arquitecto) como documentos de Linear cuando se les pide; la persona los revisa y los aprueba (sección 18.7 de las guidelines).
+- Las decisiones se registran: specs en Linear, lo estable del producto en `docs/business/`, decisiones técnicas en `docs/adr/`.
 - La documentación pública vive en Notion (sección 12.1 de las guidelines): el PO es dueño de los manuales, el Dev Backend de la API pública y DevOps del workspace. Un cambio visible para el usuario no se marca Hecho sin su página actualizada.
 - Cada rol usa el modelo que le corresponde según la fase (ver sección 17 de las guidelines): nivel alto para definir, niveles más livianos para implementar piezas chicas.

@@ -5,7 +5,7 @@
 > Se copia tal cual a cada proyecto nuevo. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance actual: **solo web** (sin apps móviles ni desktop).
 
-Versión 10 · 12/12/2026
+Versión 11 · 12/12/2026
 
 ---
 
@@ -1134,6 +1134,7 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 23. Elegir el modelo según la sección 17: entender con un nivel alto, implementar en piezas chicas con el nivel más liviano que alcance, y escalar ante fallas o ambigüedad.
 24. Todo trabajo vive en un issue de Linear (sección 18): se toma solo si está en Listo, la rama y el PR llevan su ID, y al cerrar se deja el comentario de cierre con PR, resumen, nivel de modelo y tiempo.
 25. La documentación pública (manuales, ayuda, API pública) va en Notion y la interna en el repo (sección 12.1). Todo cambio visible para el usuario o al contrato de la API sale con su página de Notion actualizada, y Notion nunca contradice la spec OpenAPI.
+26. Los specs de producto y técnicos los escriben el PO y el Arquitecto en nivel Máximo, cuando se los pide, como documentos de Linear vinculados al project o issue (sección 18.7). La persona solo los revisa y aprueba.
 
 ---
 
@@ -1187,8 +1188,9 @@ Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué e
 | Pieza de Linear | Cómo se usa acá |
 |---|---|
 | **Workspace** | Uno solo, para toda la empresa. |
-| **Teams** | Un team por producto (el plan Free admite 2 teams). Los roles **no** son teams: se marcan con labels `rol:*`, porque un issue pertenece a un solo team. |
-| **Projects** | Una feature o épica con objetivo y fecha (ej. “Onboarding v1”). Agrupa los issues de todos los roles que la construyen. |
+| **Teams** | Uno solo: la empresa. Los roles **no** son teams: se marcan con labels `rol:*`, porque un issue pertenece a un solo team. Si un producto crece mucho, puede tener su propio team (el plan Free admite 2). |
+| **Productos** | Cada producto es un label `producto:*` o un project de larga duración que agrupa todo su trabajo, según cuánto pese. |
+| **Projects** | Una feature o épica con objetivo y fecha (ej. “Onboarding v1”). Agrupa los issues de todos los roles que la construyen y guarda sus specs (18.7). |
 | **Cycles** | Ventanas de 1 semana por team. Lo que entra al cycle es lo que se compromete esa semana. |
 | **Triage** | Bandeja de entrada de todo lo que llega de afuera del flujo: ideas sueltas, pedidos y bugs de Sentry. Nada se trabaja desde Triage. |
 | **Vistas** | Tablero por estado (el “equipo” trabajando), vista por `rol:*`, vista de Triage, vista de lo que espera aprobación humana y vista filtrada por *Delegate* para ver lo que tiene cada agente. |
@@ -1197,13 +1199,13 @@ Plan: el Free alcanza para arrancar (miembros ilimitados, 2 teams, hasta 250 iss
 
 ### 18.2 Estados del flujo
 
-Cada team configura estos estados (Linear permite estados propios por team, dentro de sus categorías).
+El team configura estos estados (Linear permite estados propios por team, dentro de sus categorías).
 
 | Estado | Categoría en Linear | Quién lo mueve | Qué significa | Nivel de modelo (sección 17) |
 |---|---|---|---|---|
 | Triage | Triage | Entra solo | Llegó algo y nadie lo miró. | — |
 | Idea | Backlog | PO | Se aceptó mirarlo, todavía sin definir. | — |
-| En refinamiento | Backlog | PO (+ UX/UI y Arquitecto si hace falta) | Se escribe la historia, criterios de aceptación, diseño y plan, y se corta en piezas chicas. | Máximo o Estándar |
+| En refinamiento | Backlog | PO (+ UX/UI y Arquitecto si hace falta) | Se escribe el spec en Linear (18.7), con criterios de aceptación, diseño y plan, y se corta en piezas chicas. | Máximo |
 | **Listo** | Unstarted | **Humano** (aprobación) | Definido y aprobado: un agente lo puede tomar. | — |
 | En curso | Started | El rol que lo toma | Se está implementando en una rama `feature/*`. | Liviano, se escala si falla |
 | En revisión | Started | Automático al abrir el PR | PR abierto: CI + code review (CODE_REVIEW.md). | Igual o mayor que el de implementación |
@@ -1255,10 +1257,11 @@ Labels (de workspace, para compartirlas entre teams):
 - `modelo:` maximo, estandar, liviano (solo cuando se sale del default de la sección 17).
 - `necesita:` aprobacion, seguridad, arquitectura.
 - `docs:publica` cuando el cambio necesita actualizar la documentación pública en Notion (sección 12.1).
+- `producto:` uno por producto, si no se usa un project de larga duración.
 
 Plantillas de issue:
 - **Idea:** qué problema resuelve, para quién, cómo se sabría que funcionó.
-- **Historia:** historia de usuario, criterios de aceptación testeables, diseño (link), roles que intervienen y revisores obligatorios.
+- **Historia:** historia de usuario, link al spec (18.7), criterios de aceptación testeables, diseño (link), roles que intervienen y revisores obligatorios.
 - **Bug:** qué pasa, qué debería pasar, link al issue de Sentry, entorno, release y pasos para reproducir.
 - **Tarea técnica:** objetivo, archivos o módulos, criterio de terminado, nivel de modelo sugerido.
 
@@ -1268,13 +1271,40 @@ Los agentes ejecutan; la persona fundadora decide. Sin su aprobación explícita
 
 | Puerta | Qué aprueba |
 |---|---|
-| Idea / Refinamiento → **Listo** | Que esto se construye, con este alcance y estos criterios. |
+| Idea / Refinamiento → **Listo** | El spec en Linear: que esto se construye, con este alcance y estos criterios. |
 | Infraestructura nueva o cambio a estas guidelines | Regla 22 de la sección 16; queda en un ADR. |
 | Bug de Sentry → arreglo | Correr el análisis y el arreglo (botón del agente de Sentry o mover a Listo). |
 | `develop → main` | El pase a producción. |
 | **Descartado** | Que algo no se hace. |
 
 Los agentes no se mueven ellos mismos a **Listo**, no cierran como **Descartado** y no aprueban su propio PR.
+
+### 18.7 Specs en Linear
+
+Los specs viven como **documentos de Linear**, pegados al project o al issue que definen. No van en Notion (que es solo para lo público, sección 12.1) y no viven solo en el repo.
+
+**Quién los escribe.** Los agentes, cuando la persona fundadora lo pide:
+- **Spec de producto:** el Product Owner.
+- **Spec técnico:** el Arquitecto, cuando el pedido toca estructura.
+- Ambos se escriben en nivel **Máximo** (sección 17), porque definen todo lo que viene después.
+
+El agente publica el documento en Linear por la integración (el servidor MCP de Linear permite crear y editar documentos), lo vincula al project o al issue y deja el issue en **En refinamiento**. La persona fundadora no escribe specs: los lee, comenta en el documento y aprueba moviendo el issue a **Listo** (sección 18.6). Linear guarda el historial de versiones de cada documento, así que los cambios posteriores quedan registrados.
+
+**Dónde va cada cosa.**
+- El documento de Linear es el spec vivo: qué se construye, para quién y con qué criterios.
+- Las decisiones técnicas que salen del spec se registran como **ADR** en el repo (`docs/adr/`), y el spec enlaza el ADR.
+- El contrato de la API sigue siendo la **spec OpenAPI** generada desde el código (sección 12). El spec técnico describe qué endpoints hacen falta, y el PR que los implementa es el que define el contrato real.
+- Cada issue que nace del spec lo referencia con `@` en su descripción, y su PR referencia el issue (sección 18.2). Así se puede ir del spec al código y volver.
+- `docs/business/` queda para la definición estable del producto (visión, glosario, reglas de negocio). Los specs de cada feature no se duplican ahí.
+
+**Plantilla de spec** (se guarda como plantilla de documento en Linear):
+1. **Problema:** qué pasa hoy, a quién le pasa y por qué importa.
+2. **Alcance:** qué entra en esta entrega.
+3. **Fuera de alcance:** qué no se hace ahora, a propósito.
+4. **Criterios de aceptación:** verificables, en formato Dado / Cuando / Entonces.
+5. **Notas técnicas:** solo en el spec técnico. Workers, tablas, colas, contratos de API, riesgos y ADRs relacionados.
+6. **Preguntas abiertas:** lo que falta decidir y quién lo decide.
+7. **Piezas:** los issues chicos en los que se corta, cada uno con su rol y su nivel de modelo.
 
 ---
 

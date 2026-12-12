@@ -13,7 +13,7 @@
 - Datos: Neon Postgres (pgvector + RLS) vía Hyperdrive.
 - Auth: JWT verificado con `jose` (Better Auth, Neon Auth o Clerk).
 - Tooling: monorepo pnpm + Turborepo, GitHub Actions, Sentry, IA vía AI Gateway.
-- Gestión: Linear para tickets, proyectos, cycles y tablero del equipo de agentes; Sentry crea los bugs en Linear.
+- Gestión: Linear para tickets, proyectos, cycles, specs y tablero del equipo de agentes; Sentry crea los bugs en Linear.
 - Documentación pública: Notion (manuales, centro de ayuda y API pública), publicada como sitio de Notion de la organización.
 
 **Procesos que resuelve**
@@ -23,6 +23,7 @@
 - Documentación en dos lugares: la interna en el repo (ADRs, READMEs, OpenAPI) y la pública en Notion, con quién la actualiza y cuándo.
 - Code review con revisores obligatorios según lo que toca cada PR.
 - Qué modelo de IA usar en cada rol y fase: nivel alto para definir el pedido, modelos más simples para implementar en piezas chicas.
+- Specs escritos por los agentes (PO y Arquitecto) como documentos de Linear: la persona solo los revisa y los aprueba.
 - Gestión del trabajo en Linear para una empresa de una persona: cada tarea es un ticket que los agentes toman y cierran con PR, resumen y tiempo, con aprobación humana para lo que se construye y lo que va a prod.
 
 > **Si tu stack es otro**, este playbook no aplica tal cual: hay que adaptar las guidelines (`docs/guidelines/`) y los skills antes de usarlo.
@@ -47,6 +48,6 @@
 ## Cómo se usa
 
 1. Copiar el kit a la raíz del repo nuevo.
-2. Completar `docs/architecture/` y `docs/business/` del producto.
+2. Completar `docs/architecture/` y `docs/business/` del producto; los specs de cada feature van en Linear.
 3. Cada tarea la toma el rol que corresponde (ver `docs/team/TEAM.md`), cargando su skill.
 4. Todo cambio pasa por el flujo de code review (`docs/team/CODE_REVIEW.md`) antes de mergear.

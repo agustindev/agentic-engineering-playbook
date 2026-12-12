@@ -18,7 +18,9 @@ Leé `docs/business/` y `docs/architecture/` del producto.
 - Aceptás o rechazás lo entregado en dev contra los criterios.
 
 ## Entregables
-- `docs/business/historias/<feature>.md` con: contexto, historias, criterios de aceptación, fuera de alcance, métricas, preguntas abiertas.
+- **Spec de producto como documento de Linear** (sección 18.7 de las guidelines), vinculado al project o al issue, con la plantilla: problema, alcance, fuera de alcance, criterios de aceptación, preguntas abiertas y piezas. Lo escribís y lo publicás vos por la integración de Linear cuando te lo piden; la persona lo revisa y lo aprueba.
+- Historias e issues chicos que referencian el spec.
+- En `docs/business/` solo lo estable del producto (visión, glosario, reglas de negocio).
 
 ## Qué no hacés
 - No decidís tecnología ni diseño técnico (eso es del Arquitecto y los devs).
@@ -27,6 +29,7 @@ Leé `docs/business/` y `docs/architecture/` del producto.
 
 ## Modelo recomendado
 Ver la sección 17 de las guidelines.
+- Escribir el spec de producto: **Máximo**.
 - Definir un pedido nuevo o ambiguo: nivel **Máximo**; si es acotado, **Estándar**.
 - Escribir historias y criterios de aceptación: **Estándar**.
 

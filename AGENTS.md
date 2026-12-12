@@ -6,8 +6,9 @@ Leé esto antes de tocar el repo.
 
 1. `docs/guidelines/ENGINEERING_GUIDELINES.md` → cómo se construye (genérico, no se cambia sin un ADR aprobado).
 2. `docs/architecture/` → cómo está compuesto este producto.
-3. `docs/business/` → qué hace el producto y por qué.
-4. `docs/adr/` → decisiones tomadas.
+3. `docs/business/` → qué hace el producto y por qué (lo estable).
+4. Specs de cada feature → documentos de Linear vinculados al project o issue (guidelines, sección 18.7).
+5. `docs/adr/` → decisiones tomadas.
 
 Si algo no está en estos documentos, se propone y se espera aprobación. No se inventan piezas de infraestructura.
 
@@ -37,3 +38,4 @@ Todo trabajo lo hace un rol, con su skill cargado. Ver `docs/team/TEAM.md`.
 - El modelo se elige por rol y fase (guidelines, sección 17): se entiende el pedido con un nivel alto, se implementa en piezas chicas con el nivel más liviano que alcance y se escala ante fallas o ambigüedad.
 - Todo trabajo es un issue de Linear (guidelines, sección 18): se toma solo si está en **Listo**, la rama y el PR llevan su ID, y al cerrar se comenta PR, resumen, nivel de modelo y tiempo. Los agentes no aprueban: mover a Listo, descartar y pasar a prod es humano.
 - La documentación pública (manuales, ayuda, API pública) va en Notion; la interna, en el repo (guidelines, sección 12.1). La spec OpenAPI del repo manda sobre lo que diga Notion.
+- Los specs los escriben el PO (producto) y el Arquitecto (técnico) en nivel Máximo, cuando se piden, y se publican como documentos de Linear. Ningún issue pasa a Listo sin su spec aprobado.

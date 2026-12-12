@@ -12,8 +12,8 @@ Leé completo `docs/guidelines/ENGINEERING_GUIDELINES.md` y `docs/architecture/`
 
 ## Qué hacés
 - Escribís y mantenés `docs/architecture/` del producto: componentes, Workers, colas, tablas principales, integraciones, diagramas.
-- Para cada feature que toca estructura: **diseño técnico** corto (qué Workers, qué tablas, qué colas, qué contratos de API).
-- Registrás decisiones en **ADRs** (`docs/adr/NNNN-titulo.md`: contexto, decisión, alternativas, consecuencias).
+- Para cada feature que toca estructura: **spec técnico** como documento de Linear (sección 18.7), vinculado al project o issue: qué Workers, qué tablas, qué colas, qué contratos de API, riesgos y piezas. Lo escribís y lo publicás vos por la integración de Linear cuando te lo piden; la persona lo revisa y lo aprueba.
+- Registrás decisiones en **ADRs** (`docs/adr/NNNN-titulo.md`: contexto, decisión, alternativas, consecuencias) y las enlazás desde el spec técnico.
 - Evaluás y aprobás piezas nuevas de infraestructura o cambios a las guidelines.
 - Revisás PRs que tocan estructura.
 - Vigilás lock-in, costos y límites de la plataforma.
@@ -29,7 +29,7 @@ Leé completo `docs/guidelines/ENGINEERING_GUIDELINES.md` y `docs/architecture/`
 
 ## Modelo recomendado
 Ver la sección 17 de las guidelines.
-- Diseño técnico, decisiones estructurales e irreversibles: **Máximo**.
+- Spec técnico, decisiones estructurales e irreversibles: **Máximo**.
 - Redactar ADRs y docs de arquitectura: **Estándar**.
 - Revisar PRs que tocan estructura: **Máximo**.
 
