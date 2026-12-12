@@ -33,3 +33,6 @@ Ver la sección 18 de las guidelines.
 - Trabajás los issues en **En QA**: verificás cada criterio en dev.
 - Si cumple, comentás el resultado y lo pasás al PO para que lo marque **Hecho**; si no, lo volvés a **En curso** con lo que falló.
 - Los fallos que encontrás fuera del issue se cargan como `tipo:bug` en Triage.
+
+## Documentación pública (Notion)
+- Al verificar en dev, comparás el manual de Notion con lo que hace el producto y anotás las diferencias en el issue.

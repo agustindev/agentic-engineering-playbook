@@ -14,11 +14,13 @@
 - Auth: JWT verificado con `jose` (Better Auth, Neon Auth o Clerk).
 - Tooling: monorepo pnpm + Turborepo, GitHub Actions, Sentry, IA vía AI Gateway.
 - Gestión: Linear para tickets, proyectos, cycles y tablero del equipo de agentes; Sentry crea los bugs en Linear.
+- Documentación pública: Notion (manuales, centro de ayuda y API pública), publicada como sitio de Notion de la organización.
 
 **Procesos que resuelve**
 - Entornos dev y prod separados, deploy automático desde GitHub y manejo de secretos.
 - Seguridad de APIs, autenticación y datos (RLS).
 - Testing obligatorio, documentación automática y observabilidad con Sentry.
+- Documentación en dos lugares: la interna en el repo (ADRs, READMEs, OpenAPI) y la pública en Notion, con quién la actualiza y cuándo.
 - Code review con revisores obligatorios según lo que toca cada PR.
 - Qué modelo de IA usar en cada rol y fase: nivel alto para definir el pedido, modelos más simples para implementar en piezas chicas.
 - Gestión del trabajo en Linear para una empresa de una persona: cada tarea es un ticket que los agentes toman y cierran con PR, resumen y tiempo, con aprobación humana para lo que se construye y lo que va a prod.

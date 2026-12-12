@@ -5,7 +5,7 @@
 > Se copia tal cual a cada proyecto nuevo. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance actual: **solo web** (sin apps móviles ni desktop).
 
-Versión 9 · 12/12/2026
+Versión 10 · 12/12/2026
 
 ---
 
@@ -22,7 +22,7 @@ Versión 9 · 12/12/2026
 9. Manejo de secretos
 10. Testing
 11. Observabilidad (Sentry)
-12. Documentación automática
+12. Documentación automática y documentación pública (Notion)
 13. Integración con modelos de IA
 14. Convenciones de código y estructura de carpetas
 15. Desarrollo local
@@ -844,7 +844,7 @@ Sentry.init({
 
 ---
 
-## 12. Documentación automática
+## 12. Documentación automática y documentación pública (Notion)
 
 **Regla: todo lo que se construye sale documentado, y la documentación se genera desde el código** para que no se desactualice. Un PR sin la documentación correspondiente no se mergea.
 
@@ -858,10 +858,40 @@ Sentry.init({
 | Decisiones de arquitectura | ADRs (Architecture Decision Records), uno por decisión, en Markdown | `/docs/adr/NNNN-titulo.md` |
 | Contexto para agentes | `AGENTS.md` en la raíz y en cada app: qué es, cómo se corre, cómo se testea, cómo se despliega, enlaces a estas guías | Raíz del repo y `apps/*` |
 | README por app | Propósito, endpoints o pantallas, variables de entorno, comandos | `apps/*/README.md` |
+| Documentación pública (manuales, ayuda, API pública) | Escrita en Notion; la referencia de la API se arma desde el OpenAPI generado | Sitio público de Notion (ver 12.1) |
 
 - **El CI genera y valida la documentación en cada PR:** OpenAPI generado sin errores, el contrato no cambia de forma incompatible sin bump de versión (diff de OpenAPI), TypeDoc y Storybook compilan.
 - El sitio de documentación (`/docs` + OpenAPI + Storybook) se publica en Pages, en dev y protegido con Cloudflare Access (no público).
 - **Regla para la LLM:** toda tarea termina con código + tests + documentación actualizada (TSDoc, OpenAPI, README/AGENTS.md y ADR si hubo una decisión).
+
+### 12.1 Documentación pública en Notion
+
+Lo que lee alguien de afuera (usuarios, clientes, integradores) **no** sale del repo: vive en Notion y se publica como sitio público de Notion. Lo interno se queda en el repo, como dice la tabla de arriba.
+
+| Va en el repo (interno) | Va en Notion (público) |
+|---|---|
+| ADRs, READMEs, `AGENTS.md`, TypeDoc, diagrama de la base, Storybook | Manuales de usuario y centro de ayuda (cómo se usa el producto, preguntas frecuentes) |
+| **Spec OpenAPI generada desde zod: fuente de verdad del contrato** | Documentación pública de la API: introducción, autenticación, guías, ejemplos y referencia de endpoints |
+| Changelog técnico (`CHANGELOG.md`) | Novedades para usuarios (qué cambió y cómo les afecta) |
+
+**Cómo se relacionan.** El contrato de la API se define solo en el código: la página de Notion lo explica y lo publica, nunca lo inventa. La referencia de endpoints en Notion se arma desde el `openapi.json` generado, y si no coinciden, manda la spec y se corrige Notion. Nada interno se pega en Notion: ni secretos, ni URLs de dev, ni detalles de infraestructura.
+
+**Cómo se publica (verificado en la ayuda de Notion).**
+- Una página se publica desde *Share → Publish*. Sale en una dirección gratuita `notion.site`. Un dominio propio necesita un plan pago y un complemento aparte.
+- Las subpáginas se publican junto con la página madre. Cada subpágina se puede dejar privada.
+- Lo publicado se actualiza **en vivo** al editar. Por eso, un cambio grande se prepara en una subpágina privada y se pasa a la parte pública cuando el cambio llega a prod.
+- La indexación en buscadores se activa a mano en el menú de publicar y puede tardar hasta cuatro semanas.
+- Cualquier miembro puede publicar. Solo en el plan Enterprise el owner puede restringir quién publica.
+- Despublicar baja el sitio, pero una página con “cualquiera con el link” sigue abierta. Al despublicar hay que revisar también esa opción.
+
+**Cuenta.** El workspace de Notion es **de la organización**: se crea con una cuenta de la empresa (mail del dominio de la empresa) y nunca con una cuenta personal. Las personas y los agentes entran como miembros o integraciones. Así, la documentación pública no depende de una persona y nadie la pierde si cambia de cuenta. Cómo se transfiere la propiedad de un workspace que ya existe **(verificar)**.
+
+**Quién la mantiene y cuándo.**
+- **Product Owner:** dueño de los manuales y del centro de ayuda. Todo cambio visible para el usuario lleva su página actualizada antes de que el PO lo marque **Hecho** en Linear.
+- **Dev Backend:** cuando cambia el contrato de la API, actualiza la documentación pública de la API en Notion desde la spec, en el mismo ticket.
+- **QA:** al verificar en dev, compara el manual con lo que hace el producto.
+- **DevOps:** dueño del workspace: cuentas, integraciones, qué está publicado, dominio y permisos.
+- El issue de Linear lleva el label `docs:publica` cuando el cambio necesita actualizar Notion. Un agente edita Notion por el conector MCP de Notion, con permiso solo sobre las páginas de documentación pública **(verificar los permisos por página)**.
 
 ---
 
@@ -1103,6 +1133,7 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 22. Ante una pieza nueva de infraestructura o un cambio a estas guías: proponer y esperar aprobación.
 23. Elegir el modelo según la sección 17: entender con un nivel alto, implementar en piezas chicas con el nivel más liviano que alcance, y escalar ante fallas o ambigüedad.
 24. Todo trabajo vive en un issue de Linear (sección 18): se toma solo si está en Listo, la rama y el PR llevan su ID, y al cerrar se deja el comentario de cierre con PR, resumen, nivel de modelo y tiempo.
+25. La documentación pública (manuales, ayuda, API pública) va en Notion y la interna en el repo (sección 12.1). Todo cambio visible para el usuario o al contrato de la API sale con su página de Notion actualizada, y Notion nunca contradice la spec OpenAPI.
 
 ---
 
@@ -1223,6 +1254,7 @@ Labels (de workspace, para compartirlas entre teams):
 - `origen:` sentry, usuario, interno.
 - `modelo:` maximo, estandar, liviano (solo cuando se sale del default de la sección 17).
 - `necesita:` aprobacion, seguridad, arquitectura.
+- `docs:publica` cuando el cambio necesita actualizar la documentación pública en Notion (sección 12.1).
 
 Plantillas de issue:
 - **Idea:** qué problema resuelve, para quién, cómo se sabría que funcionó.
@@ -1259,4 +1291,5 @@ Los agentes no se mueven ellos mismos a **Listo**, no cierran como **Descartado*
 - Proveedor y modelos de IA por proyecto, con su presupuesto y cuotas.
 - Plan de Sentry según volumen de eventos y replays; objetivos de crash-free por proyecto.
 - Plan de Linear cuando el límite de issues del plan Free no alcance.
-- Puntos marcados **(verificar)** en la sección 18 (Linear y Sentry).
+- Plan de Notion y si se usa dominio propio para la documentación pública.
+- Puntos marcados **(verificar)** en las secciones 12.1 (Notion) y 18 (Linear y Sentry).

@@ -13,6 +13,7 @@
 - [ ] OpenAPI / TSDoc
 - [ ] README / AGENTS.md
 - [ ] ADR (si hubo una decisión)
+- [ ] Documentación pública en Notion (si cambia algo visible para el usuario o el contrato de la API)
 
 ## Revisores obligatorios (ver docs/team/CODE_REVIEW.md)
 

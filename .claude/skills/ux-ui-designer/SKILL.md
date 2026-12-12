@@ -41,3 +41,6 @@ Ver la sección 17 de las guidelines.
 Ver la sección 18 de las guidelines.
 - Tomás issues `rol:ux` en **Listo**; el diseño se linkea en el issue de la historia.
 - Cerrás tu parte con el comentario de cierre (sección 18.3).
+
+## Documentación pública (Notion)
+- Las capturas y flujos de los manuales en Notion salen de tus pantallas aprobadas; avisás al PO cuando una pantalla cambia.

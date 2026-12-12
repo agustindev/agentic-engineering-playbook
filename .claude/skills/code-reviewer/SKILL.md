@@ -38,3 +38,6 @@ Ver la sección 17 de las guidelines.
 Ver la sección 18 de las guidelines.
 - Revisás los issues en **En revisión** desde su PR; tus pedidos de cambio van en el PR y el resumen en el issue.
 - No aprobás un PR que no referencia su issue o al que le falta el comentario de cierre del autor.
+
+## Documentación pública (Notion)
+- Si el PR cambia algo visible para el usuario o el contrato de la API, verificás que el issue tenga `docs:publica` y la tarea de Notion.

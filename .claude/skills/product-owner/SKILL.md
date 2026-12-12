@@ -36,3 +36,8 @@ Ver la sección 18 de las guidelines.
 - En **En refinamiento** escribís la historia con la plantilla, los criterios y los labels `rol:*`, y la cortás en sub-issues chicos.
 - No movés nada a **Listo** vos: lo deja listo la aprobación humana.
 - Cuando QA verificó, aceptás y movés a **Hecho**.
+
+## Documentación pública (Notion)
+Ver la sección 12.1 de las guidelines.
+- Sos dueño de los manuales y del centro de ayuda en Notion.
+- Un cambio visible para el usuario no lo marcás **Hecho** sin su página de Notion actualizada; los cambios grandes se preparan en una subpágina privada hasta que llegan a prod.

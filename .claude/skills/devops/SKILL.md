@@ -36,3 +36,8 @@ Ver la sección 18 de las guidelines.
 - Mantenés la integración GitHub ↔ Linear (estados por PR) y las reglas de alerta de Sentry que crean issues en Triage con `tipo:bug` y `origen:sentry`.
 - Una alerta crea un issue solo para errores nuevos o regresiones, no por cada evento.
 - Lo que pasa a prod se registra en el issue del release.
+
+## Documentación pública (Notion)
+Ver la sección 12.1 de las guidelines.
+- Sos dueño del workspace de Notion de la organización: cuentas, integraciones, qué está publicado, dominio y permisos.
+- Al despublicar, revisás también que la página no quede abierta con “cualquiera con el link”.

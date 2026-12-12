@@ -42,3 +42,8 @@ Ver la sección 18 de las guidelines.
 - Tomás solo issues `rol:back` en **Listo**: los movés a **En curso** y la rama lleva el ID del issue.
 - Los bugs que vienen de Sentry traen el link al error y, si se corrió, el análisis de causa raíz: partís de ahí.
 - El PR referencia el issue (`Fixes ABC-123`) y al terminar dejás el comentario de cierre (sección 18.3).
+
+## Documentación pública (Notion)
+Ver la sección 12.1 de las guidelines.
+- Si cambia el contrato de la API, en el mismo ticket actualizás la documentación pública de la API en Notion desde el `openapi.json` generado.
+- La spec manda: Notion nunca documenta algo que el código no tiene.
