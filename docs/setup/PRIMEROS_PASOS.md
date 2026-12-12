@@ -1,6 +1,6 @@
 # Primeros pasos: dejar un proyecto listo para trabajar
 
-Esta guía se sigue **una vez por proyecto nuevo**, antes de pedir el primer spec. Empieza por entender el producto y escribir sus documentos iniciales, deja todas las herramientas del playbook creadas y conectadas entre sí, y termina cuando el proyecto está **listo para desarrollar funcionalidades** (paso 10). Así se conectan las herramientas:
+Esta guía se sigue **una vez por proyecto nuevo**, antes de pedir el primer spec. Empieza por crear las cuentas, relevar el negocio y acordar la arquitectura, deja todas las herramientas del playbook creadas y conectadas entre sí, y termina cuando el proyecto está **listo para desarrollar funcionalidades** (paso 12). Así se conectan las herramientas:
 
 ```
 Pedido ──► Spec (doc de Linear) ──► Issues en Linear ──► Rama + PR en GitHub ──► CI (Actions)
@@ -14,6 +14,8 @@ Pedido ──► Spec (doc de Linear) ──► Issues en Linear ──► Rama 
 
 ¿Querés que lo haga un agente? Pegale el prompt de [`BOOTSTRAP_AGENT.md`](BOOTSTRAP_AGENT.md): sigue estos mismos pasos, hace lo que puede por CLI y MCP, y te guía en lo manual.
 
+> **Regla: no se desarrolla sin relevamiento y arquitectura acordada.** El orden es siempre el mismo: cuentas creadas, problema de negocio relevado, arquitectura elegida y aprobada, y recién después configuración y desarrollo.
+
 Cómo leerla:
 - Seguí los pasos en orden: cada uno usa algo del anterior.
 - Cada paso dice **qué hacer**, **dónde** y **cómo comprobar** que funciona.
@@ -24,17 +26,47 @@ Las rutas de menú se revisaron en la documentación de cada proveedor en diciem
 
 ---
 
-## 0. Antes de empezar
+## 0. Crear las cuentas (antes de configurar nada)
+
+Las cuentas las crea la persona: registrarse y aceptar los términos de cada servicio no lo hace un agente. Si usás el agente, te guía pantalla por pantalla y puede abrir el navegador para acompañarte. Después él conecta lo demás.
 
 - [ ] Definir si es un **proyecto independiente** (producto propio, cliente, emprendimiento aparte). Si lo es, tiene su propio workspace de Linear, su propia organización de GitHub, su organización o proyecto de Sentry y su espacio en Notion.
 - [ ] Crear o elegir el **mail de la organización** (dominio de la empresa) con el que se van a crear las cuentas. Ninguna herramienta del proyecto debe quedar a nombre de una cuenta personal.
 - [ ] Tener a mano un gestor de contraseñas para guardar las claves que se generan en el camino.
-- [ ] Juntar los **documentos de negocio y producto** que haya, aunque estén en borrador: la problemática, qué se quiere atacar y para quién, la definición de producto, el pitch o la presentación.
-- [ ] Decidir las **plataformas**: web, app móvil (Android nativo con Android Studio, iOS nativo o React Native para las dos), app de escritorio (Electron), extensión. El playbook define en detalle solo la web; lo demás se decide acá y queda en un ADR.
-- [ ] Decidir qué **piezas de Cloudflare** lleva el producto: Pages si tiene web; Workers, auth y Neon si tiene API o usuarios; Queues, Cron Triggers, R2, AI Gateway o Durable Objects según lo que haga (tabla del paso 0 de [`BOOTSTRAP_AGENT.md`](BOOTSTRAP_AGENT.md)).
-- [ ] Escribir los **documentos iniciales**, que después van evolucionando: `docs/business/README.md` (problema, usuarios, propuesta, alcance, métricas), `docs/architecture/README.md` (diseño inicial, partiendo del diagrama `docs/assets/infraestructura-v2.svg`) y `docs/adr/0001-stack-inicial.md`. Lo que no se sabe queda como pendiente.
+- [ ] **GitHub:** crear la cuenta y, si es independiente, la organización.
+- [ ] **Linear:** crear la cuenta y el workspace del proyecto.
+- [ ] **Cloudflare:** crear la cuenta.
+- [ ] **Neon:** crear la cuenta.
+- [ ] **Sentry:** crear la cuenta y la organización.
 
-## 1. GitHub
+Los proveedores opcionales (notificaciones, gateway de IA, transcripción) no van acá: se eligen en el paso 2, solo si hacen falta ([`PROVEEDORES.md`](../architecture/PROVEEDORES.md)).
+
+## 1. Relevamiento del negocio
+
+Antes de hablar de tecnología: qué problema resuelve, para quién y qué tiene que cubrir.
+
+- [ ] Juntar los **documentos de negocio y producto** que haya, aunque estén en borrador: la problemática, qué se quiere atacar y para quién, la definición de producto, el pitch o la presentación.
+- [ ] **Documento funcional (opcional):** si ya hay un mini relevamiento con módulos, casos de uso, actores y alcance, es el punto de partida. Si no, se arma durante el relevamiento con la plantilla [`docs/business/FUNCIONAL.md`](../business/FUNCIONAL.md).
+- [ ] Responder lo que falte: problema y cómo se resuelve hoy, tipos de usuario, qué cubre la primera versión y qué no, módulos, reglas de negocio, métricas de éxito, datos personales y restricciones.
+- [ ] Escribir `docs/business/README.md` (problema, usuarios, propuesta, alcance, reglas, métricas). Lo que no se sabe queda como pendiente.
+
+**Cómo comprobar**
+- [ ] El documento de negocio está aprobado por quien decide el producto.
+
+## 2. Arquitectura
+
+Recién con el relevamiento aprobado se elige la arquitectura, partiendo de las propuestas de [`docs/architecture/PLANTILLAS.md`](../architecture/PLANTILLAS.md).
+
+- [ ] Elegir la plantilla que mejor cubre lo relevado y ajustarla.
+- [ ] Decidir las **plataformas**: web, app móvil (Android nativo con Android Studio, iOS nativo o React Native para las dos), app de escritorio (Electron), extensión. El playbook define en detalle solo la web; lo demás queda en un ADR.
+- [ ] Decidir qué **piezas de Cloudflare** lleva el producto: Pages si tiene web; Workers, auth y Neon si tiene API o usuarios; Queues, Cron Triggers, R2, AI Gateway o Durable Objects según lo que haga (tabla del paso 2 de [`BOOTSTRAP_AGENT.md`](BOOTSTRAP_AGENT.md)).
+- [ ] Elegir los **proveedores opcionales** que haga falta, solo si el producto los usa ([`PROVEEDORES.md`](../architecture/PROVEEDORES.md)).
+- [ ] Escribir `docs/architecture/README.md` (diseño inicial, partiendo del diagrama `docs/assets/infraestructura-v3.svg`) y `docs/adr/0001-stack-inicial.md`.
+
+**Cómo comprobar**
+- [ ] La arquitectura y el ADR `0001` están aprobados. Recién ahí se pasa a configurar.
+
+## 3. GitHub
 
 **Qué hacer**
 - [ ] Crear la organización de GitHub del proyecto, si no existe. Una organización de GitHub se puede conectar a **un solo** workspace de Linear (verificado en la ayuda de Linear), así que dos proyectos independientes no comparten organización. Si se usa una cuenta personal de GitHub en lugar de una organización **(verificar)** cómo aplica ese límite.
@@ -49,7 +81,7 @@ Las rutas de menú se revisaron en la documentación de cada proveedor en diciem
 - [ ] Un push directo a `main` es rechazado.
 - [ ] Claude puede leer el repo y abrir un PR de prueba a `develop`.
 
-## 2. Linear
+## 4. Linear
 
 Ver la sección 18 de las guidelines para el porqué de cada decisión.
 
@@ -71,7 +103,7 @@ Ver la sección 18 de las guidelines para el porqué de cada decisión.
 
 Linear es la fuente única del trabajo: los specs y los issues viven en Linear, y **no se usan issues de GitHub**. Esta conexión sirve solo para vincular ramas, commits y PRs con los issues de Linear y mover sus estados solos. Se hace en este orden.
 
-1. [ ] **Lado Linear.** *Settings → Features → Integrations → GitHub → Enable* (verificado) y conectar la organización (o la cuenta) de GitHub del paso 1. Un workspace de Linear puede conectar varias organizaciones de GitHub, pero una organización de GitHub se conecta a **un solo** workspace de Linear (verificado en la ayuda de Linear).
+1. [ ] **Lado Linear.** *Settings → Features → Integrations → GitHub → Enable* (verificado) y conectar la organización (o la cuenta) de GitHub del paso 3. Un workspace de Linear puede conectar varias organizaciones de GitHub, pero una organización de GitHub se conecta a **un solo** workspace de Linear (verificado en la ayuda de Linear).
 2. [ ] **Lado GitHub: darle acceso a los repos.** Al conectar, se instala la app de GitHub de Linear (el nombre exacto que muestra GitHub **(verificar)**). Revisar a qué repos tiene acceso:
    - En una organización: *Settings de la organización → GitHub Apps → Configure* en la app de Linear.
    - En una cuenta personal: *Settings → Applications → Installed GitHub Apps → Configure*.
@@ -87,7 +119,7 @@ Linear es la fuente única del trabajo: los specs y los issues viven en Linear, 
 - [ ] Claude lista los issues del team y puede crear un documento de prueba.
 - [ ] Prueba de punta a punta desde Linear: crear un issue de prueba en el team `<team>`, crear una rama con su ID (ej. `feature/<ID>-prueba`) y abrir un PR a `develop`: el issue pasa a **En revisión** solo. Al mergear el PR a `develop`, pasa a **En QA**. Después cerrar el issue y borrar la rama.
 
-## 3. Sentry
+## 5. Sentry
 
 Ver la sección 11 (observabilidad) y la 18.4 (bugs a Linear) de las guidelines.
 
@@ -117,7 +149,7 @@ Linear es la herramienta central: ahí se decide qué se arregla, sea cual sea l
 - [ ] Forzar un error de prueba en dev: aparece en Sentry y, al rato, como issue en Linear con el ícono de Sentry.
 - [ ] Completar ese issue en Linear: el error queda **resuelto** en Sentry solo (verificado: la sincronización va de Linear a Sentry).
 
-## 4. Cloudflare y Neon
+## 6. Cloudflare y Neon
 
 Ver las secciones 1, 8 y 9 de las guidelines.
 
@@ -127,10 +159,10 @@ Ver las secciones 1, 8 y 9 de las guidelines.
 - [ ] Copiar el connection string de `app_user` **sin connection pooling** (directo), porque Hyperdrive hace el pooling (verificado en la documentación de Cloudflare).
 
 **Cloudflare**
-- [ ] Crear la cuenta con el mail de la organización.
+- [ ] Usar la cuenta creada en el paso 0.
 - [ ] Dominio: comprarlo en Cloudflare Registrar, o agregar el que ya existe y cambiar sus nameservers por los que indica Cloudflare. Esperar a que la zona quede activa.
 - [ ] Dominios por entorno (guidelines, sección 1.2): `<dominio>` y `dev.<dominio>` en Pages; `api` y `api-dev` como custom domains de los Workers. Neon Auth activado en el proyecto de Neon de cada entorno.
-- [ ] Crear solo las piezas que se eligieron en el paso 0.
+- [ ] Crear solo las piezas que se eligieron en el paso 2.
 - [ ] Hyperdrive, uno por entorno, desde *Hyperdrive → Create Configuration* o con `npx wrangler hyperdrive create <app>-db-dev --connection-string="..."` (verificado). Poner el ID en el `wrangler.jsonc` de cada Worker, en `env.dev` y `env.prod`.
 - [ ] Crear por entorno los buckets de R2, las colas y lo que pida la arquitectura del producto.
 - [ ] Cargar los secretos de cada Worker con `wrangler secret put <NOMBRE> --env dev` y `--env prod`: URL de Neon Auth, DSN de Sentry, clave de la API de Linear si hay feedback desde la app.
@@ -140,11 +172,11 @@ Ver las secciones 1, 8 y 9 de las guidelines.
 - [ ] Un push a `develop` despliega en dev solo lo que cambió.
 - [ ] Un endpoint de salud del Worker responde y llega a Neon por Hyperdrive.
 
-## 5. GitHub Actions (CI)
+## 7. GitHub Actions (CI)
 
 - [ ] Agregar los workflows de la sección 8.5: lint, typecheck, tests, documentación y migraciones de Neon.
 - [ ] Cargar los secretos en GitHub por Environment (`dev` y `prod`): connection string de `app_owner` y token de Cloudflare con permisos mínimos. El token es de la organización, no personal.
-- [ ] Marcar los checks como obligatorios en la branch protection del paso 1.
+- [ ] Marcar los checks como obligatorios en la branch protection del paso 3.
 - [ ] **Playwright** (sección 10.1): crear `apps/e2e/` con `pnpm create playwright`, un primer test `@smoke` del login, y el workflow `e2e.yml` de la sección 8.5, marcado como obligatorio en `develop` y `main`. Cargar la contraseña del usuario de prueba de dev como secreto del Environment `dev`.
 
 **Antes del CI: control local en cada commit (sección 14.7)**
@@ -160,7 +192,7 @@ Ver las secciones 1, 8 y 9 de las guidelines.
 - [ ] Un PR que rompe el login falla en el smoke de Playwright.
 - [ ] Un merge a `main` pide aprobación en el Environment `prod` antes de migrar.
 
-## 6. Feedback desde la app hacia Linear (opcional)
+## 8. Feedback desde la app hacia Linear (opcional)
 
 Ver la sección 18.8 de las guidelines.
 
@@ -171,7 +203,7 @@ Ver la sección 18.8 de las guidelines.
 **Cómo comprobar**
 - [ ] Un reporte de prueba desde dev aparece en Triage con sus labels y sin mail ni nombre del usuario.
 
-## 7. Notion (documentación pública)
+## 9. Notion (documentación pública)
 
 Ver la sección 12.1 de las guidelines.
 
@@ -185,16 +217,16 @@ Ver la sección 12.1 de las guidelines.
 - [ ] La página se abre desde una ventana privada del navegador.
 - [ ] Las subpáginas que no deben ser públicas están marcadas como privadas.
 
-## 8. Claude Code y los agentes
+## 10. Claude Code y los agentes
 
 - [ ] Abrir el repo en Claude Code. Los skills de `.claude/skills/` (uno por rol) y `AGENTS.md` se leen desde el repo.
-- [ ] Confirmar que están conectados el MCP de Linear (paso 2) y, si se usa, el de Notion (paso 7).
-- [ ] Actualizar los documentos del paso 0 con lo que quedó configurado (dominios, proyectos de Sentry y Linear) y sumar a `0001-stack-inicial.md` los enlaces a Linear. Desde ahí, todo cambio de definición de producto o de arquitectura deja su ADR en el mismo PR (guidelines, sección 12.2).
+- [ ] Confirmar que están conectados el MCP de Linear (paso 4) y, si se usa, el de Notion (paso 9).
+- [ ] Actualizar los documentos de los pasos 1 y 2 con lo que quedó configurado (dominios, proyectos de Sentry y Linear) y sumar a `0001-stack-inicial.md` los enlaces a Linear. Desde ahí, todo cambio de definición de producto o de arquitectura deja su ADR en el mismo PR (guidelines, sección 12.2).
 
 **Cómo comprobar**
 - [ ] Pedirle a Claude que resuma el flujo de trabajo: tiene que citar `AGENTS.md`, `TEAM.md` y la sección 18.
 
-## 9. Primer ciclo de prueba (de punta a punta)
+## 11. Primer ciclo de prueba (de punta a punta)
 
 Con todo lo anterior listo, se prueba el circuito completo una vez:
 
@@ -209,9 +241,10 @@ Con todo lo anterior listo, se prueba el circuito completo una vez:
 - [ ] **Error de prueba:** un error forzado llega de Sentry a Linear, y al completarlo en Linear se resuelve en Sentry.
 - [ ] **Docs:** si el cambio es visible para el usuario, su página de Notion está actualizada.
 
-## 10. Listo para desarrollar (Definition of Ready)
+## 12. Listo para desarrollar (Definition of Ready)
 
-- [ ] Documentos de negocio, producto y arquitectura escritos y aprobados, y el ADR `0001` en el repo.
+- [ ] Relevamiento hecho: documento de negocio (y funcional, si existe) aprobado.
+- [ ] Arquitectura acordada: documento de arquitectura y ADR `0001` aprobados y en el repo.
 - [ ] Repo protegido, Environments `dev` y `prod`, y Claude con acceso solo a sus repos.
 - [ ] Cloudflare con el dominio activo, y dev y prod respondiendo en sus dominios.
 - [ ] Neon y Hyperdrive listos; los secretos cargados, ninguno en el repo.

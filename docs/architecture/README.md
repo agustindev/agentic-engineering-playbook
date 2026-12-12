@@ -1,6 +1,6 @@
 # Arquitectura del producto: `<producto>`
 
-> Plantilla. La completa el Arquitecto al arrancar el proyecto (paso 0 de `docs/setup/PRIMEROS_PASOS.md`, a partir de los documentos de negocio y producto que haya) y la mantiene al día. Describe **este** producto; cómo se construye en general está en `docs/guidelines/`. Si algo de acá contradice las guidelines, hace falta un ADR que lo justifique.
+> Plantilla. La completa el Arquitecto al arrancar el proyecto (paso 2, arquitectura, de `docs/setup/PRIMEROS_PASOS.md`, a partir del relevamiento aprobado y de las propuestas de [`PLANTILLAS.md`](PLANTILLAS.md)) y la mantiene al día. Describe **este** producto; cómo se construye en general está en `docs/guidelines/`. Si algo de acá contradice las guidelines, hace falta un ADR que lo justifique.
 > Se completa con lo estable. Lo que se construye en cada feature va en los specs de Linear; las decisiones, en `docs/adr/`.
 
 - Última actualización: AAAA-MM-DD
@@ -21,7 +21,7 @@ Qué es el producto en dos o tres frases y para quién es.
 | Neon Auth | Servicio de Neon | … | — |
 
 ## 4. Diagrama
-Un diagrama de componentes y de cómo se comunican (Mermaid o imagen en `docs/architecture/`). Se parte de `docs/assets/infraestructura-v2.svg` y se dejan solo las piezas que lleva el producto.
+Un diagrama de componentes y de cómo se comunican (Mermaid o imagen en `docs/architecture/`). Se parte de `docs/assets/infraestructura-v3.svg` y se dejan solo las piezas que lleva el producto.
 
 ## 4.1 Plataformas
 Web y, si hay, app móvil o de escritorio con la tecnología elegida y su ADR.
@@ -35,6 +35,8 @@ Web y, si hay, app móvil o de escritorio con la tecnología elegida y su ADR.
 Proveedor elegido (guidelines, sección 5), roles y qué puede hacer cada uno.
 
 ## 7. Integraciones externas
+Proveedores opcionales elegidos de [`PROVEEDORES.md`](PROVEEDORES.md) y cualquier otro servicio.
+
 | Servicio | Para qué | Cómo se conecta | Secretos que usa (solo el nombre) |
 |---|---|---|---|
 

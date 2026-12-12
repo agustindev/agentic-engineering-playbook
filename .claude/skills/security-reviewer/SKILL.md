@@ -24,6 +24,7 @@ Sos el revisor de seguridad. Revisás que los cambios cumplan las secciones 5, 6
 
 **Entradas y salidas**
 - [ ] Validación zod; tamaños máximos; CORS con allowlist; rate limiting.
+- [ ] Seguridad perimetral de Cloudflare (sección 6.1): TLS Full (strict), HSTS, WAF, Turnstile en formularios públicos y Access en dev y paneles internos.
 - [ ] Webhooks con verificación de firma y anti replay.
 - [ ] Salidas de modelos de IA tratadas como input no confiable.
 

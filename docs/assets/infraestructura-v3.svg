@@ -1,0 +1,254 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="932" viewBox="0 0 1460 932" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<title>Infrastructure on Cloudflare</title>
+<defs><filter id="blur" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="9"/></filter><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B1022"/><stop offset="1" stop-color="#101736"/></linearGradient><linearGradient id="cardg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A2347"/><stop offset="1" stop-color="#121933"/></linearGradient><radialGradient id="glow1"><stop offset="0" stop-color="#7C3AED" stop-opacity="0.45"/><stop offset="1" stop-color="#7C3AED" stop-opacity="0"/></radialGradient><radialGradient id="glow2"><stop offset="0" stop-color="#06B6D4" stop-opacity="0.30"/><stop offset="1" stop-color="#06B6D4" stop-opacity="0"/></radialGradient><linearGradient id="g-persona" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBBF24"/><stop offset="1" stop-color="#F97316"/></linearGradient><marker id="m-persona" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 Q3,5 1,1 z" fill="#FBBF24"/></marker><linearGradient id="g-agente" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#6366F1"/></linearGradient><marker id="m-agente" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 Q3,5 1,1 z" fill="#A78BFA"/></marker><linearGradient id="g-auto" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#14B8A6"/></linearGradient><marker id="m-auto" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 Q3,5 1,1 z" fill="#22D3EE"/></marker><linearGradient id="g-alerta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FB7185"/><stop offset="1" stop-color="#E11D48"/></linearGradient><marker id="m-alerta" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 Q3,5 1,1 z" fill="#FB7185"/></marker><linearGradient id="g-linear" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94A3B8"/><stop offset="1" stop-color="#64748B"/></linearGradient><marker id="m-linear" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 Q3,5 1,1 z" fill="#94A3B8"/></marker><linearGradient id="g-ok" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ADE80"/><stop offset="1" stop-color="#16A34A"/></linearGradient><marker id="m-ok" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 Q3,5 1,1 z" fill="#4ADE80"/></marker><linearGradient id="g-max" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0ABFC"/><stop offset="1" stop-color="#C026D3"/></linearGradient><marker id="m-max" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 Q3,5 1,1 z" fill="#F0ABFC"/></marker><linearGradient id="g-std" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A5B4FC"/><stop offset="1" stop-color="#6366F1"/></linearGradient><marker id="m-std" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 Q3,5 1,1 z" fill="#A5B4FC"/></marker><linearGradient id="g-liv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#67E8F9"/><stop offset="1" stop-color="#06B6D4"/></linearGradient><marker id="m-liv" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 Q3,5 1,1 z" fill="#67E8F9"/></marker><linearGradient id="g-cf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FDBA74"/><stop offset="1" stop-color="#F38020"/></linearGradient><marker id="m-cf" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 Q3,5 1,1 z" fill="#FDBA74"/></marker><marker id="m-dim" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 Q3,5 1,1 z" fill="#8391B8"/></marker></defs>
+<rect width="1460" height="932" rx="24" fill="url(#bg)"/>
+<ellipse cx="175.2" cy="40" rx="510.99999999999994" ry="260" fill="url(#glow1)"/>
+<ellipse cx="1343.2" cy="892" rx="467.2" ry="240" fill="url(#glow2)"/>
+<rect x="0.75" y="0.75" width="1458.5" height="930.5" rx="24" fill="none" stroke="#26305A" stroke-width="1.5"/>
+<text x="44.0" y="62.0" font-size="28" font-weight="800" fill="#F8FAFC" text-anchor="start" letter-spacing="-0.3">Infrastructure on Cloudflare</text>
+<text x="44.0" y="92.0" font-size="15.5" font-weight="400" fill="#CBD5E1" text-anchor="start">What runs where, and how code gets there. Dev and prod are two full copies, kept apart.</text>
+<rect x="262.0" y="130.0" width="896.0" height="612.0" rx="22" fill="#1A1424" stroke="#F38020" stroke-width="1.5" stroke-dasharray="7 6" fill-opacity="0.55"/>
+<circle cx="288.0" cy="158.0" r="7" fill="#F38020"/>
+<text x="304.0" y="164.0" font-size="17" font-weight="800" fill="#FED7AA" text-anchor="start">Cloudflare</text>
+<rect x="956.0" y="146.0" width="180.0" height="26.0" rx="13.0" fill="#3A220F" stroke="#FDBA74" stroke-width="1"/>
+<text x="969.0" y="163.3" font-size="12" font-weight="600" fill="#FED7AA" text-anchor="start">dev and prod, separate</text>
+<rect x="284.0" y="196.0" width="520.0" height="100.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="284.0" y="188.0" width="520.0" height="100.0" rx="18" fill="url(#cardg)" stroke="#F38020" stroke-width="1.3"/>
+<circle cx="318.0" cy="224.0" r="22" fill="#FDBA74" opacity="0.16"/>
+<circle cx="318" cy="224" r="16" fill="url(#g-cf)"/>
+<path d="M312.544 228.96 A3.7696 3.7696 0 0 1 313.04 222.016 A4.96 4.96 0 0 1 321.968 221.52 A3.7696 3.7696 0 0 1 323.456 228.96 Z" fill="#fff" stroke="#fff" stroke-width="0.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="346.0" y="221.0" font-size="15.5" font-weight="750" fill="#FED7AA" text-anchor="start">Edge security + DNS</text>
+<text x="346.0" y="243.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">Proxy on, TLS Full (strict). Domains: &lt;domain&gt;, api.&lt;domain&gt;.</text>
+<rect x="346.0" y="252.0" width="62.0" height="24.0" rx="8" fill="#3A220F" stroke="#7C4A1E" stroke-width="1"/>
+<text x="377.0" y="268.5" font-size="12" font-weight="700" fill="#FED7AA" text-anchor="middle">DDoS</text>
+<rect x="416.0" y="252.0" width="54.0" height="24.0" rx="8" fill="#3A220F" stroke="#7C4A1E" stroke-width="1"/>
+<text x="443.0" y="268.5" font-size="12" font-weight="700" fill="#FED7AA" text-anchor="middle">WAF</text>
+<rect x="478.0" y="252.0" width="104.0" height="24.0" rx="8" fill="#3A220F" stroke="#7C4A1E" stroke-width="1"/>
+<text x="530.0" y="268.5" font-size="12" font-weight="700" fill="#FED7AA" text-anchor="middle">Rate limiting</text>
+<rect x="590.0" y="252.0" width="86.0" height="24.0" rx="8" fill="#3A220F" stroke="#7C4A1E" stroke-width="1"/>
+<text x="633.0" y="268.5" font-size="12" font-weight="700" fill="#FED7AA" text-anchor="middle">Turnstile</text>
+<rect x="828.0" y="196.0" width="308.0" height="100.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="828.0" y="188.0" width="308.0" height="100.0" rx="18" fill="url(#cardg)" stroke="#F38020" stroke-width="1.3"/>
+<circle cx="862.0" cy="224.0" r="22" fill="#FDBA74" opacity="0.16"/>
+<circle cx="862" cy="224" r="16" fill="url(#g-cf)"/>
+<path d="M856.544 224.1984 L860.512 228.1664 L867.952 220.032" fill="none" stroke="#fff" stroke-width="2.5792" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="890.0" y="221.0" font-size="15.5" font-weight="750" fill="#FED7AA" text-anchor="start">Health check</text>
+<text x="890.0" y="243.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">Worker on a Cron Trigger. Every few</text>
+<text x="890.0" y="261.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">minutes it calls /health on Pages</text>
+<text x="890.0" y="279.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">and Workers; failures go to Sentry.</text>
+<rect x="284.0" y="338.0" width="414.0" height="118.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="284.0" y="330.0" width="414.0" height="118.0" rx="18" fill="url(#cardg)" stroke="#F38020" stroke-width="1.3"/>
+<circle cx="318.0" cy="366.0" r="22" fill="#FDBA74" opacity="0.16"/>
+<circle cx="318" cy="366" r="16" fill="url(#g-cf)"/>
+<path d="M318 366.0 L325.936 369.472 L318 372.94399999999996 L310.064 369.472 Z" fill="none" stroke="#fff" stroke-width="1.1904" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M318 362.528 L325.936 366.0 L318 369.472 L310.064 366.0 Z" fill="none" stroke="#fff" stroke-width="1.1904" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M318 359.05600000000004 L325.936 362.528 L318 366.0 L310.064 362.528 Z" fill="#fff" stroke="#fff" stroke-width="1.1904" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="346.0" y="363.0" font-size="15.5" font-weight="750" fill="#FED7AA" text-anchor="start">Pages</text>
+<text x="346.0" y="385.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">Web app: React or Vue</text>
+<text x="346.0" y="403.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">&lt;domain&gt; and dev.&lt;domain&gt;</text>
+<text x="346.0" y="421.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">preview URL on every PR</text>
+<rect x="722.0" y="338.0" width="414.0" height="118.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="722.0" y="330.0" width="414.0" height="118.0" rx="18" fill="url(#cardg)" stroke="#F38020" stroke-width="1.3"/>
+<circle cx="756.0" cy="366.0" r="22" fill="#FDBA74" opacity="0.16"/>
+<circle cx="756.0" cy="366" r="16" fill="url(#g-cf)"/>
+<path d="M753.024 360.544 L748.064 366 L753.024 371.456 M758.976 360.544 L763.936 366 L758.976 371.456" fill="none" stroke="#fff" stroke-width="1.984" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="784.0" y="363.0" font-size="15.5" font-weight="750" fill="#FED7AA" text-anchor="start">Workers</text>
+<text x="784.0" y="385.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">Hono (controller pattern)</text>
+<text x="784.0" y="403.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">api.&lt;domain&gt;, one per resource</text>
+<text x="784.0" y="421.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">Service Bindings between them</text>
+<path d="M491.0 290 V324" fill="none" stroke="#F38020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-cf)"/>
+<path d="M982.0 290 V324" fill="none" stroke="#F38020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-cf)"/>
+<path d="M982.0 316 L668.0 316.0 Q658.0 316 658.0 326.0 L658.0 324" fill="none" stroke="#F38020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-cf)"/>
+<text x="992.0" y="320.0" font-size="11.5" font-weight="650" fill="#FED7AA" text-anchor="start">/health</text>
+<path d="M568.0 328 V310 Q568.0 300 578.0 300 H975.0 A7 7 0 0 1 989.0 300 H1140 Q1150 300 1150 290 V268 Q1150 258 1160 258 H1182" fill="none" stroke="#FB7185" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#m-alerta)"/>
+<path d="M1138 348 L1162.0 348.0 Q1172 348 1172.0 338.0 L1172.0 288.0 Q1172 278 1182.0 278.0 L1182 278" fill="none" stroke="#FB7185" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#m-alerta)"/>
+<text x="576.0" y="314.0" font-size="11.5" font-weight="650" fill="#FECDD3" text-anchor="start">errors</text>
+<path d="M701.0 392 H715.0" fill="none" stroke="#F38020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-cf)"/>
+<rect x="284.0" y="526.0" width="160.8" height="96.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="284.0" y="518.0" width="160.8" height="96.0" rx="18" fill="url(#cardg)" stroke="#5B3A1E" stroke-width="1.3"/>
+<circle cx="312.0" cy="548.0" r="19" fill="#FDBA74" opacity="0.16"/>
+<circle cx="312.0" cy="548" r="13" fill="url(#g-cf)"/>
+<path d="M318.9 548.0 L316.6 549.9 L316.8 552.8 L313.9 552.6 L312.0 554.9 L310.1 552.6 L307.2 552.8 L307.4 549.9 L305.1 548.0 L307.4 546.1 L307.2 543.2 L310.1 543.4 L312.0 541.1 L313.9 543.4 L316.8 543.2 L316.6 546.1 Z" fill="#fff" stroke="#fff" stroke-width="0.806" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="312.0" cy="548.0" r="2.015" fill="#4338CA"/>
+<text x="334.0" y="553.0" font-size="14.5" font-weight="750" fill="#FED7AA" text-anchor="start">Crons</text>
+<text x="302.0" y="582.0" font-size="12.5" font-weight="400" fill="#CBD5E1" text-anchor="start">scheduled jobs</text>
+<text x="302.0" y="599.0" font-size="12.5" font-weight="400" fill="#CBD5E1" text-anchor="start">they only enqueue</text>
+<rect x="456.8" y="526.0" width="160.8" height="96.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="456.8" y="518.0" width="160.8" height="96.0" rx="18" fill="url(#cardg)" stroke="#5B3A1E" stroke-width="1.3"/>
+<circle cx="484.8" cy="548.0" r="19" fill="#FDBA74" opacity="0.16"/>
+<circle cx="484.8" cy="548" r="13" fill="url(#g-cf)"/>
+<path d="M478.755 548 L481.173 542.761 H488.427 L490.845 548 V552.836 H478.755 Z M478.755 548 H482.785 Q484.8 550.418 486.815 548 H490.845" fill="none" stroke="#fff" stroke-width="1.2896" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="506.8" y="553.0" font-size="14.5" font-weight="750" fill="#FED7AA" text-anchor="start">Queues</text>
+<text x="474.8" y="582.0" font-size="12.5" font-weight="400" fill="#CBD5E1" text-anchor="start">heavy work</text>
+<text x="474.8" y="599.0" font-size="12.5" font-weight="400" fill="#CBD5E1" text-anchor="start">retries + DLQ</text>
+<rect x="629.6" y="526.0" width="160.8" height="96.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="629.6" y="518.0" width="160.8" height="96.0" rx="18" fill="url(#cardg)" stroke="#5B3A1E" stroke-width="1.3"/>
+<circle cx="657.6" cy="548.0" r="19" fill="#FDBA74" opacity="0.16"/>
+<circle cx="657.6" cy="548" r="13" fill="url(#g-cf)"/>
+<path d="M650.749 548 Q657.6 541.955 664.451 548 Q657.6 554.045 650.749 548 Z" fill="none" stroke="#fff" stroke-width="1.209" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="657.6" cy="548.0" r="1.7732" fill="#fff"/>
+<text x="679.6" y="553.0" font-size="14" font-weight="750" fill="#FED7AA" text-anchor="start">Workers Logs</text>
+<text x="647.6" y="582.0" font-size="12.5" font-weight="400" fill="#CBD5E1" text-anchor="start">structured</text>
+<text x="647.6" y="599.0" font-size="12.5" font-weight="400" fill="#CBD5E1" text-anchor="start">JSON logs</text>
+<rect x="802.4" y="526.0" width="160.8" height="96.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="802.4" y="518.0" width="160.8" height="96.0" rx="18" fill="url(#cardg)" stroke="#5B3A1E" stroke-width="1.3"/>
+<circle cx="830.4" cy="548.0" r="19" fill="#FDBA74" opacity="0.16"/>
+<circle cx="830.4000000000001" cy="548" r="13" fill="url(#g-cf)"/>
+<path d="M830.4000000000001 548.0 L836.8480000000001 550.821 L830.4000000000001 553.642 L823.9520000000001 550.821 Z" fill="none" stroke="#fff" stroke-width="0.9672000000000001" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M830.4000000000001 545.179 L836.8480000000001 548.0 L830.4000000000001 550.821 L823.9520000000001 548.0 Z" fill="none" stroke="#fff" stroke-width="0.9672000000000001" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M830.4000000000001 542.358 L836.8480000000001 545.179 L830.4000000000001 548.0 L823.9520000000001 545.179 Z" fill="#fff" stroke="#fff" stroke-width="0.9672000000000001" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="852.4" y="553.0" font-size="14.5" font-weight="750" fill="#FED7AA" text-anchor="start">R2</text>
+<text x="820.4" y="582.0" font-size="12.5" font-weight="400" fill="#CBD5E1" text-anchor="start">private files</text>
+<text x="820.4" y="599.0" font-size="12.5" font-weight="400" fill="#CBD5E1" text-anchor="start">signed URLs</text>
+<rect x="975.2" y="526.0" width="160.8" height="96.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="975.2" y="518.0" width="160.8" height="96.0" rx="18" fill="url(#cardg)" stroke="#5B3A1E" stroke-width="1.3"/>
+<circle cx="1003.2" cy="548.0" r="19" fill="#FDBA74" opacity="0.16"/>
+<circle cx="1003.2" cy="548" r="13" fill="url(#g-cf)"/>
+<ellipse cx="1003.2" cy="543.567" rx="4.9972" ry="2.015" fill="#fff"/>
+<path d="M998.2028 543.567 V552.433 A4.9972 2.015 0 0 0 1008.1972000000001 552.433 V543.567" fill="#fff" stroke="#fff" stroke-width="0.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1025.2" y="553.0" font-size="14.5" font-weight="750" fill="#FED7AA" text-anchor="start">Hyperdrive</text>
+<text x="993.2" y="582.0" font-size="12.5" font-weight="400" fill="#CBD5E1" text-anchor="start">pooled link</text>
+<text x="993.2" y="599.0" font-size="12.5" font-weight="400" fill="#CBD5E1" text-anchor="start">to the database</text>
+<path d="M929.0 450 V494" fill="none" stroke="#F38020" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+<path d="M929.0 494 L1041.6 494.0 Q1055.6000000000001 494 1055.6 508.0 L1055.6000000000001 512" fill="none" stroke="#F38020" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-cf)" opacity="0.85"/>
+<path d="M364.4 494 V512" fill="none" stroke="#F38020" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-cf)" opacity="0.85"/>
+<path d="M537.2 494 V512" fill="none" stroke="#F38020" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-cf)" opacity="0.85"/>
+<path d="M710.0 494 V512" fill="none" stroke="#F38020" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-cf)" opacity="0.85"/>
+<path d="M882.8000000000001 494 V512" fill="none" stroke="#F38020" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-cf)" opacity="0.85"/>
+<path d="M929.0 494 H240" fill="none" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-auto)"/>
+<text x="300.0" y="486.0" font-size="11.5" font-weight="650" fill="#A5F3FC" text-anchor="start">notify</text>
+<rect x="284.0" y="650.0" width="852.0" height="74.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="284.0" y="642.0" width="852.0" height="74.0" rx="18" fill="url(#cardg)" stroke="#C026D3" stroke-width="1.3"/>
+<rect x="284.0" y="642.0" width="852.0" height="74.0" rx="18" fill="none" stroke="#C026D3" stroke-width="1.3" stroke-dasharray="5 5"/>
+<circle cx="318.0" cy="678.0" r="22" fill="#F0ABFC" opacity="0.16"/>
+<circle cx="318" cy="678" r="16" fill="url(#g-max)"/>
+<path d="M312.544 682.96 A3.7696 3.7696 0 0 1 313.04 676.016 A4.96 4.96 0 0 1 321.968 675.52 A3.7696 3.7696 0 0 1 323.456 682.96 Z" fill="#fff" stroke="#fff" stroke-width="0.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="346.0" y="675.0" font-size="15.5" font-weight="750" fill="#F5D0FE" text-anchor="start">AI Gateway</text>
+<text x="346.0" y="697.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">if the product uses AI: cache, logs, costs and limits of model calls</text>
+<rect x="44.0" y="198.0" width="190.0" height="96.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="44.0" y="190.0" width="190.0" height="96.0" rx="18" fill="url(#cardg)" stroke="#F59E0B" stroke-width="1.3"/>
+<circle cx="78.0" cy="226.0" r="22" fill="#FBBF24" opacity="0.16"/>
+<circle cx="78" cy="226" r="16" fill="url(#g-persona)"/>
+<path d="M78 226.0 L85.936 229.472 L78 232.94400000000002 L70.064 229.472 Z" fill="none" stroke="#fff" stroke-width="1.1904" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M78 222.528 L85.936 226.0 L78 229.472 L70.064 226.0 Z" fill="none" stroke="#fff" stroke-width="1.1904" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M78 219.05599999999998 L85.936 222.528 L78 226.0 L70.064 222.528 Z" fill="#fff" stroke="#fff" stroke-width="1.1904" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="106.0" y="223.0" font-size="15.5" font-weight="750" fill="#FDE68A" text-anchor="start">Web</text>
+<text x="106.0" y="245.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">the web app,</text>
+<text x="106.0" y="263.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">in the browser</text>
+<path d="M240 238 H278" fill="none" stroke="#FBBF24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-persona)"/>
+<rect x="44.0" y="326.0" width="190.0" height="96.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="44.0" y="318.0" width="190.0" height="96.0" rx="18" fill="url(#cardg)" stroke="#64748B" stroke-width="1.3"/>
+<rect x="44.0" y="318.0" width="190.0" height="96.0" rx="18" fill="none" stroke="#64748B" stroke-width="1.3" stroke-dasharray="5 5"/>
+<circle cx="78.0" cy="354.0" r="22" fill="#94A3B8" opacity="0.16"/>
+<circle cx="78" cy="354" r="16" fill="url(#g-linear)"/>
+<path d="M78 354.0 L85.936 357.472 L78 360.94399999999996 L70.064 357.472 Z" fill="none" stroke="#fff" stroke-width="1.1904" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M78 350.528 L85.936 354.0 L78 357.472 L70.064 354.0 Z" fill="none" stroke="#fff" stroke-width="1.1904" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M78 347.05600000000004 L85.936 350.528 L78 354.0 L70.064 350.528 Z" fill="#fff" stroke="#fff" stroke-width="1.1904" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="106.0" y="351.0" font-size="15.5" font-weight="750" fill="#E2E8F0" text-anchor="start">Apps</text>
+<text x="106.0" y="373.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">mobile or desktop</text>
+<text x="106.0" y="391.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">optional, same API</text>
+<path d="M240 366 C 268 366, 250 272, 278 272" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 5" marker-end="url(#m-dim)"/>
+<rect x="44.0" y="460.0" width="190.0" height="160.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="44.0" y="452.0" width="190.0" height="160.0" rx="18" fill="url(#cardg)" stroke="#14B8A6" stroke-width="1.3"/>
+<circle cx="74.0" cy="482.0" r="20" fill="#22D3EE" opacity="0.16"/>
+<circle cx="74" cy="482" r="14" fill="url(#g-auto)"/>
+<path d="M67.49 482 L70.094 476.358 H77.906 L80.51 482 V487.208 H67.49 Z M67.49 482 H71.83 Q74 484.604 76.17 482 H80.51" fill="none" stroke="#fff" stroke-width="1.3888" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="44.0" y="452.0" width="190.0" height="160.0" rx="18" fill="none" stroke="#22D3EE" stroke-width="1.4" stroke-dasharray="6 5"/>
+<text x="98.0" y="487.0" font-size="15" font-weight="750" fill="#A5F3FC" text-anchor="start">Notifications</text>
+<text x="98.0" y="505.0" font-size="12" font-weight="400" fill="#CBD5E1" text-anchor="start">optional, per product</text>
+<rect x="56.0" y="520.0" width="166.0" height="24.0" rx="8" fill="#0E3240" stroke="#1E5A6B" stroke-width="1"/>
+<text x="68.0" y="536.5" font-size="12.5" font-weight="700" fill="#CFFAFE" text-anchor="start">Resend</text>
+<text x="212.0" y="536.5" font-size="12" font-weight="400" fill="#CBD5E1" text-anchor="end">email</text>
+<rect x="56.0" y="549.0" width="166.0" height="24.0" rx="8" fill="#0E3240" stroke="#1E5A6B" stroke-width="1"/>
+<text x="68.0" y="565.5" font-size="12.5" font-weight="700" fill="#CFFAFE" text-anchor="start">FCM</text>
+<text x="212.0" y="565.5" font-size="12" font-weight="400" fill="#CBD5E1" text-anchor="end">Android push</text>
+<rect x="56.0" y="578.0" width="166.0" height="24.0" rx="8" fill="#0E3240" stroke="#1E5A6B" stroke-width="1"/>
+<text x="68.0" y="594.5" font-size="12.5" font-weight="700" fill="#CFFAFE" text-anchor="start">APNs</text>
+<text x="212.0" y="594.5" font-size="12" font-weight="400" fill="#CBD5E1" text-anchor="end">iOS push</text>
+<path d="M139.0 448 V420" fill="none" stroke="#22D3EE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 5" marker-end="url(#m-auto)"/>
+<path d="M42 532.0 L36.0 532.0 Q22 532.0 22.0 518.0 L22.0 252.0 Q22 238 36.0 238.0 L38 238" fill="none" stroke="#22D3EE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 5" marker-end="url(#m-auto)"/>
+<rect x="1188.0" y="196.0" width="208.0" height="100.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="1188.0" y="188.0" width="208.0" height="100.0" rx="18" fill="url(#cardg)" stroke="#E11D48" stroke-width="1.3"/>
+<circle cx="1222.0" cy="224.0" r="22" fill="#FB7185" opacity="0.16"/>
+<circle cx="1222" cy="224" r="16" fill="url(#g-alerta)"/>
+<path d="M1222 216.064 L1230.432 230.448 L1213.568 230.448 Z" fill="none" stroke="#fff" stroke-width="1.7855999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1222 221.52 V225.488" fill="none" stroke="#fff" stroke-width="1.7855999999999999" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1222.0" cy="228.2" r="0.992" fill="#fff"/>
+<text x="1250.0" y="221.0" font-size="15.5" font-weight="750" fill="#FECDD3" text-anchor="start">Sentry</text>
+<text x="1208.0" y="254.0" font-size="12.5" font-weight="400" fill="#CBD5E1" text-anchor="start">Pages + Workers errors</text>
+<text x="1208.0" y="271.0" font-size="12.5" font-weight="400" fill="#CBD5E1" text-anchor="start">and health check failures</text>
+<path d="M1142 228 H1182" fill="none" stroke="#FB7185" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-alerta)"/>
+<rect x="1188.0" y="338.0" width="208.0" height="286.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="1188.0" y="330.0" width="208.0" height="286.0" rx="18" fill="url(#cardg)" stroke="#16A34A" stroke-width="1.3"/>
+<circle cx="1218.0" cy="360.0" r="20" fill="#4ADE80" opacity="0.16"/>
+<circle cx="1218" cy="360" r="14" fill="url(#g-ok)"/>
+<ellipse cx="1218" cy="355.226" rx="5.3816" ry="2.17" fill="#fff"/>
+<path d="M1212.6184 355.226 V364.774 A5.3816 2.17 0 0 0 1223.3816 364.774 V355.226" fill="#fff" stroke="#fff" stroke-width="0.1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1242.0" y="365.0" font-size="15.5" font-weight="750" fill="#BBF7D0" text-anchor="start">Neon</text>
+<rect x="1200.0" y="382.0" width="184.0" height="58.0" rx="10" fill="#123322" stroke="#2F7A4A" stroke-width="1"/>
+<text x="1214.0" y="406.0" font-size="13.5" font-weight="750" fill="#BBF7D0" text-anchor="start">Neon Auth</text>
+<text x="1214.0" y="425.0" font-size="12" font-weight="400" fill="#CBD5E1" text-anchor="start">sign-in, sessions, JWT</text>
+<rect x="1200.0" y="537.0" width="184.0" height="58.0" rx="10" fill="#123322" stroke="#2F7A4A" stroke-width="1"/>
+<text x="1214.0" y="561.0" font-size="13.5" font-weight="750" fill="#BBF7D0" text-anchor="start">Postgres</text>
+<text x="1214.0" y="580.0" font-size="12" font-weight="400" fill="#CBD5E1" text-anchor="start">pgvector · RLS · branches</text>
+<text x="1214.0" y="486.0" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="start">one Neon project</text>
+<text x="1214.0" y="502.0" font-size="12" font-weight="400" fill="#94A3B8" text-anchor="start">per environment</text>
+<path d="M1142 411 H1194" fill="none" stroke="#4ADE80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ok)"/>
+<path d="M1142 566 H1194" fill="none" stroke="#4ADE80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ok)"/>
+<rect x="1188.0" y="650.0" width="208.0" height="74.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="1188.0" y="642.0" width="208.0" height="74.0" rx="18" fill="url(#cardg)" stroke="#C026D3" stroke-width="1.3"/>
+<rect x="1188.0" y="642.0" width="208.0" height="74.0" rx="18" fill="none" stroke="#C026D3" stroke-width="1.3" stroke-dasharray="5 5"/>
+<circle cx="1222.0" cy="678.0" r="22" fill="#F0ABFC" opacity="0.16"/>
+<circle cx="1222" cy="678" r="16" fill="url(#g-max)"/>
+<rect x="1214.9" y="673.8" width="14.3" height="10.9" rx="2.976" fill="#fff"/>
+<path d="M1222 673.8336 V670.2624" fill="none" stroke="#fff" stroke-width="1.3888" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1222.0" cy="669.5" r="1.2896" fill="#fff"/>
+<circle cx="1219.0" cy="679.0" r="1.488" fill="#4338CA"/>
+<circle cx="1225.0" cy="679.0" r="1.488" fill="#4338CA"/>
+<text x="1250.0" y="675.0" font-size="15.5" font-weight="750" fill="#F5D0FE" text-anchor="start">AI provider</text>
+<text x="1250.0" y="697.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">chosen per project</text>
+<path d="M1142 679 H1182" fill="none" stroke="#E879F9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 5" marker-end="url(#m-max)"/>
+<rect x="44.0" y="800.0" width="280.0" height="96.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="44.0" y="792.0" width="280.0" height="96.0" rx="18" fill="url(#cardg)" stroke="#64748B" stroke-width="1.3"/>
+<circle cx="78.0" cy="828.0" r="22" fill="#94A3B8" opacity="0.16"/>
+<circle cx="78" cy="828" r="16" fill="url(#g-linear)"/>
+<path d="M78 828.0 L85.936 831.472 L78 834.944 L70.064 831.472 Z" fill="none" stroke="#fff" stroke-width="1.1904" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M78 824.528 L85.936 828.0 L78 831.472 L70.064 828.0 Z" fill="none" stroke="#fff" stroke-width="1.1904" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M78 821.056 L85.936 824.528 L78 828.0 L70.064 824.528 Z" fill="#fff" stroke="#fff" stroke-width="1.1904" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="106.0" y="825.0" font-size="15.5" font-weight="750" fill="#E2E8F0" text-anchor="start">Linear</text>
+<text x="106.0" y="847.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">issues and specs;</text>
+<text x="106.0" y="865.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">Sentry errors land here</text>
+<rect x="384.0" y="800.0" width="360.0" height="96.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="384.0" y="792.0" width="360.0" height="96.0" rx="18" fill="url(#cardg)" stroke="#6366F1" stroke-width="1.3"/>
+<circle cx="418.0" cy="828.0" r="22" fill="#A78BFA" opacity="0.16"/>
+<circle cx="418" cy="828" r="16" fill="url(#g-agente)"/>
+<rect x="410.9" y="823.8" width="14.3" height="10.9" rx="2.976" fill="#fff"/>
+<path d="M418 823.8336 V820.2624" fill="none" stroke="#fff" stroke-width="1.3888" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="418.0" cy="819.5" r="1.2896" fill="#fff"/>
+<circle cx="415.0" cy="829.0" r="1.488" fill="#4338CA"/>
+<circle cx="421.0" cy="829.0" r="1.488" fill="#4338CA"/>
+<text x="446.0" y="825.0" font-size="15.5" font-weight="750" fill="#DDD6FE" text-anchor="start">Claude Code</text>
+<text x="446.0" y="847.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">takes the issue and writes code,</text>
+<text x="446.0" y="865.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">tests and migrations in a PR</text>
+<rect x="804.0" y="800.0" width="592.0" height="96.0" rx="18" fill="#000" opacity="0.28" filter="url(#blur)"/>
+<rect x="804.0" y="792.0" width="592.0" height="96.0" rx="18" fill="url(#cardg)" stroke="#06B6D4" stroke-width="1.3"/>
+<circle cx="838.0" cy="828.0" r="22" fill="#67E8F9" opacity="0.16"/>
+<circle cx="838" cy="828" r="16" fill="url(#g-liv)"/>
+<path d="M834.528 821.056 V834.944 M834.528 830.48 Q841.968 829.984 841.968 824.032" fill="none" stroke="#fff" stroke-width="1.6864000000000001" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="834.5" cy="821.1" r="1.984" fill="#fff"/>
+<circle cx="834.5" cy="834.9" r="1.984" fill="#fff"/>
+<circle cx="842.0" cy="823.5" r="1.984" fill="#fff"/>
+<text x="866.0" y="825.0" font-size="15.5" font-weight="750" fill="#CFFAFE" text-anchor="start">GitHub</text>
+<text x="866.0" y="847.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">PRs and Actions: CI, Playwright e2e.</text>
+<text x="866.0" y="865.0" font-size="12.8" font-weight="400" fill="#CBD5E1" text-anchor="start">Deploy on push to develop and main.</text>
+<path d="M330 840 H378" fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-linear)"/>
+<text x="354.0" y="832.0" font-size="11.5" font-weight="650" fill="#CBD5E1" text-anchor="middle">issue</text>
+<path d="M750 840 H798" fill="none" stroke="#A78BFA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-agente)"/>
+<text x="777.0" y="832.0" font-size="11.5" font-weight="650" fill="#CBD5E1" text-anchor="middle">PR</text>
+<path d="M989.0 786 V748" fill="none" stroke="#F38020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-cf)"/>
+<rect x="1003.0" y="754.0" width="146.0" height="26.0" rx="13.0" fill="#3A220F" stroke="#FDBA74" stroke-width="1"/>
+<circle cx="1017.0" cy="767.0" r="4.5" fill="#FDBA74"/>
+<text x="1028.0" y="771.3" font-size="12" font-weight="600" fill="#FED7AA" text-anchor="start">deploy on push</text>
+<path d="M1402 840 L1402.0 840.0 Q1420 840 1420.0 822.0 L1420.0 584.0 Q1420 566 1402.0 566.0 L1390 566" fill="none" stroke="#4ADE80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ok)"/>
+<text x="1436" y="703.0" font-size="11.5" font-weight="650" fill="#BBF7D0" text-anchor="middle" transform="rotate(-90 1436 703.0)">migrations</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpmZTMzN2Q0My1kNGRmLTQ2YjgtODE0YS1hYTUwNDA3MTgxY2UAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaF/6oa1GLe0e89ybkHj2wIkAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo5ZmJiNzVlOS1lMzBmLTQ3MWYtOTY2MS1lMTIyNGM3YTY2ZTFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoNS0Py7aeLDtbXLjBBt+i7wAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggkAbbEl1WLflD8HB9VxWUB+m/+/iDIBfkqbsEoI2mujakZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaBrgcYdpxpWU85KN+7rSmeMAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIDSJEPuZMrusgzDoDciNbsWyUoojCdFgxbJbV50r0ks8ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GYZ+Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmZlMzM3ZDQzLWQ0ZGYtNDZiOC04MTRhLWFhNTA0MDcxODFjZS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjZhN2Q2YzU3LTExMDUtNGUzYS1hOTEyLTIxNDNmYTk3ZGZkYnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCQBtsSXVYt+UPwcH1XFZQH6b/7+IMgF+SpuwSgjaa6NqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggLH63DfUYajdOSkrttpnQd0okT7aw17BTGEE3qxbXoSKiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggP1eFA1XI5IjlKdqb4IvlJ9UNpasgai/PgX6cmK3jdtZ0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQHbcO6J1WKGIu/s8oD/HPvT8QIHVJGD5ouoGUgEBCMoTxKpTH2hogAQ6fJ8sGLtkYMWrpKgyUuUPd+8WKyFae8A=</c2pa:manifest></metadata></svg>

@@ -2,7 +2,7 @@
 
 Leé esto antes de tocar el repo.
 
-Si el proyecto es nuevo y te pidieron levantarlo desde cero, seguí `docs/setup/BOOTSTRAP_AGENT.md`: es tu runbook, paso a paso, con qué hacés vos y qué guiás a la persona, y guarda el avance en `docs/setup/bootstrap-state.yaml`. La versión para personas es `docs/setup/PRIMEROS_PASOS.md`.
+Si el proyecto es nuevo y te pidieron levantarlo desde cero, seguí `docs/setup/BOOTSTRAP_AGENT.md`: es tu runbook, paso a paso, con qué hacés vos y qué guiás a la persona, y guarda el avance en `docs/setup/bootstrap-state.yaml`. La versión para personas es `docs/setup/PRIMEROS_PASOS.md`. Regla: no se desarrolla sin relevamiento del negocio y arquitectura acordada (pasos 1 y 2 de la guía).
 
 ## Fuente de verdad
 

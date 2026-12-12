@@ -3,9 +3,9 @@
 > Metodología de desarrollo y baseline técnico **genérico y reutilizable** para productos web (frontend + backend) sobre Cloudflare + Neon.
 > Define **infraestructura, patrones de diseño, frontend, autenticación, seguridad, entornos y despliegue**. No define la arquitectura de ningún producto: eso va en un documento aparte de **Arquitectura del producto**, que se apoya en este.
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
-> Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 0 de `docs/setup/BOOTSTRAP_AGENT.md`) y queda en un ADR.
+> Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `docs/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `docs/architecture/PLANTILLAS.md`) y queda en un ADR.
 
-Versión 23 · 12/12/2026
+Versión 24 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `docs/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `docs/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -13,25 +13,38 @@ Versión 23 · 12/12/2026
 
 ## Índice
 
-1. Infraestructura
-2. Principios
-3. Patrones de diseño (backend)
-4. Frontend (React / Vue)
-5. Autenticación
-6. Seguridad de las APIs
-7. Seguridad de los datos
-8. Entornos y despliegue
-9. Manejo de secretos
-10. Testing
-11. Observabilidad (Sentry)
-12. Documentación automática, ADRs y documentación pública (Notion)
-13. Integración con modelos de IA
-14. Convenciones de código y estructura de carpetas
-15. Desarrollo local
-16. Reglas para la LLM
-17. Uso de modelos por responsabilidad
-18. Gestión del trabajo con Linear
-19. Pendientes a confirmar
+Agrupado por tema. La numeración de las secciones no cambia, para que las referencias sigan valiendo.
+
+Documentos relacionados: plantillas de arquitectura ([`PLANTILLAS.md`](../architecture/PLANTILLAS.md)), proveedores opcionales ([`PROVEEDORES.md`](../architecture/PROVEEDORES.md)) y costos ([`COSTOS.md`](../architecture/COSTOS.md)).
+
+**Base**
+- [1. Infraestructura](#1-infraestructura)
+- [2. Principios](#2-principios)
+
+**Construir**
+- [3. Patrones de diseño (backend)](#3-patrones-de-diseño-backend)
+- [4. Frontend (React / Vue)](#4-frontend-react--vue)
+- [5. Autenticación](#5-autenticación)
+- [13. Integración con modelos de IA](#13-integración-con-modelos-de-ia)
+- [14. Convenciones de código y estructura de carpetas](#14-convenciones-de-código-y-estructura-de-carpetas)
+- [15. Desarrollo local](#15-desarrollo-local)
+
+**Seguridad**
+- [6. Seguridad de las APIs](#6-seguridad-de-las-apis)
+- [7. Seguridad de los datos](#7-seguridad-de-los-datos)
+- [9. Manejo de secretos](#9-manejo-de-secretos)
+
+**Entregar y operar**
+- [8. Entornos y despliegue](#8-entornos-y-despliegue)
+- [10. Testing](#10-testing)
+- [11. Observabilidad (Sentry)](#11-observabilidad-sentry)
+
+**Trabajo, documentación y agentes**
+- [12. Documentación automática, ADRs y documentación pública (Notion)](#12-documentación-automática-adrs-y-documentación-pública-notion)
+- [16. Reglas para la LLM](#16-reglas-para-la-llm)
+- [17. Uso de modelos por responsabilidad](#17-uso-de-modelos-por-responsabilidad)
+- [18. Gestión del trabajo con Linear](#18-gestión-del-trabajo-con-linear)
+- [19. Pendientes a confirmar](#19-pendientes-a-confirmar)
 
 ---
 
@@ -42,7 +55,7 @@ Versión 23 · 12/12/2026
 | Capa | Componente | Rol |
 |---|---|---|
 | Frontend | React o Vue (Vite, TypeScript) en Cloudflare Pages | SPA. Preview automático por rama. |
-| Dominio y DNS | Cloudflare Registrar + DNS | Dominio y DNS en el mismo lugar. Proxy activo (WAF, TLS). |
+| Dominio, DNS y seguridad perimetral | Cloudflare Registrar + DNS + proxy | Dominio y DNS en el mismo lugar. Proxy activo: DDoS, WAF, rate limiting, Turnstile y TLS (sección 6.1). |
 | API / backend | Cloudflare Workers + Hono | TypeScript. Un Worker por recurso o dominio. |
 | Comunicación interna | Service Bindings | Worker → Worker sin pasar por internet. |
 | Tareas programadas | Cron Triggers | Declarados en el repo. |
@@ -56,9 +69,9 @@ Versión 23 · 12/12/2026
 | Secretos | Wrangler secrets + GitHub Environments | Nunca en el repo. |
 | Observabilidad | Sentry + Workers Logs | Errores, performance, crash-free por release, alertas. Logs estructurados (JSON). |
 | IA | Proveedor a definir por proyecto, vía Cloudflare AI Gateway | Caché, logs, costos y límites de las llamadas a modelos. |
-| Notificaciones | Resend (email), Firebase Cloud Messaging (push en Android) y APNs (push en iOS) | Se suman solo los canales que el producto usa. El envío sale de una cola, no del request. |
+| Notificaciones (opcional) | Resend (email), Firebase Cloud Messaging (push en Android) y APNs (push en iOS) | Se suman solo los canales que el producto usa, desde el catálogo `docs/architecture/PROVEEDORES.md`. El envío sale de una cola, no del request. |
 
-El diagrama de cómo se conectan estas piezas está en `docs/assets/infraestructura-v2.svg` (también arriba en el README).
+El diagrama de cómo se conectan estas piezas está en `docs/assets/infraestructura-v3.svg` (también arriba en el README).
 
 ### 1.2 Entornos
 
@@ -490,6 +503,23 @@ export const requireRole = (...roles: string[]) =>
 12. **Logs estructurados** con `request_id` y `user_id`, sin tokens ni datos sensibles.
 13. **Tamaños máximos** de body y archivos.
 14. **Dependencias** auditadas (Dependabot + `pnpm audit` en CI). Cuando la auditoría marca algo, se actualizan solo los paquetes marcados, nunca un `audit fix` masivo, y la decisión queda en un ADR.
+
+### 6.1 Seguridad perimetral (Cloudflare)
+
+Todo el tráfico entra por el proxy de Cloudflare antes de llegar a Pages o a los Workers. Se configura una vez por zona y por entorno, y lo pago es siempre opcional.
+
+| Protección | Qué hace | Plan |
+|---|---|---|
+| DDoS | Mitigación automática de ataques de capa 3, 4 y 7 | Incluida en todos los planes, sin configurar nada. |
+| SSL/TLS **Full (strict)** | Cifra hasta el origen y valida su certificado | Gratis. Obligatorio. |
+| HSTS y *Always Use HTTPS* | Fuerza HTTPS | Gratis. Obligatorio (además del header de la sección 4.5). |
+| WAF: reglas personalizadas y reglas administradas gratuitas | Bloquea patrones de ataque conocidos y lo que se defina | Gratis, con límites por plan **(verificar)**. Las reglas administradas completas requieren un plan pago: opcional. |
+| Rate limiting | En el borde, con reglas de Cloudflare, y en la API, con el middleware de la sección 6 | Las reglas del borde tienen límites en el plan gratis **(verificar)**. El de la API es obligatorio. |
+| Bots | *Bot Fight Mode* contra bots automatizados | Gratis. El manejo avanzado de bots es pago: opcional. |
+| Turnstile | Reemplazo de captcha en login, registro y formularios públicos | Gratis. Obligatorio en formularios públicos. El Worker valida el token con *Siteverify*. |
+| Cloudflare Access | Exige login para entrar a dev, previews, documentación interna y paneles admin | Gratis hasta una cantidad de usuarios **(verificar)**. Obligatorio en dev y paneles internos. |
+
+La configuración queda en un ADR, y la revisa el rol de seguridad.
 
 ---
 
@@ -1389,7 +1419,7 @@ El team configura estos estados (Linear permite estados propios por team, dentro
 | Hecho | `Done` | Completed | PO, tras verificar QA | Criterios cumplidos. Llega a prod con el siguiente `develop → main`. | — |
 | Descartado | `Canceled` | Canceled | **Humano** | No se hace. Se deja el motivo en un comentario. | — |
 
-Automatizaciones con GitHub (verificado): un issue se vincula a un PR por su ID en el nombre de la rama, en el título o descripción del PR o en un commit con palabra mágica (`Fixes ABC-123`). Por defecto, PR abierto mueve el issue a “en curso” y merge lo mueve a “hecho”; ambas reglas se cambian por team en *Settings → Issues → Rules → Pull request and commit automations*. Acá se configuran así: PR abierto → **En revisión**, merge → **En QA**. Linear tiene reglas por rama destino (verificado), así que el merge a `develop` lleva a **En QA**; si no se configuran, QA mueve el issue a mano. No se usan issues de GitHub: Linear es la fuente única, y GitHub se conecta solo para vincular ramas, commits y PRs. Cómo conectarlo paso a paso está en `docs/setup/PRIMEROS_PASOS.md`, paso 2.
+Automatizaciones con GitHub (verificado): un issue se vincula a un PR por su ID en el nombre de la rama, en el título o descripción del PR o en un commit con palabra mágica (`Fixes ABC-123`). Por defecto, PR abierto mueve el issue a “en curso” y merge lo mueve a “hecho”; ambas reglas se cambian por team en *Settings → Issues → Rules → Pull request and commit automations*. Acá se configuran así: PR abierto → **En revisión**, merge → **En QA**. Linear tiene reglas por rama destino (verificado), así que el merge a `develop` lleva a **En QA**; si no se configuran, QA mueve el issue a mano. No se usan issues de GitHub: Linear es la fuente única, y GitHub se conecta solo para vincular ramas, commits y PRs. Cómo conectarlo paso a paso está en `docs/setup/PRIMEROS_PASOS.md`, paso 4.
 
 ### 18.3 Cómo un agente toma y cierra un ticket
 
@@ -1434,7 +1464,7 @@ Cómo trabaja el agente con Linear:
 - Los issues vinculados muestran el ícono de Sentry en las listas y tableros, con link al error.
 
 El flujo:
-1. **Alerta → issue (verificado).** Una regla de alerta de Sentry con la acción *Linear* crea el issue sola, con team, label, prioridad y asignado elegidos en la regla. La configuración recomendada es **una sola alerta por organización**, “Todo error nuevo → Linear”: se dispara con cada issue nuevo y con cada regresión, de **todos** los proyectos y de cualquier prioridad, con labels `tipo:bug` y `origen:sentry`. Linear es la herramienta central donde se decide qué se arregla; las alertas de alta prioridad, además, avisan por mail (sección 11.4). Crear una alerta sobre todos los proyectos requiere ser Owner o Manager de la organización de Sentry; si no, se conecta cada proyecto. Detalle en `docs/setup/PRIMEROS_PASOS.md`, paso 3.
+1. **Alerta → issue (verificado).** Una regla de alerta de Sentry con la acción *Linear* crea el issue sola, con team, label, prioridad y asignado elegidos en la regla. La configuración recomendada es **una sola alerta por organización**, “Todo error nuevo → Linear”: se dispara con cada issue nuevo y con cada regresión, de **todos** los proyectos y de cualquier prioridad, con labels `tipo:bug` y `origen:sentry`. Linear es la herramienta central donde se decide qué se arregla; las alertas de alta prioridad, además, avisan por mail (sección 11.4). Crear una alerta sobre todos los proyectos requiere ser Owner o Manager de la organización de Sentry; si no, se conecta cada proyecto. Detalle en `docs/setup/PRIMEROS_PASOS.md`, paso 5.
 2. **Triage humano.** La persona responsable mira Triage y decide: descartar, dejarlo para después o pedir el arreglo.
 3. **Análisis y arreglo (beta, verificado).** Con el *Sentry Agent for Linear* instalado, se asigna el issue a Sentry o se comenta `@sentry` y Sentry corre su análisis de causa raíz (Seer) y puede proponer el arreglo. Con la ejecución automática **apagada**, el agente pide confirmación con botones antes de correr: ese es el clic de aprobación. Hay un interruptor para que abra el PR solo cuando el arreglo está listo.
 4. **El arreglo pasa por el flujo normal.** El PR de Sentry, o el de un agente `rol:back` / `rol:front` que tomó el análisis, va a **En revisión** y sigue code review, CI y QA como cualquier cambio. Nada llega a prod sin el merge humano a `main`.

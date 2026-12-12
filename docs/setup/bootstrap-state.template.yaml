@@ -15,18 +15,27 @@ project:
   org_email_domain: ""    # solo el dominio, ej. empresa.com
 
 steps:
-  "0_proyecto":
+  "0_cuentas":
+    status: pending
+    accounts: { github: false, linear: false, cloudflare: false, neon: false, sentry: false }  # solo true/false
+  "1_relevamiento":
     status: pending
     business_docs_received: false   # se piden siempre; pueden no existir
-    initial_docs_approved: false    # business, architecture y ADR 0001
-  "1_github":
+    functional_doc: null            # opcional: true si existe o se armó
+    business_doc_approved: false
+  "2_arquitectura":
+    status: pending
+    template: ""                    # plantilla de PLANTILLAS.md de la que se partió
+    optional_providers: []          # de PROVEEDORES.md, si hay
+    architecture_and_adr_approved: false
+  "3_github":
     status: pending
     org: ""
     repos: []
     branch_protection: false
     environments: [dev, prod]
     claude_app_access: false
-  "2_linear":
+  "4_linear":
     status: pending
     workspace: ""
     team: ""
@@ -41,7 +50,7 @@ steps:
     github_app_repo_access: false   # la app de Linear ve <repo> en GitHub
     pr_automations: false
     mcp_connected: false
-  "3_sentry":
+  "5_sentry":
     status: pending
     org: ""
     projects: []          # slugs
@@ -49,7 +58,7 @@ steps:
     linear_integration_linear_side: false
     alert_all_errors_to_linear: false
     e2e_error_test: false
-  "4_cloudflare_neon":
+  "6_cloudflare_neon":
     status: pending
     neon_projects: []     # nombres, no connection strings
     hyperdrive_ids: { dev: "", prod: "" }
@@ -61,7 +70,7 @@ steps:
     domain_active: false
     custom_domains: false
     health_check_ok: false
-  "5_github_actions":
+  "7_github_actions":
     status: pending
     workflows: false
     required_checks: false
@@ -69,16 +78,16 @@ steps:
     local_hooks: false        # husky + lint-staged instalados y probados
     claude_hooks: false       # hooks Stop y PreToolUse de .claude/settings.json probados
     e2e_playwright: false     # apps/e2e, smoke del login y e2e.yml obligatorio
-  "6_feedback_app":    { status: pending, enabled: null, e2e_ok: false }
-  "7_notion":
+  "8_feedback_app":    { status: pending, enabled: null, e2e_ok: false }
+  "9_notion":
     status: pending
     workspace: ""
     connected_to_agent: false
     published: false
     indexed: false
-  "8_docs_base":       { status: pending, linear_bootstrap_issue: "" }
-  "9_e2e":             { status: pending, notes: "" }
-  "10_ready":
+  "10_docs_base":       { status: pending, linear_bootstrap_issue: "" }
+  "11_e2e":             { status: pending, notes: "" }
+  "12_ready":
     status: pending
     first_feature_issue: ""   # ID del primer issue de funcionalidad, en Listo
 
