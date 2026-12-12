@@ -57,9 +57,23 @@ Ver la sección 18 de las guidelines para el porqué de cada decisión.
 - [ ] Crear las plantillas de issue (Idea, Historia, Bug, Tarea técnica) y la **plantilla de documento** para specs (sección 18.7).
 - [ ] Crear las vistas: tablero por estado, por `rol:*`, Triage y “espera aprobación”.
 
-**Conectar con GitHub**
-- [ ] *Settings → Features → Integrations → GitHub → Enable* (verificado), y conectar la organización de GitHub del paso 1. Un workspace puede conectar varias organizaciones.
-- [ ] *Settings del team → Issues → Rules → Pull request and commit automations* (verificado): PR abierto → **En revisión**; merge → **En QA**. Si la regla de merge se puede limitar a `develop` **(verificar)**; si no, QA mueve el issue a mano.
+**Conectar GitHub con Linear (dos lados)**
+
+Se hace en este orden. Si un paso falla, no sigas: casi siempre el problema está en el paso anterior.
+
+1. [ ] **Lado Linear.** *Settings → Features → Integrations → GitHub → Enable* (verificado) y conectar la organización (o la cuenta) de GitHub del paso 1. Un workspace de Linear puede conectar varias organizaciones de GitHub, pero una organización de GitHub se conecta a **un solo** workspace de Linear (verificado en la ayuda de Linear).
+2. [ ] **Lado GitHub: darle acceso al repo.** Al conectar, se instala la app de GitHub de Linear (el nombre exacto que muestra GitHub **(verificar)**). Revisar a qué repos tiene acceso:
+   - En una organización: *Settings de la organización → GitHub Apps → Configure* en la app de Linear.
+   - En una cuenta personal: *Settings → Applications → Installed GitHub Apps → Configure*.
+   - En *Repository access*, elegir **All repositories** o **Only select repositories** con `<repo>` incluido. Con “Only select”, cada repo nuevo del proyecto se suma acá.
+3. [ ] **Aceptar permisos pendientes.** Si la app muestra *Permission updates requested*, la persona responsable los revisa y acepta: **solo** los de la app de Linear. Sin esos permisos (por ejemplo, leer y escribir issues) la sincronización de issues no se puede guardar.
+4. [ ] **Sincronizar issues de GitHub (opcional).** En *Settings → Integrations → GitHub* de Linear, sección GitHub Issues sync: mapear `<repo>` con el team `<team>` (verificado). Recomendado: **una sola dirección, GitHub → Linear**, para que lo que alguien reporta en GitHub entre a Linear y Linear siga siendo la herramienta central. La sincronización en dos sentidos también existe (verificado), pero duplica la conversación en dos lugares.
+5. [ ] **Vincular ramas y PRs con issues.** Linear vincula un PR con un issue por el ID del issue en el nombre de la rama (`feature/<ID>-algo`), en el título o la descripción del PR, o con una palabra mágica en un commit (`Fixes <ID>`) (verificado). Por eso toda rama lleva el ID del issue.
+6. [ ] **Automatizar estados.** *Settings del team → Issues → Rules → Pull request and commit automations* (verificado): PR abierto → **En revisión**; merge → **En QA**. Linear tiene reglas por rama destino (*branch-specific rules*, verificado en la guía de GitHub de Linear): usarlas para que el merge a `develop` lleve a **En QA**, y no a Hecho. Si no se configuran, QA mueve el issue a mano.
+
+**Problema típico: “no deja guardar” la sincronización de issues**
+- Causas: la app de Linear no tiene acceso a `<repo>`, le faltan permisos de issues, o hay permisos pendientes de aceptar.
+- Solución: abrir el *Configure* de la app en GitHub (paso 2), sumar el repo, aceptar los permisos pendientes de la app de Linear (paso 3) y volver a guardar en Linear.
 
 **Conectar Claude (MCP de Linear)**
 - [ ] En Claude Code: `claude mcp add --transport http linear-server https://mcp.linear.app/mcp` y después `/mcp` en una sesión para autenticarse (OAuth) (verificado en la documentación de Linear).
@@ -68,6 +82,7 @@ Ver la sección 18 de las guidelines para el porqué de cada decisión.
 **Cómo comprobar**
 - [ ] Claude lista los issues del team y puede crear un documento de prueba.
 - [ ] Una rama con el ID de un issue (ej. `feature/abc-1-prueba`) y su PR mueven el issue a **En revisión** solos.
+- [ ] Si activaste la sincronización: crear un issue de prueba en `<repo>` y confirmar que aparece en el team `<team>` de Linear (en Triage). Después cerrarlo en los dos lados.
 
 ## 3. Sentry
 

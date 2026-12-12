@@ -1223,7 +1223,7 @@ El team configura estos estados (Linear permite estados propios por team, dentro
 | Hecho | Completed | PO, tras verificar QA | Criterios cumplidos. Llega a prod con el siguiente `develop → main`. | — |
 | Descartado | Canceled | **Humano** | No se hace. Se deja el motivo en un comentario. | — |
 
-Automatizaciones con GitHub (verificado): un issue se vincula a un PR por su ID en el nombre de la rama, en el título o descripción del PR o en un commit con palabra mágica (`Fixes ABC-123`). Por defecto, PR abierto mueve el issue a “en curso” y merge lo mueve a “hecho”; ambas reglas se cambian por team en *Settings → Issues → Rules → Pull request and commit automations*. Acá se configuran así: PR abierto → **En revisión**, merge → **En QA**. Si la regla de merge se puede atar solo a la rama `develop` **(verificar)**; si no, QA mueve el issue a mano.
+Automatizaciones con GitHub (verificado): un issue se vincula a un PR por su ID en el nombre de la rama, en el título o descripción del PR o en un commit con palabra mágica (`Fixes ABC-123`). Por defecto, PR abierto mueve el issue a “en curso” y merge lo mueve a “hecho”; ambas reglas se cambian por team en *Settings → Issues → Rules → Pull request and commit automations*. Acá se configuran así: PR abierto → **En revisión**, merge → **En QA**. Linear tiene reglas por rama destino (verificado), así que el merge a `develop` lleva a **En QA**; si no se configuran, QA mueve el issue a mano. Cómo conectar GitHub con Linear paso a paso, con el problema típico de permisos, está en `docs/setup/PRIMEROS_PASOS.md`, paso 2.
 
 ### 18.3 Cómo un agente toma y cierra un ticket
 
