@@ -92,7 +92,7 @@ Ver la sección 18 de las guidelines para el porqué de cada decisión.
 - [ ] Crear los labels de la sección 18.5 a nivel workspace: `rol:*`, `tipo:*`, `origen:*`, `area:*`, `entorno:*`, `modelo:*`, `necesita:*`, `docs:publica` y `producto:*` si hace falta.
 - [ ] Crear el project fijo **Operación y mantenimiento** (CI, infraestructura, deuda y el issue semanal de arreglos rápidos).
 - [ ] Crear las plantillas de issue (Idea, Historia, Bug, Tarea técnica) y la **plantilla de documento** para specs (sección 18.7).
-- [ ] Crear las dos vistas estándar de workspace, **Product development** y **User reports** (guidelines, sección 18.9): *Views › New view*, filtro por el label `origen:usuario`, Board, *Save to: Workspace*.
+- [ ] Crear las tres vistas estándar de workspace, **Product development**, **User reports** e **Incidentes** (guidelines, sección 18.9): *Views › New view*, con la descripción de cada vista que da la tabla de 18.9, filtro por los labels `origen:usuario` y `origen:sentry`, Board, *Save to: Workspace*.
 - [ ] Opcional: vistas por `rol:*`, Triage y “espera aprobación”.
 - [ ] Dejar **apagados** el agente de código de Linear y las automatizaciones que consumen créditos de IA (sección 18.3): los estados los mueve solo la integración con GitHub.
 - [ ] Notificaciones de Linear al mínimo (*Settings › Notifications*): solo lo asignado, las menciones y lo que espera aprobación.
@@ -138,7 +138,7 @@ Linear es la herramienta central: ahí se decide qué se arregla, sea cual sea l
 - [ ] En Sentry, crear **una sola alerta por organización** llamada “Todo error nuevo → Linear”. En la interfaz nueva se crea en *Monitors → Alerts* (verificado en la documentación de Sentry); en la vieja, en *Alerts*.
 - [ ] Disparadores: cuando se crea un issue **nuevo** y cuando un issue resuelto vuelve a no resuelto (**regresión**).
 - [ ] Fuente: **todos los proyectos** de la organización. Solo Owners y Managers de la organización pueden crear alertas sobre todos los proyectos (verificado). Si no tenés ese permiso, conectá cada proyecto a la alerta uno por uno.
-- [ ] Acción: **Linear** (crear un issue de Linear). En el modal *Linear Settings*, elegir el team del producto, el label (`tipo:bug` y `origen:sentry`) y la prioridad (verificado).
+- [ ] Acción: **Linear** (crear un issue de Linear). En el modal *Linear Settings*, elegir el team del producto, el label `origen:sentry` (el modal deja elegir uno solo, y es el que manda el issue a la vista Incidentes) y la prioridad (verificado).
 - [ ] El modal no muestra un campo de estado. Con Triage activo en el team, los issues que crean las integraciones deberían entrar a **Triage** **(verificar)**.
 - [ ] Las alertas de **alta prioridad** (pico de errores, crash-free bajo, cron fallido) avisan además por **mail** (sección 11.4). Ninguna otra alerta necesita la acción de Linear, así no se duplican issues.
 
