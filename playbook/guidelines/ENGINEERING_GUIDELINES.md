@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/PLANTILLAS.md`) y queda en un ADR.
 
-Versión 29 · 12/12/2026
+Versión 30 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -1505,7 +1505,7 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 21. Todo lo nuevo tiene que poder levantarse en local con `pnpm dev`; si necesita un paso manual, se automatiza en `tools/`.
 22. Ante una pieza nueva de infraestructura o un cambio a estas guías: proponer y esperar aprobación.
 23. Elegir el modelo según la sección 17: entender con un nivel alto, implementar en piezas chicas con el nivel más liviano que alcance, y escalar ante fallas o ambigüedad.
-24. Todo trabajo vive en un issue de Linear (sección 18): se toma solo si está en Listo, la rama y el PR llevan su ID, y al cerrar se deja el comentario de cierre con PR, resumen, nivel de modelo y tiempo. Excepción: los arreglos rápidos pedidos directo al agente (sección 18.3). Toda sesión de trabajo deja su comentario `⏱ Tiempo` en el issue (sección 18.3).
+24. Todo trabajo vive en un issue de Linear (sección 18): se toma solo si está en Listo, la rama y el PR llevan su ID, y al cerrar se deja el comentario de cierre con PR, resumen, nivel de modelo y tiempo. Excepción: los arreglos rápidos pedidos directo al agente (sección 18.3). Toda sesión de trabajo deja sus comentarios `⏱ Tiempo` en el issue a medida que avanza, uno por tramo, no solo al final (sección 18.3).
 25. La documentación pública (manuales, ayuda, API pública) va en Notion y la interna en el repo (sección 12.1). Todo cambio visible para el usuario o al contrato de la API sale con su página de Notion actualizada, y Notion nunca contradice la spec OpenAPI.
 26. Los specs de producto y técnicos los escriben el PO y el Arquitecto en nivel Máximo, cuando se los pide, como documentos de Linear vinculados al project o issue (sección 18.7). La persona solo los revisa y aprueba.
 27. Todo cambio de definición de producto o de arquitectura deja un ADR en `playbook/adr/` (sección 12.2), creado o actualizado en el mismo PR que aplica el cambio, aunque el spec ya esté en Linear. El ADR enlaza el spec o issue de Linear, y el spec enlaza el ADR.
@@ -1618,15 +1618,15 @@ Pendiente / riesgos: <o "nada">
 
 Linear guarda la fecha de cada cambio de estado, así que el tiempo real se puede reconstruir del historial del issue; el comentario lo deja legible sin abrirlo. Linear no tiene registro de horas propio **(verificar)**: el tiempo se informa en el comentario.
 
-**Registro de tiempo.** Cada vez que el agente termina o pausa una sesión de trabajo sobre un issue, venga el pedido de Claude Code o de Linear, deja en el issue un comentario de una línea, medido desde que empezó la sesión hasta que la cerró:
+**Registro de tiempo.** El tiempo se registra sobre la marcha, no solo al final. Cada vez que el agente cierra un avance sobre un issue (un commit, un paso del issue) o lleva más o menos una hora de trabajo, venga el pedido de Claude Code o de Linear, deja en el issue un comentario de una línea con el tiempo de ese tramo:
 
 ```
-⏱ Tiempo: 1h 20m · sesión del AAAA-MM-DD · rol: <rol>
+⏱ Tiempo: 40m · sesión del AAAA-MM-DD · rol: <rol> · <qué se hizo en ese tramo>
 ```
 
-Los arreglos rápidos sin issue llevan el mismo dato al final de su línea en el issue semanal. **Reporte mensual:** un agente busca con el MCP de Linear los comentarios `⏱ Tiempo` del mes (y las líneas del issue semanal), los suma por proyecto y por rol, y publica el total como documento de Linear “Reporte de horas – AAAA-MM”.
+Cada tramo se mide desde el comentario anterior (o desde que empezó la sesión) hasta ese momento: si la sesión se corta sin aviso, lo hecho ya quedó registrado, y nada se cuenta dos veces. Los arreglos rápidos sin issue llevan el mismo dato al final de su línea en el issue semanal, anotada a medida que se hacen. **Reporte mensual:** un agente busca con el MCP de Linear los comentarios `⏱ Tiempo` del mes (y las líneas del issue semanal), los suma por proyecto y por rol, y publica el total como documento de Linear “Reporte de horas – AAAA-MM”.
 
-**Arreglos rápidos sin issue.** Si se pide un ajuste o arreglo rápido directo al agente, sin issue, al terminar se anota en un único issue semanal de ajustes rápidos, en el project Operación y mantenimiento: una línea por cambio con su commit, agrupadas por tema.
+**Arreglos rápidos sin issue.** Si se pide un ajuste o arreglo rápido directo al agente, sin issue, se anota a medida que se hace en un único issue semanal de ajustes rápidos, en el project Operación y mantenimiento: una línea por cambio con su commit, agrupadas por tema.
 
 Cómo trabaja el agente con Linear:
 - **Local (default):** Claude Code corriendo en la máquina propia, con el servidor MCP de Linear conectado, lee el issue, cambia estados y comenta. Lo que hace queda a nombre de la cuenta con la que se conectó el MCP; por eso el comentario de cierre siempre dice el rol.
