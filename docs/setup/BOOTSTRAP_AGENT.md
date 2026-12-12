@@ -63,10 +63,9 @@ Guardá las respuestas (sin datos personales innecesarios) en `project:` del est
 - [manual] Conectar el MCP de Linear: `claude mcp add --transport http linear-server https://mcp.linear.app/mcp` y `/mcp` para autenticarse.
 - [auto] Crear los labels de la sección 18.5 con el MCP de Linear.
 - [manual] Crear las plantillas de issue y la de spec (sección 18.7). Pasale el texto listo para pegar.
-- [manual] Conectar GitHub con Linear siguiendo `PRIMEROS_PASOS.md`, paso 2, “Conectar GitHub con Linear”, en su orden: activar la integración en Linear; en GitHub, darle a la app de Linear acceso a `<repo>` (*Configure → Repository access*); aceptar solo los permisos pendientes de la app de Linear; si se quiere, mapear `<repo>` con `<team>` en GitHub Issues sync (una dirección, GitHub → Linear); configurar las automatizaciones (PR abierto → En revisión, merge a `develop` → En QA, con reglas por rama destino).
-- [manual] Si la sincronización “no deja guardar”: revisar con la persona el acceso de la app al repo y los permisos pendientes, y volver a intentar. No aceptes permisos de otras apps.
+- [manual] Conectar GitHub con Linear siguiendo `PRIMEROS_PASOS.md`, paso 2, “Conectar GitHub con Linear”, en su orden: activar la integración en Linear; en GitHub, darle a la app de Linear acceso a `<repo>` (*Configure → Repository access*); configurar las automatizaciones (PR abierto → En revisión, merge a `develop` → En QA, con reglas por rama destino). No se usan issues de GitHub: Linear es la fuente única.
 
-**Chequeo [auto]:** listar statuses y labels del team con el MCP y compararlos con la sección 18; crear un issue de prueba, una rama con su ID y un PR borrador, y ver que el issue pasa a En revisión. Si hay sincronización de issues, crear un issue de prueba en `<repo>` con `gh issue create` y ver que aparece en Triage del team. Después cerrar y borrar lo de prueba.
+**Chequeo [auto]:** listar statuses y labels del team con el MCP y compararlos con la sección 18; crear un issue de prueba en Linear, una rama con su ID y un PR a `develop`, y ver que el issue pasa a En revisión; al mergear, que pasa a En QA. Después cerrar y borrar lo de prueba.
 
 ## Paso 3. Sentry [mixto]
 

@@ -31,8 +31,6 @@ steps:
     templates_ok: false
     github_integration: false
     github_app_repo_access: false   # la app de Linear ve <repo> en GitHub
-    github_app_permissions_ok: false # sin permisos pendientes de aceptar
-    github_issues_sync: ""          # "", "github_to_linear" o "two_way"
     pr_automations: false
     mcp_connected: false
   "3_sentry":
