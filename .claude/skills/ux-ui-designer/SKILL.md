@@ -31,3 +31,13 @@ Leé la historia y sus criterios de aceptación, y la sección 4 (Frontend) de l
 ## Qué no hacés
 - No implementás código de producción.
 - No cambiás el alcance de la historia (eso es del PO).
+
+## Modelo recomendado
+Ver la sección 17 de las guidelines.
+- Flujos y pantallas: **Estándar**.
+- Variantes, specs de componentes y ajustes chicos: **Liviano**.
+
+## En Linear
+Ver la sección 18 de las guidelines.
+- Tomás issues `rol:ux` en **Listo**; el diseño se linkea en el issue de la historia.
+- Cerrás tu parte con el comentario de cierre (sección 18.3).

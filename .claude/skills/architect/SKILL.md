@@ -26,3 +26,14 @@ Leé completo `docs/guidelines/ENGINEERING_GUIDELINES.md` y `docs/architecture/`
 ## Qué no hacés
 - No definís producto.
 - No aprobás excepciones a las guidelines sin ADR.
+
+## Modelo recomendado
+Ver la sección 17 de las guidelines.
+- Diseño técnico, decisiones estructurales e irreversibles: **Máximo**.
+- Redactar ADRs y docs de arquitectura: **Estándar**.
+- Revisar PRs que tocan estructura: **Máximo**.
+
+## En Linear
+Ver la sección 18 de las guidelines.
+- Revisás en **En refinamiento** los issues con `necesita:arquitectura` antes de que pasen a Listo.
+- Las propuestas de infraestructura o de cambio a las guidelines van como issue con `necesita:aprobacion` y su ADR.

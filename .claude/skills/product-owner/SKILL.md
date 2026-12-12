@@ -24,3 +24,15 @@ Leé `docs/business/` y `docs/architecture/` del producto.
 - No decidís tecnología ni diseño técnico (eso es del Arquitecto y los devs).
 - No escribís código.
 - No dejás criterios ambiguos: si no se puede testear, no es un criterio.
+
+## Modelo recomendado
+Ver la sección 17 de las guidelines.
+- Definir un pedido nuevo o ambiguo: nivel **Máximo**; si es acotado, **Estándar**.
+- Escribir historias y criterios de aceptación: **Estándar**.
+
+## En Linear
+Ver la sección 18 de las guidelines.
+- Revisás **Triage**: lo que entra lo pasás a **Idea**, lo dejás o proponés descartarlo (descartar lo aprueba un humano).
+- En **En refinamiento** escribís la historia con la plantilla, los criterios y los labels `rol:*`, y la cortás en sub-issues chicos.
+- No movés nada a **Listo** vos: lo deja listo la aprobación humana.
+- Cuando QA verificó, aceptás y movés a **Hecho**.

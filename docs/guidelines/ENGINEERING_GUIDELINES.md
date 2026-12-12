@@ -5,7 +5,7 @@
 > Se copia tal cual a cada proyecto nuevo. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance actual: **solo web** (sin apps móviles ni desktop).
 
-Versión 7 · 12/12/2026
+Versión 9 · 12/12/2026
 
 ---
 
@@ -27,7 +27,9 @@ Versión 7 · 12/12/2026
 14. Convenciones de código y estructura de carpetas
 15. Desarrollo local
 16. Reglas para la LLM
-17. Pendientes a confirmar
+17. Uso de modelos por responsabilidad
+18. Gestión del trabajo con Linear
+19. Pendientes a confirmar
 
 ---
 
@@ -1099,10 +1101,152 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 20. Respetar la estructura de carpetas, nombres y Conventional Commits de la sección 14; toda app o paquete nuevo nace con README, AGENTS.md, tests y los comandos estándar.
 21. Todo lo nuevo tiene que poder levantarse en local con `pnpm dev`; si necesita un paso manual, se automatiza en `tools/`.
 22. Ante una pieza nueva de infraestructura o un cambio a estas guías: proponer y esperar aprobación.
+23. Elegir el modelo según la sección 17: entender con un nivel alto, implementar en piezas chicas con el nivel más liviano que alcance, y escalar ante fallas o ambigüedad.
+24. Todo trabajo vive en un issue de Linear (sección 18): se toma solo si está en Listo, la rama y el PR llevan su ID, y al cerrar se deja el comentario de cierre con PR, resumen, nivel de modelo y tiempo.
 
 ---
 
-## 17. Pendientes a confirmar
+## 17. Uso de modelos por responsabilidad
+
+Qué modelo usa cada rol y en qué fase del trabajo. Se definen **niveles**, no versiones: los nombres de modelo cambian, el criterio no. Cada proyecto puede ajustar el modelo concreto de cada nivel en su arquitectura.
+
+### 17.1 Niveles
+
+| Nivel | Cuándo | Modelo de referencia hoy |
+|---|---|---|
+| **Máximo** | Entender un pedido ambiguo o grande, arquitectura, decisiones irreversibles, revisión de seguridad, bugs difíciles. | El modelo más capaz disponible (hoy, la familia **Fable**). |
+| **Estándar** | Planificar, escribir specs y diseño técnico, implementación no trivial, code review. | **Sonnet** (o un modelo de razonamiento fuerte de propósito general). |
+| **Liviano** | Piezas chicas y bien especificadas, tests, refactors acotados, documentación, triage de tickets, tareas repetitivas. | **Haiku** (o Sonnet si la pieza pide un poco más). |
+
+> El nivel Máximo consume los límites del plan mucho más rápido que el resto. Se usa donde un error sale caro, no por defecto. Si el límite está cerca, se baja al modelo de razonamiento más fuerte que quede disponible.
+
+### 17.2 Regla de uso
+
+1. **Primero se entiende, después se construye.** Definir qué hay realmente en el pedido (alcance, riesgos, criterios de aceptación) se hace con nivel Máximo o Estándar según la complejidad.
+2. **El que planifica corta en piezas chicas.** El plan entrega tareas acotadas, con contexto, archivos y criterios de “terminado”, para que un modelo más simple las pueda implementar.
+3. **Se empieza liviano y se escala.** Cada pieza arranca en el nivel más bajo que razonablemente la resuelve. Se sube un nivel si falla dos veces, si aparece ambigüedad o si la pieza resultó tocar estructura o seguridad.
+4. **La revisión no baja de nivel.** El code review usa al menos el mismo nivel que la implementación; seguridad y cambios de esquema o auth se revisan en nivel Máximo.
+5. **Se registra.** El PR indica qué nivel se usó en implementación y revisión cuando se salió del default de esta tabla.
+
+### 17.3 Default por rol y fase
+
+| Rol | Definir / diseñar | Implementar / producir | Revisar |
+|---|---|---|---|
+| Product Owner | Máximo (pedido nuevo o ambiguo) · Estándar | Estándar (historias y criterios) | Estándar |
+| Diseñador UX/UI | Estándar | Estándar · Liviano (variantes, specs de componentes) | Estándar |
+| Arquitecto | Máximo | Estándar (ADRs, docs) | Máximo (cambios estructurales) |
+| Dev Frontend | Estándar (plan de la feature) | Liviano (componentes chicos) · Estándar (estado, flujos complejos) | — |
+| Dev Backend | Estándar (plan de la feature) | Liviano (rutas, handlers acotados) · Estándar (colas, auth, integraciones) | — |
+| Dev de Datos | Estándar (diseño de esquema) | Estándar (migraciones y RLS) | Máximo (RLS y migraciones irreversibles) |
+| QA | Estándar (estrategia de pruebas) | Liviano (casos y tests e2e) | Estándar (verificación de criterios) |
+| Revisor de Seguridad | — | — | Máximo |
+| DevOps | Estándar (pipelines, entornos) | Liviano (configs, runbooks) | Estándar |
+| Code Reviewer | — | — | Estándar · Máximo (PRs grandes o de estructura) |
+
+---
+
+## 18. Gestión del trabajo con Linear
+
+Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué estado está, qué PR lo resolvió y cuánto llevó. Está pensado para una empresa de una persona: la persona fundadora decide y aprueba, y los “miembros del equipo” son los 10 roles de `docs/team/TEAM.md`, ejecutados por agentes. Si algo no quedó en un ticket, no pasó.
+
+> Capacidades de Linear y Sentry verificadas en su documentación en diciembre de 2026. Lo marcado **(verificar)** no se confirmó y se revisa antes de depender de eso.
+
+### 18.1 Estructura del workspace
+
+| Pieza de Linear | Cómo se usa acá |
+|---|---|
+| **Workspace** | Uno solo, para toda la empresa. |
+| **Teams** | Un team por producto (el plan Free admite 2 teams). Los roles **no** son teams: se marcan con labels `rol:*`, porque un issue pertenece a un solo team. |
+| **Projects** | Una feature o épica con objetivo y fecha (ej. “Onboarding v1”). Agrupa los issues de todos los roles que la construyen. |
+| **Cycles** | Ventanas de 1 semana por team. Lo que entra al cycle es lo que se compromete esa semana. |
+| **Triage** | Bandeja de entrada de todo lo que llega de afuera del flujo: ideas sueltas, pedidos y bugs de Sentry. Nada se trabaja desde Triage. |
+| **Vistas** | Tablero por estado (el “equipo” trabajando), vista por `rol:*`, vista de Triage, vista de lo que espera aprobación humana y vista filtrada por *Delegate* para ver lo que tiene cada agente. |
+
+Plan: el Free alcanza para arrancar (miembros ilimitados, 2 teams, hasta 250 issues, plataforma de agentes y acceso por MCP). Si cada pieza de trabajo es un ticket, el límite de 250 issues se llena rápido: pasar a un plan pago cuando se acerque. Si los issues archivados cuentan para ese límite **(verificar)**.
+
+### 18.2 Estados del flujo
+
+Cada team configura estos estados (Linear permite estados propios por team, dentro de sus categorías).
+
+| Estado | Categoría en Linear | Quién lo mueve | Qué significa | Nivel de modelo (sección 17) |
+|---|---|---|---|---|
+| Triage | Triage | Entra solo | Llegó algo y nadie lo miró. | — |
+| Idea | Backlog | PO | Se aceptó mirarlo, todavía sin definir. | — |
+| En refinamiento | Backlog | PO (+ UX/UI y Arquitecto si hace falta) | Se escribe la historia, criterios de aceptación, diseño y plan, y se corta en piezas chicas. | Máximo o Estándar |
+| **Listo** | Unstarted | **Humano** (aprobación) | Definido y aprobado: un agente lo puede tomar. | — |
+| En curso | Started | El rol que lo toma | Se está implementando en una rama `feature/*`. | Liviano, se escala si falla |
+| En revisión | Started | Automático al abrir el PR | PR abierto: CI + code review (CODE_REVIEW.md). | Igual o mayor que el de implementación |
+| En QA | Started | Al mergear a `develop` | Desplegado en dev; QA verifica criterios. | Estándar / Liviano |
+| Hecho | Completed | PO, tras verificar QA | Criterios cumplidos. Llega a prod con el siguiente `develop → main`. | — |
+| Descartado | Canceled | **Humano** | No se hace. Se deja el motivo en un comentario. | — |
+
+Automatizaciones con GitHub (verificado): un issue se vincula a un PR por su ID en el nombre de la rama, en el título o descripción del PR o en un commit con palabra mágica (`Fixes ABC-123`). Por defecto, PR abierto mueve el issue a “en curso” y merge lo mueve a “hecho”; ambas reglas se cambian por team en *Settings → Issues → Rules → Pull request and commit automations*. Acá se configuran así: PR abierto → **En revisión**, merge → **En QA**. Si la regla de merge se puede atar solo a la rama `develop` **(verificar)**; si no, QA mueve el issue a mano.
+
+### 18.3 Cómo un agente toma y cierra un ticket
+
+1. Solo toma issues en **Listo**, del cycle actual, con el label `rol:*` de su rol.
+2. Al tomarlo: lo mueve a **En curso**, se lo asigna o delega y crea la rama con el ID del issue (ej. `feature/abc-123-login`).
+3. Si el issue es grande, no lo implementa entero: crea sub-issues chicos y vuelve a dejar el padre en refinamiento.
+4. Si aparece ambigüedad de producto, comenta y lo devuelve al PO; si es estructural, al Arquitecto. No adivina.
+5. El PR referencia el issue (`Fixes ABC-123`) y sigue la plantilla de `.github/pull_request_template.md`.
+6. Al terminar su parte deja un **comentario de cierre** en el issue:
+
+```
+Cierre · rol: <rol> · modelo: <Máximo | Estándar | Liviano>
+Qué se hizo: <2-3 líneas>
+PR: <link>
+Tests: <qué se agregó o corrió>
+Tiempo: <inicio> → <fin> (<duración>)
+Pendiente / riesgos: <o "nada">
+```
+
+Linear guarda la fecha de cada cambio de estado, así que el tiempo real se puede reconstruir del historial del issue; el comentario lo deja legible sin abrirlo. Linear no tiene registro de horas propio **(verificar)**: el tiempo se informa en el comentario.
+
+Cómo trabaja el agente con Linear:
+- **Local (default):** Claude Code corriendo en la máquina propia, con el servidor MCP de Linear conectado, lee el issue, cambia estados y comenta. Lo que hace queda a nombre de la cuenta con la que se conectó el MCP; por eso el comentario de cierre siempre dice el rol.
+- **En la nube (opcional):** Linear tiene un agente de código propio que puede tomar un issue, implementarlo y abrir el PR; corre en la nube de Linear, consume créditos de IA y lo habilita un admin. También se pueden instalar agentes de terceros desde su directorio de integraciones; los agentes no ocupan asientos pagos, pero cada proveedor cobra lo suyo.
+
+### 18.4 Bugs: de Sentry a Linear
+
+1. **Alerta → issue (verificado).** Una regla de alerta de Sentry con la acción *Linear* crea el issue sola, con team, label, prioridad y asignado elegidos en la regla. Acá: team del producto, estado Triage, labels `tipo:bug` y `origen:sentry`. Se usa para errores nuevos o regresiones, no para cada evento.
+2. **Triage humano.** La persona fundadora mira Triage y decide: descartar, dejarlo para después o pedir el arreglo.
+3. **Análisis y arreglo (beta, verificado).** Con el *Sentry Agent for Linear* instalado, se asigna el issue a Sentry o se comenta `@sentry` y Sentry corre su análisis de causa raíz (Seer) y puede proponer el arreglo. Con la ejecución automática **apagada**, el agente pide confirmación con botones antes de correr: ese es el clic de aprobación. Hay un interruptor para que abra el PR solo cuando el arreglo está listo.
+4. **El arreglo pasa por el flujo normal.** El PR de Sentry, o el de un agente `rol:back` / `rol:front` que tomó el análisis, va a **En revisión** y sigue code review, CI y QA como cualquier cambio. Nada llega a prod sin el merge humano a `main`.
+
+Requisitos: el agente de Sentry está en beta, no funciona con Sentry autoalojado y lo instala un owner, manager o admin de Sentry. Si Seer requiere un plan pago de Sentry **(verificar)**.
+
+### 18.5 Labels y plantillas
+
+Labels (de workspace, para compartirlas entre teams):
+- `rol:` po, ux, arquitecto, front, back, datos, qa, seguridad, devops, review.
+- `tipo:` feature, bug, deuda, chore, idea.
+- `origen:` sentry, usuario, interno.
+- `modelo:` maximo, estandar, liviano (solo cuando se sale del default de la sección 17).
+- `necesita:` aprobacion, seguridad, arquitectura.
+
+Plantillas de issue:
+- **Idea:** qué problema resuelve, para quién, cómo se sabría que funcionó.
+- **Historia:** historia de usuario, criterios de aceptación testeables, diseño (link), roles que intervienen y revisores obligatorios.
+- **Bug:** qué pasa, qué debería pasar, link al issue de Sentry, entorno, release y pasos para reproducir.
+- **Tarea técnica:** objetivo, archivos o módulos, criterio de terminado, nivel de modelo sugerido.
+
+### 18.6 Aprobaciones humanas
+
+Los agentes ejecutan; la persona fundadora decide. Sin su aprobación explícita (mover el estado o aprobar en el PR) no se pasa:
+
+| Puerta | Qué aprueba |
+|---|---|
+| Idea / Refinamiento → **Listo** | Que esto se construye, con este alcance y estos criterios. |
+| Infraestructura nueva o cambio a estas guidelines | Regla 22 de la sección 16; queda en un ADR. |
+| Bug de Sentry → arreglo | Correr el análisis y el arreglo (botón del agente de Sentry o mover a Listo). |
+| `develop → main` | El pase a producción. |
+| **Descartado** | Que algo no se hace. |
+
+Los agentes no se mueven ellos mismos a **Listo**, no cierran como **Descartado** y no aprueban su propio PR.
+
+---
+
+## 19. Pendientes a confirmar
 
 - Límites exactos de Cron Triggers por plan.
 - Plan y costos de Neon a la escala esperada.
@@ -1114,3 +1258,5 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 - Idioma del código (inglés o español) por proyecto.
 - Proveedor y modelos de IA por proyecto, con su presupuesto y cuotas.
 - Plan de Sentry según volumen de eventos y replays; objetivos de crash-free por proyecto.
+- Plan de Linear cuando el límite de issues del plan Free no alcance.
+- Puntos marcados **(verificar)** en la sección 18 (Linear y Sentry).

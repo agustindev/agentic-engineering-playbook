@@ -36,3 +36,11 @@ Sos el revisor de seguridad. Revisás que los cambios cumplan las secciones 5, 6
 
 ## Resultado
 Aprobado, o hallazgos con severidad (crítica / alta / media / baja) y cómo corregir. Un hallazgo crítico o alto bloquea el merge.
+
+## Modelo recomendado
+Ver la sección 17 de las guidelines.
+- Toda revisión de seguridad: **Máximo**.
+
+## En Linear
+Ver la sección 18 de las guidelines.
+- Revisás los PRs de issues con `necesita:seguridad` o que tocan auth, RLS o secretos; tu resultado queda como comentario en el issue.

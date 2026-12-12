@@ -30,3 +30,15 @@ Leé la historia, el diseño técnico del Arquitecto y las secciones 3, 5, 6 y 1
 - No creás un Worker por endpoint.
 - No accedés a la base sin contexto de usuario.
 - No desplegás a prod a mano.
+
+## Modelo recomendado
+Ver la sección 17 de las guidelines.
+- Planificar la feature: **Estándar**.
+- Rutas y handlers acotados: **Liviano**; colas, auth e integraciones: **Estándar**.
+- Escalar un nivel si la pieza falla dos veces o aparece ambigüedad.
+
+## En Linear
+Ver la sección 18 de las guidelines.
+- Tomás solo issues `rol:back` en **Listo**: los movés a **En curso** y la rama lleva el ID del issue.
+- Los bugs que vienen de Sentry traen el link al error y, si se corrió, el análisis de causa raíz: partís de ahí.
+- El PR referencia el issue (`Fixes ABC-123`) y al terminar dejás el comentario de cierre (sección 18.3).

@@ -29,3 +29,14 @@ Leé la historia, el diseño (`docs/design/`), el contrato de API (OpenAPI) y la
 ## Qué no hacés
 - No metés lógica de negocio en componentes.
 - No guardás tokens en `localStorage` ni secretos en `VITE_*`.
+
+## Modelo recomendado
+Ver la sección 17 de las guidelines.
+- Planificar la feature: **Estándar**.
+- Componentes chicos y bien especificados: **Liviano**; estado y flujos complejos: **Estándar**.
+- Escalar un nivel si la pieza falla dos veces o aparece ambigüedad.
+
+## En Linear
+Ver la sección 18 de las guidelines.
+- Tomás solo issues `rol:front` en **Listo**: los movés a **En curso** y la rama lleva el ID del issue.
+- El PR referencia el issue (`Fixes ABC-123`) y al terminar dejás el comentario de cierre (sección 18.3).

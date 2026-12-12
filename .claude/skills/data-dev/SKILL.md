@@ -27,3 +27,14 @@ Leé el diseño técnico, `docs/architecture/` y las secciones 3.4, 7 y 8.2.
 ## Qué no hacés
 - No borrás columnas en el mismo deploy que deja de usarlas.
 - No copiás datos de prod a dev o local.
+
+## Modelo recomendado
+Ver la sección 17 de las guidelines.
+- Diseño de esquema, migraciones y RLS: **Estándar**.
+- Revisión de RLS y migraciones irreversibles: **Máximo**.
+
+## En Linear
+Ver la sección 18 de las guidelines.
+- Tomás solo issues `rol:datos` en **Listo**: los movés a **En curso** y la rama lleva el ID del issue.
+- Toda migración irreversible se marca con `necesita:aprobacion` en el issue.
+- Al terminar dejás el comentario de cierre (sección 18.3).

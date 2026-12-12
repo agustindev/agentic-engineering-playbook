@@ -13,12 +13,15 @@
 - Datos: Neon Postgres (pgvector + RLS) vía Hyperdrive.
 - Auth: JWT verificado con `jose` (Better Auth, Neon Auth o Clerk).
 - Tooling: monorepo pnpm + Turborepo, GitHub Actions, Sentry, IA vía AI Gateway.
+- Gestión: Linear para tickets, proyectos, cycles y tablero del equipo de agentes; Sentry crea los bugs en Linear.
 
 **Procesos que resuelve**
 - Entornos dev y prod separados, deploy automático desde GitHub y manejo de secretos.
 - Seguridad de APIs, autenticación y datos (RLS).
 - Testing obligatorio, documentación automática y observabilidad con Sentry.
 - Code review con revisores obligatorios según lo que toca cada PR.
+- Qué modelo de IA usar en cada rol y fase: nivel alto para definir el pedido, modelos más simples para implementar en piezas chicas.
+- Gestión del trabajo en Linear para una empresa de una persona: cada tarea es un ticket que los agentes toman y cierran con PR, resumen y tiempo, con aprobación humana para lo que se construye y lo que va a prod.
 
 > **Si tu stack es otro**, este playbook no aplica tal cual: hay que adaptar las guidelines (`docs/guidelines/`) y los skills antes de usarlo.
 

@@ -19,8 +19,13 @@ Equipo de agentes (o personas) con roles fijos. Cada rol tiene un skill en `.cla
 
 ## Flujo de trabajo
 
+Todo el flujo vive en Linear (sección 18 de las guidelines): cada paso es un cambio de estado de un issue. Entre corchetes, el estado.
+
 ```
-Product Owner ──► historia + criterios de aceptación
+Idea / bug de Sentry ──► [Triage] ──► PO acepta mirarlo [Idea]
+      │
+      ▼
+Product Owner ──► historia + criterios de aceptación [En refinamiento]
       │
       ▼
 UX/UI ──► flujo y pantallas (si hay UI)
@@ -29,23 +34,28 @@ UX/UI ──► flujo y pantallas (si hay UI)
 Arquitecto ──► diseño técnico (si toca estructura) / ADR
       │
       ▼
-Devs (front / back / datos) ──► código + tests + docs en una rama feature/*
+Aprobación humana ──► [Listo]
       │
       ▼
-PR ──► CI (lint, typecheck, tests, docs)
+Devs (front / back / datos) ──► código + tests + docs en una rama feature/<ID> [En curso]
+      │
+      ▼
+PR ──► CI (lint, typecheck, tests, docs) [En revisión]
       │
       ▼
 Code review (ver CODE_REVIEW.md) ──► Code Reviewer + revisores obligatorios
       │
       ▼
-Merge a develop ──► deploy automático a dev ──► QA verifica criterios
+Merge a develop ──► deploy automático a dev ──► QA verifica criterios [En QA]
       │
       ▼
-PO acepta ──► PR develop → main (aprobación) ──► prod ──► DevOps monitorea (Sentry)
+PO acepta [Hecho] ──► PR develop → main (aprobación humana) ──► prod ──► DevOps monitorea (Sentry → Linear)
 ```
 
 ## Reglas
 
 - Un rol no hace el trabajo de otro: si un dev detecta un problema de producto, lo eleva al PO; si detecta algo estructural, al Arquitecto.
-- Cada tarea declara qué rol la toma y qué roles la revisan.
+- Cada tarea es un issue de Linear con el label `rol:*` del rol que la toma, y declara qué roles la revisan.
+- Un agente solo toma issues en **Listo**; al terminar deja el comentario de cierre (PR, resumen, nivel de modelo, tiempo). Las puertas de aprobación humana están en la sección 18.6 de las guidelines.
 - Las decisiones se registran: producto en `docs/business/`, técnicas en `docs/adr/`.
+- Cada rol usa el modelo que le corresponde según la fase (ver sección 17 de las guidelines): nivel alto para definir, niveles más livianos para implementar piezas chicas.
