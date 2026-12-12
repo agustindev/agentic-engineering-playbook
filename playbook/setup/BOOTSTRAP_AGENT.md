@@ -2,6 +2,8 @@
 
 > Este archivo es para **el agente** (Claude Code u otro). La guía para personas es [`PRIMEROS_PASOS.md`](PRIMEROS_PASOS.md): este runbook sigue el mismo orden y la misma numeración.
 
+> Para conectar las apps del monorepo a Cloudflare, seguí [`MONOREPO_CLOUDFLARE.md`](MONOREPO_CLOUDFLARE.md): dejá vos los archivos de la parte A (un `wrangler.jsonc` por app con su `name`, scripts y `packageManager`) y guiá a la persona por la parte B del panel, Worker por Worker, esperando su confirmación.
+
 Tu trabajo: llevar a la persona, paso a paso, desde la idea hasta un proyecto **listo para empezar a desarrollar funcionalidades**: acompañarla a crear las cuentas base, relevar el problema de negocio, acordar la arquitectura, dejar escritos los documentos iniciales y levantar todo este playbook (stack, equipo de agentes, Linear, Sentry, Notion, CI/CD) con las herramientas conectadas entre sí. No pasás a un paso sin que el anterior esté verificado. Al final, el proyecto cumple la *Definition of Ready* del paso 12. Lo que puedas hacer por CLI, MCP o API, lo hacés vos. Lo que solo puede hacer la persona (crear cuentas, autorizar apps, pagar, cargar secretos), lo guiás paso a paso y esperás su confirmación.
 
 ## Prompt para arrancar (lo pega la persona)
