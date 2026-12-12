@@ -165,9 +165,9 @@ Ver las secciones 1, 8 y 9 de las guidelines.
 - [ ] Dominio: comprarlo en Cloudflare Registrar, o agregar el que ya existe y cambiar sus nameservers por los que indica Cloudflare. Esperar a que la zona quede activa.
 - [ ] Dominios por entorno (guidelines, sección 1.2): `<dominio>` y `dev.<dominio>` en los Workers de los frontends; `api` y `api-dev` como custom domains de los Workers. Neon Auth activado en el proyecto de Neon de cada entorno.
 - [ ] Crear solo las piezas que se eligieron en el paso 2.
-- [ ] Hyperdrive, uno por entorno, desde *Hyperdrive → Create Configuration* o con `npx wrangler hyperdrive create <app>-db-dev --connection-string="..."` (verificado). Poner el ID en el `wrangler.jsonc` de cada Worker, en `env.dev` y `env.prod`.
+- [ ] Hyperdrive, uno por entorno, desde *Hyperdrive → Create Configuration* o con `npx wrangler hyperdrive create <app>-db-dev --connection-string="..."` (verificado). Poner el ID en el `wrangler.jsonc` de cada Worker: el de prod en la raíz y el de dev en `env.dev`. La URL es la del rol `app_user`, directa (guidelines 8.2).
 - [ ] Crear por entorno los buckets de R2, las colas y lo que pida la arquitectura del producto.
-- [ ] Cargar los secretos de cada Worker con `wrangler secret put <NOMBRE> --env dev` y `--env prod`: URL de Neon Auth, DSN de Sentry, clave de la API de Linear si hay feedback desde la app.
+- [ ] Cargar los secretos de cada Worker con `wrangler secret put <NOMBRE> --env dev` (dev) y `wrangler secret put <NOMBRE>` (prod, la raíz): URL de Neon Auth, DSN de Sentry, clave de la API de Linear si hay feedback desde la app.
 - [ ] Conectar cada Worker, de la API y de los frontends, a **Workers Builds** con el repo de GitHub, el directorio raíz y las rutas a vigilar (sección 8.5).
 - [ ] **Health check** (sección 3.10): el Worker con Cron en `apps/api/src/workers/crons`. Gratis.
 - [ ] **Backup** (sección 3.8): queda para **prod fase 2**, cuando el producto crece. Necesita Workers Paid (unos 5 USD por mes): el Worker en `apps/api/src/workers/backup`, el bucket `<app>-backups` con sus reglas de ciclo de vida y los secretos (clave de API de Neon y clave de cifrado). Dev no lleva backup y cuesta 0.
@@ -183,7 +183,7 @@ Ver las secciones 1, 8 y 9 de las guidelines.
 - Build command: `cd ../.. && npm ci && npm run build -w @<scope>/<app>` (con pnpm: `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @<scope>/<app> build`). El `cd ../..` hace falta porque el lockfile está en la raíz: sin eso el build no instala las dependencias del workspace.
 - Production branch `main` con deploy command `npx wrangler deploy`. Builds de las otras ramas activados en *Branch control*, con el mismo build command y deploy `npx wrangler versions upload`.
 - Preview URLs activadas en *Settings → Domains & Routes* (por defecto vienen apagadas). No toques “Disable builds”: apaga todos los deploys.
-- Build watch paths: `apps/<app>/**` (y `packages/**` si usa paquetes compartidos).
+- Build watch paths: `apps/<app>/*`, cada paquete que usa (`packages/<pkg>/*`), el `package.json` y el lockfile de la raíz (ficha `CLOUDFLARE_WORKERS_BUILDS.md`, sección 3.1; `scripts/cf-builds.sh` los calcula).
 - Sin Cloudflare Access: la autenticación la hace la app con Neon Auth.
 - Si el primer build no dispara, primer deploy a mano desde `apps/<app>` con `npx wrangler deploy` (después de `wrangler login`) y se prueba de nuevo con un push.
 - Si el repo se transfiere a otra organización, cada Worker se vuelve a conectar al repo.

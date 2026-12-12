@@ -169,7 +169,7 @@ Guardá lo elegido (sin datos personales innecesarios) en “Datos del proyecto�
 - Build command: `cd ../.. && npm ci && npm run build -w @<scope>/<app>` (con pnpm: `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @<scope>/<app> build`). El `cd ../..` hace falta porque el lockfile está en la raíz: sin eso el build no instala las dependencias del workspace.
 - Production branch `main` con deploy command `npx wrangler deploy`. Builds de las otras ramas activados en *Branch control*, con el mismo build command y deploy `npx wrangler versions upload`.
 - Preview URLs activadas en *Settings → Domains & Routes* (por defecto vienen apagadas). No toques “Disable builds”: apaga todos los deploys.
-- Build watch paths: `apps/<app>/**` (y `packages/**` si usa paquetes compartidos).
+- Build watch paths: `apps/<app>/*`, cada paquete que usa (`packages/<pkg>/*`), el `package.json` y el lockfile de la raíz (ficha `CLOUDFLARE_WORKERS_BUILDS.md`, sección 3.1; `scripts/cf-builds.sh` los calcula).
 - Sin Cloudflare Access: la autenticación la hace la app con Neon Auth.
 - Si el primer build no dispara, primer deploy a mano desde `apps/<app>` con `npx wrangler deploy` (después de `wrangler login`) y se prueba de nuevo con un push.
 - Si el repo se transfiere a otra organización, cada Worker se vuelve a conectar al repo.

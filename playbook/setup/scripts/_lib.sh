@@ -101,6 +101,21 @@ jsonc_field() {
     | sed -E "s/.*\"$key\"[[:space:]]*:[[:space:]]*\"?([^\",}]*)\"?.*$/\1/; s/[[:space:]]+$//"; } || true
 }
 
+# ---------------------------------------------------------------------------
+# Neon: dos proyectos, uno por entorno (guidelines 8.2). En infra.properties, neon.project_id es el de PROD
+# y neon.dev.project_id el de DEV. El contexto local del CLI vive en packages/db/.neon y apunta siempre a dev.
+# ---------------------------------------------------------------------------
+# neon_ctx_file → la ruta de packages/db/.neon si existe (vacío si no). Avisa si quedó un .neon en la raíz.
+neon_ctx_file() {
+  local root; root="$(repo_root)"
+  [[ -f "$root/.neon" ]] && warn ".neon está en la raíz: va en packages/db (guidelines, sección 14.8). No lo uso."
+  [[ -f "$root/packages/db/.neon" ]] && printf '%s' "$root/packages/db/.neon"
+  return 0
+}
+
+# url_role <url> → el usuario (rol) de una URL de Postgres, sin imprimir nada más de la URL.
+url_role() { sed -E 's#^[a-z]+://([^:@/]*).*#\1#' <<<"$1"; }
+
 # Lista las carpetas de apps con wrangler.jsonc (apps/<app>), o las que se pasen como argumento.
 list_apps() {
   local root; root="$(repo_root)"

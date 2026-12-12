@@ -65,6 +65,10 @@ Los watch paths dicen qué cambios disparan el build de ese Worker. Van **la car
 
 Workers auxiliares de `apps/api` (cron, colas): mismo Root directory `apps/api`, mismo build command que el api, y los deploy commands con `-c`: `npx wrangler deploy -c wrangler.<tipo>.jsonc` y `npx wrangler versions upload -c wrangler.<tipo>.jsonc`.
 
+### 3.3 Las previews y la base
+
+**Pendiente, a resolver en cada proyecto: las previews usan los bindings de prod.** El build de las ramas (`npx wrangler versions upload`, sin `--env`) toma la raíz del `wrangler.jsonc`, que es prod: una preview de la api lee y escribe la base de prod a través del Hyperdrive de prod (y usa el R2 y las colas de prod). El playbook todavía no tiene una receta probada para que usen dev. Hasta que el proyecto lo resuelva y lo anote en un ADR, tené en cuenta que probar en una preview es probar contra prod.
+
 ## 4. Checklist de verificación
 
 El agente marca cada línea en `SETUP_STATUS.md` (pasos 6.4 a 6.4.5) con cómo lo comprobó.

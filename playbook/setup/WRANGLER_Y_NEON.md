@@ -57,7 +57,7 @@ Con `--env dev` cada comando actúa sobre el entorno `dev` del `wrangler.jsonc`.
 
 | Comando | Cuándo | Qué mirar |
 |---|---|---|
-| `npx wrangler hyperdrive create <nombre> --connection-string="$URL"` | Una vez por entorno (`<producto>-db-dev`, `<producto>-db-prod`) | Prueba la conexión antes de crearse; si falla, la URL o la base están mal. Imprime el bloque con el `id` para el `wrangler.jsonc`. Pasale la URL desde una variable, nunca escrita en el comando. |
+| `npx wrangler hyperdrive create <nombre> --connection-string="$URL"` | Una vez por entorno (`<producto>-db-dev`, `<producto>-db-prod`), con la URL directa del rol `app_user` del proyecto de ese entorno | Prueba la conexión antes de crearse; si falla, la URL o la base están mal. Imprime el bloque con el `id` para el `wrangler.jsonc`. Pasale la URL desde una variable, nunca escrita en el comando. |
 | `npx wrangler hyperdrive list` | Verificar en **qué cuenta** quedó y que no haya duplicados | Corrélo con `CLOUDFLARE_ACCOUNT_ID` exportada. |
 | `npx wrangler hyperdrive get <id>` | Ver la configuración de uno | |
 | `npx wrangler hyperdrive delete <id>` | Borrar uno creado en la cuenta equivocada | Se borra desde **esa** cuenta. Preguntá antes. |
@@ -82,13 +82,13 @@ Se instala con npm (`npm i -g neonctl` o `npx neonctl`, **verificar el nombre de
 | `neon login` (alias `auth`) | Autenticar con el navegador | Alternativa sin navegador: la persona carga `NEON_API_KEY` en su terminal. El CLI busca en orden `--api-key`, `NEON_API_KEY`, el `credentials.json` del login y por último el navegador. |
 | `neon me` | Confirmar con qué usuario y organización estás | |
 | `neon orgs list` | Obtener el `org_id` | Va a `infra.properties` como `neon.org_id`. |
-| `neon projects list` | Ver los proyectos y su id | `neon.project_id`. |
-| `neon projects create --name <producto> --region-id aws-sa-east-1` | Crear el proyecto (si no lo creó la persona en el panel) | **(verificar** el flag de región con `--help`). Región: la más cercana a los usuarios; Argentina → São Paulo. |
-| `neon branches list` / `neon branches create --name dev` | Ramas: `production` para prod y otra para dev | **(verificar** los flags). |
+| `neon projects list` | Ver los proyectos y su id | Son dos: el de prod va a `neon.project_id` y el de dev a `neon.dev.project_id`. |
+| `neon projects create --name <producto>-prod --region-id aws-sa-east-1` (y lo mismo con `<producto>-dev`) | Crear los dos proyectos, uno por entorno (si no los creó la persona en el panel) | **(verificar** el flag de región con `--help`). Región: la más cercana a los usuarios; Argentina → São Paulo. |
+| `neon branches list` / `neon branches create --name dev` | Ramas: `production` en el proyecto de prod y `dev` en el de dev | **(verificar** los flags). |
 | `neon connection-string [rama]` (alias `cs`) | Obtener la URL de una rama | Por defecto da la **directa**; la del pooler lleva `-pooler` en el host (**verificar** el flag `--pooled`). No la imprimas en el chat: redirigila a `.env.local`. |
-| `neon init -y --org-id <org> --project-id <proyecto> --branch production --services postgres --package-manager npm` | Vincular el repo con el proyecto de Neon (lo usó una sesión real) | Se corre **desde `packages/db`** (guidelines, sección 14.8). Crea `.neon` (**tiene que estar en `.gitignore`**) y, si se acepta, `neon.ts` (se commitea), los dos en esa carpeta. Los flags salen de esa sesión (**verificar** con `neon init --help`). |
-| `neon env pull` | Escribir las variables de la rama (incluidas `DATABASE_URL` y `DATABASE_URL_UNPOOLED`) en `.env.local` | Desde `packages/db`: queda en `packages/db/.env.local`, que tiene que estar en `.gitignore`. Lo lee `drizzle.config.ts`. |
-| `neon deploy` | Alias de `config apply`: aplica la política de `neon.ts` a una rama | Solo si el proyecto usa `neon.ts`. |
+| `neon init -y --org-id <org> --project-id <proyecto de dev> --branch dev --services postgres --package-manager npm` | Vincular el repo con el proyecto de **dev** (lo usó una sesión real) | Se corre **desde `packages/db`** (guidelines, sección 14.8). `.neon` apunta siempre a dev: en la máquina no hay credenciales de prod. Crea `.neon` (**tiene que estar en `.gitignore`**) y, si se acepta, `neon.ts` (se commitea), los dos en esa carpeta. Los flags salen de esa sesión (**verificar** con `neon init --help`). |
+| `neon env pull` | Escribir las variables de la rama de dev (incluidas `DATABASE_URL` y `DATABASE_URL_UNPOOLED`) en `.env.local` | Desde `packages/db`: queda en `packages/db/.env.local`, que tiene que estar en `.gitignore`. Lo lee `drizzle.config.ts`. Son URLs del dueño de la base: para migraciones y seeds en local, **no** para Hyperdrive. |
+| `neon deploy` | Alias de `config apply`: aplica la política de `neon.ts` | Sin flags, al proyecto de `.neon` (dev). A prod: `neon deploy --project-id <proyecto de prod> --no-env-pull`, para que no escriba URLs de prod en `.env.local` (lo usó una sesión real; **verificar** con `--help`). |
 | `neon link` | Reemplaza a `set-context` (deprecado) para fijar el proyecto en la carpeta | |
 
 ## 3. Trampas que ya nos pasaron
@@ -100,13 +100,15 @@ Se instala con npm (`npm i -g neonctl` o `npx neonctl`, **verificar el nombre de
 5. **Workers placeholder.** Para conectar Workers Builds a una app que todavía no tiene código, se crea el Worker con un “Hello world” (`workers_dev: false`, `preview_urls: false`). El primer build real lo reemplaza. `scripts/cf-workers.sh --placeholder <app>`.
 6. **Driver.** La api usa `pg` (node-postgres) con drizzle a través del binding de Hyperdrive; la prueba es `npm run dev -w @<scope>/api` y un `GET /health` que llegue a Neon.
 7. **Workers Builds no se configura con Wrangler.** Una sesión intentó dejar los builds listos con Wrangler: no hay comandos para el Root directory, el build, las ramas, las previews ni los watch paths, y el permiso de `wrangler login` no alcanza para la API de Builds. Se cargaron los 13 campos a mano en el panel. Arreglo: `scripts/cf-builds.sh` imprime la checklist con los valores de cada Worker; la vía por API necesita un token de usuario con permiso de Workers Builds y está sin probar.
+8. **Un solo proyecto de Neon.** Las guidelines piden dos proyectos (prod y dev) pero la primera versión de los scripts suponía uno, y buscaba `.neon` en la raíz. Ahora: `neon.project_id` es prod, `neon.dev.project_id` es dev, `.neon` vive en `packages/db` y apunta a dev. `scripts/neon-hyperdrive.sh` avisa si `.neon` apunta a prod o si los dos ids son el mismo.
+9. **Las previews usan el Hyperdrive de prod (pendiente por proyecto).** El build de las ramas corre `npx wrangler versions upload` sin `--env`, así que toma la raíz del `wrangler.jsonc`, que es prod: la preview de la api lee y escribe la base de prod. No hay receta probada para que use dev. Cada proyecto lo resuelve y lo anota en un ADR; mientras tanto, probar en una preview es probar contra prod.
 
 ## 4. Qué va en cada lugar
 
 | Dato | Dónde |
 |---|---|
 | Token de Cloudflare, API key de Neon | Terminal de la persona o `.env.local` (ignorado) |
-| Connection strings de Neon | `packages/db/.env.local` (ignorado); en Cloudflare, dentro de Hyperdrive |
+| Connection strings de Neon | Las de dev del dueño: `packages/db/.env.local` (ignorado). Las de `app_user` para Hyperdrive: exportadas en la terminal de la persona solo mientras lo crea. Las de migración: secretos de GitHub. En Cloudflare, dentro de Hyperdrive |
 | Secretos de la app | `wrangler secret` (y `.dev.vars` local, ignorado) |
 | IDs: cuenta, Workers, Hyperdrive, Neon, Linear, Sentry | `infra.properties` (se commitea) |
 | IDs de bindings (Hyperdrive, KV, R2) | `wrangler.jsonc` de la app y `infra.properties` |

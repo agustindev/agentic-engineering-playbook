@@ -38,7 +38,7 @@ Tiene cuatro partes, en este orden, y no se le agregan otras:
 
 ### 2.3 La referencia rápida: `infra.properties`
 
-Además del registro, cada proyecto tiene **`infra.properties` en la raíz del repo**: todos los IDs de infraestructura a mano, en formato `clave=valor`, uno por línea. El ID de la cuenta de Cloudflare y su subdominio `workers.dev`, el nombre, tag y URL de cada Worker, los IDs de Hyperdrive y en qué cuenta quedaron, la organización, proyecto, región y ramas de Neon, el repo de GitHub, el workspace y team de Linear y los proyectos de Sentry. El formato y todas las claves están en [`infra.properties.example`](infra.properties.example).
+Además del registro, cada proyecto tiene **`infra.properties` en la raíz del repo**: todos los IDs de infraestructura a mano, en formato `clave=valor`, uno por línea. El ID de la cuenta de Cloudflare y su subdominio `workers.dev`, el nombre, tag y URL de cada Worker, los IDs de Hyperdrive y en qué cuenta quedaron, la organización de Neon, sus dos proyectos (`neon.project_id` es prod y `neon.dev.project_id` es dev), región y ramas, el repo de GitHub, el workspace y team de Linear y los proyectos de Sentry. El formato y todas las claves están en [`infra.properties.example`](infra.properties.example).
 
 - **Se commitea**, porque solo tiene IDs que no son secretos. Tokens, contraseñas y connection strings van en `.env.local` (ignorado por git).
 - **Lo crea el agente** junto con `SETUP_STATUS.md`, copiando el ejemplo, y **lo completa en cada paso** que produce un ID: el paso no está `hecho` hasta que su ID está anotado.
@@ -228,7 +228,7 @@ Este bloque tiene dos modos. En el **manual**, la persona hace cada paso en el p
 | 6.5 | Sacar la plataforma anterior (si se migra, por ejemplo Vercel) | persona | la app de esa plataforma ya no está instalada en la organización de GitHub; no quedan `vercel.json` ni `.vercel/` |
 | 6.6 | Dominio y DNS | persona | la zona está activa y el dominio responde con TLS |
 | 6.7 | Custom domains por entorno | los dos | `<dominio>`, `dev.<dominio>`, `api.<dominio>` responden |
-| 6.8 | Neon: proyectos dev y prod, roles y Neon Auth | los dos | la persona lo confirma; el health check llega a la base (6.10) |
+| 6.8 | Neon: proyectos dev y prod, roles y Neon Auth | los dos | dos proyectos, con `neon.project_id` (prod) y `neon.dev.project_id` (dev) en `infra.properties`; `packages/db/.neon` apunta a dev; el rol `app_user` sin `BYPASSRLS` existe en los dos; el health check llega a la base (6.10) |
 | 6.9 | Hyperdrive, R2, colas y secretos | los dos | los IDs están en los `wrangler.jsonc`; los secretos, cargados por la persona |
 | 6.10 | Health check | agente | el endpoint de salud de dev responde y llega a Neon |
 
@@ -248,7 +248,9 @@ Antes de correr comandos, el agente lee [`WRANGLER_Y_NEON.md`](WRANGLER_Y_NEON.m
 
 Neon (6.8) y lo que depende de la base (6.9, 6.10) pueden quedar `después` mientras se arma el resto: lo decide la persona.
 
-**6.8, dónde corre el CLI de Neon:** `neon init` y `neon env pull` se corren **desde `packages/db`**, no desde la raíz (guidelines, sección 14.8). Así `.neon`, `neon.ts` y el `.env.local` con las URLs de la base quedan en el paquete de la base: `neon.ts` se commitea y los otros dos están en `.gitignore`. La prueba de 6.8 suma `pnpm db:migrate` contra la rama de dev, que tiene que terminar sin error.
+**6.8, dónde corre el CLI de Neon:** `neon init` y `neon env pull` se corren **desde `packages/db`**, no desde la raíz (guidelines, sección 14.8). `neon init` se hace con el proyecto de **dev** (`--project-id <proyecto de dev> --branch dev`): en la máquina no hay credenciales de prod, y a prod `neon.ts` se aplica con `neon deploy --project-id <proyecto de prod> --no-env-pull`. Así `.neon`, `neon.ts` y el `.env.local` con las URLs de la base quedan en el paquete de la base: `neon.ts` se commitea y los otros dos están en `.gitignore`. La prueba de 6.8 suma `pnpm db:migrate` contra la rama de dev, que tiene que terminar sin error.
+
+**6.9, Hyperdrive:** uno por entorno, con la URL del rol `app_user` (no la de `neon env pull`), que la persona exporta en su terminal solo para correr `scripts/neon-hyperdrive.sh dev` o `prod`. El de prod va en la raíz del `wrangler.jsonc` de la api y el de dev en `env.dev`. **Pendiente por proyecto:** las previews de las ramas usan la raíz, o sea el Hyperdrive de prod; anotalo en las notas de `SETUP_STATUS.md` y no lo des por resuelto (guidelines 8.2).
 
 ### Bloques 7 a 12
 

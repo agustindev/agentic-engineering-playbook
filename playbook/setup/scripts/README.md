@@ -10,7 +10,7 @@ Se corren desde cualquier carpeta del repo del proyecto: `playbook/setup/scripts
 | `cf-workers.sh [app…]` | 6.3 | Construye y despliega cada app que todavía no tiene Worker. Con `--placeholder` crea un Worker "Hello world" sin URL pública para poder conectarlo a Builds antes de que haya código. Si el Worker ya existe, no lo toca (salvo `--deploy`). |
 | `cf-builds.sh [app…]` | 6.4 a 6.4.5 | **Wrangler no configura Workers Builds**, así que por defecto imprime la checklist del panel: los 13 campos de cada Worker con sus valores (nombre, repo, Root directory `apps/<app>`, build con `cd ../..`, `wrangler deploy` en `main`, `wrangler versions upload` en las otras ramas, builds de otras ramas, watch paths Include y Exclude, Preview URLs). Los watch paths los calcula de las dependencias y los anota en `infra.properties`. No necesita token. Con `<app> --api` intenta la API de Builds (**sin probar**, necesita un token de usuario con permiso de Workers Builds); si falta el token o el permiso, se detiene y muestra la checklist. |
 | `cf-secrets.sh <app> <archivo>` | 6.9 | Carga los secretos de un Worker con `wrangler secret bulk` desde un archivo local que escribió la persona. Se niega si el archivo no está en `.gitignore`. Muestra solo los nombres. |
-| `neon-hyperdrive.sh <dev\|prod>` | 6.8, 6.9 | Crea el Hyperdrive con la URL **sin pooler** de Neon que está en `.env.local`, en la cuenta del proyecto, y avisa si quedó uno con el mismo nombre en otra cuenta. Comprueba que el id esté en `apps/api/wrangler.jsonc`. |
+| `neon-hyperdrive.sh <dev\|prod>` | 6.8, 6.9 | Crea el Hyperdrive del entorno con la URL del rol `app_user`, **directa**, que la persona exporta en su terminal (`DATABASE_URL_APP_USER_DEV` o `_PROD`); avisa si trae otro rol o el pooler. Lo crea en la cuenta del proyecto y avisa si quedó uno con el mismo nombre en otra cuenta. Lee `packages/db/.neon` (que apunta a dev) y anota `neon.dev.project_id`; avisa si apunta a prod. Comprueba que el id esté en `apps/api/wrangler.jsonc` (prod en la raíz, dev en `env.dev`). |
 
 ## Reglas que cumplen todos
 
@@ -32,9 +32,14 @@ Así lo hizo la sesión del proyecto real, con el CLI de Neon (`neon`, verificar
 
 ```bash
 cd packages/db      # el CLI de Neon se corre desde el paquete de la base (guidelines, sección 14.8)
-neon init -y --org-id <org> --project-id <proyecto> --branch production --services postgres --package-manager npm
-neon env pull        # escribe packages/db/.env.local: tiene que estar en .gitignore, igual que .neon
+# Dos proyectos: <producto>-prod (rama production) y <producto>-dev (rama dev). .neon apunta a DEV.
+neon init -y --org-id <org> --project-id <proyecto de dev> --branch dev --services postgres --package-manager npm
+neon env pull        # escribe packages/db/.env.local (dev, rol dueño): tiene que estar en .gitignore, igual que .neon
+neon deploy          # aplica neon.ts a dev
+neon deploy --project-id <proyecto de prod> --no-env-pull   # a prod, sin escribir URLs de prod en .env.local
 ```
+
+En los dos proyectos se crea el rol `app_user` sin `BYPASSRLS` (guidelines 7.1). Para cada entorno, la persona exporta en su terminal la URL de `app_user`, directa, y corre `neon-hyperdrive.sh dev` o `prod`; después hace `unset`.
 
 La api usa el driver `pg` (node-postgres) con drizzle, a través de Hyperdrive. La prueba final es `npm run dev -w @<scope>/api` y un `GET /health` que llegue a Neon.
 

@@ -81,7 +81,7 @@ Dos entornos, **dev** y **prod**. Nada en el medio. Detalle en la sección 8.
 |---|---|---|
 | Rama de Git | `develop` | `main` |
 | Frontend | Worker de estáticos `<app>-<frontend>-dev`, rama `develop` → `dev.<dominio>` | Worker de estáticos `<app>-<frontend>`, rama `main` → `<dominio>` |
-| Workers | `wrangler deploy --env dev` (`<worker>-dev`) | `wrangler deploy --env prod` (`<worker>`) |
+| Workers | `wrangler deploy --env dev` (`<worker>-dev`) | `wrangler deploy`, la raíz del `wrangler.jsonc` (`<worker>`) |
 | API | `api-dev.<dominio>` | `api.<dominio>` |
 | Auth | Neon Auth del proyecto `<app>-dev` | Neon Auth del proyecto `<app>-prod` |
 | Base | Neon `<app>-dev` | Neon `<app>-prod` |
@@ -618,7 +618,7 @@ export async function withUser<T>(env: Env, user: AuthUser, fn: (tx: Tx) => Prom
 
 ### 8.2 Base de datos (Neon)
 
-- **Dos bases separadas**: recomendado dos proyectos de Neon, `<app>-dev` y `<app>-prod`, para aislar credenciales y costos.
+- **Dos proyectos de Neon, uno por entorno:** `<app>-prod` (rama `production`) y `<app>-dev` (rama `dev`), para aislar credenciales, costos y Neon Auth. En `infra.properties`, `neon.project_id` es el de **prod** y `neon.dev.project_id` el de **dev**. El contexto local del CLI de Neon (`packages/db/.neon`) apunta siempre a **dev** (sección 14.8).
 - Opcional: branches efímeros de Neon desde dev para cada PR, borrados al cerrar el PR.
 - **Migraciones:**
   - Se escriben en `/packages/db/migrations` (con `pnpm db:generate`) y se prueban local contra dev con `pnpm db:migrate` (sección 14.8).
@@ -631,6 +631,10 @@ wrangler hyperdrive create <app>-db-dev  --connection-string="$DATABASE_URL_APP_
 wrangler hyperdrive create <app>-db-prod --connection-string="$DATABASE_URL_APP_USER_PROD"
 ```
 
+Las dos URL son del rol `app_user` (sin `BYPASSRLS`), **directas** (sin `-pooler`: Hyperdrive hace el pooling) y de su proyecto. La persona las exporta en su terminal solo para crear el Hyperdrive y después las borra (`unset`): no se guardan en archivos. `playbook/setup/scripts/neon-hyperdrive.sh` las lee así y avisa si el rol no es `app_user`.
+
+**Pendiente, a resolver en cada proyecto: las previews usan los bindings de prod.** El build de las ramas (`npx wrangler versions upload`, sin `--env`) toma la raíz del `wrangler.jsonc`, que es prod: una preview de la api lee y escribe la base de prod a través del Hyperdrive de prod (y usa el R2 y las colas de prod). El playbook todavía no tiene una receta probada para que usen dev. Hasta que el proyecto lo resuelva y lo anote en un ADR, tené en cuenta que probar en una preview es probar contra prod.
+
 ### 8.3 Workers (API, auth, crons, consumers, webhooks)
 
 Cada Worker define sus entornos en su `wrangler.jsonc`:
@@ -642,31 +646,31 @@ Cada Worker define sus entornos en su `wrangler.jsonc`:
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  // La raíz es PROD: la usan `wrangler deploy` (rama main) y `wrangler versions upload` (las previews).
+  "routes": [{ "pattern": "api.<dominio>/*", "zone_name": "<dominio>" }],
+  "vars": { "APP_ENV": "prod", "AUTH_ISSUER": "<origen de NEON_AUTH_URL de prod>", "AUTH_AUDIENCE": "<origen de NEON_AUTH_URL de prod>",
+            "AUTH_JWKS_URL": "<NEON_AUTH_URL de prod>/.well-known/jwks.json" },
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<hyperdrive-prod-id>" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "<app>-prod" }],
+  "queues": { "producers": [{ "binding": "RESUMENES", "queue": "resumenes" }] },
   "env": {
     "dev": {
       "name": "<app>-api-dev",
       "routes": [{ "pattern": "api-dev.<dominio>/*", "zone_name": "<dominio>" }],
       "vars": { "APP_ENV": "dev", "AUTH_ISSUER": "<origen de NEON_AUTH_URL de dev>", "AUTH_AUDIENCE": "<origen de NEON_AUTH_URL de dev>",
                 "AUTH_JWKS_URL": "<NEON_AUTH_URL de dev>/.well-known/jwks.json" },
-      "hyperdrive": [{ "binding": "DB", "id": "<hyperdrive-dev-id>" }],
+      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<hyperdrive-dev-id>" }],
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "<app>-dev" }],
       "queues": { "producers": [{ "binding": "RESUMENES", "queue": "resumenes-dev" }] }
-    },
-    "prod": {
-      "name": "<app>-api",
-      "routes": [{ "pattern": "api.<dominio>/*", "zone_name": "<dominio>" }],
-      "vars": { "APP_ENV": "prod", "AUTH_ISSUER": "<origen de NEON_AUTH_URL de prod>", "AUTH_AUDIENCE": "<origen de NEON_AUTH_URL de prod>",
-                "AUTH_JWKS_URL": "<NEON_AUTH_URL de prod>/.well-known/jwks.json" },
-      "hyperdrive": [{ "binding": "DB", "id": "<hyperdrive-prod-id>" }],
-      "r2_buckets": [{ "binding": "FILES", "bucket_name": "<app>-prod" }],
-      "queues": { "producers": [{ "binding": "RESUMENES", "queue": "resumenes" }] }
     }
   }
 }
 ```
 
-- Los bindings **no se heredan** entre entornos: cada `env` declara todos los suyos.
-- Crons: `"triggers": { "crons": ["0 3 * * *"] }` dentro de cada `env`.
+- **La raíz es prod y `env.dev` es dev.** Así `npx wrangler deploy` (la rama `main` en Workers Builds) despliega prod sin `--env`, y dev se despliega con `--env dev`.
+- Los bindings **no se heredan**: `env.dev` declara todos los suyos.
+- Las previews de las ramas usan la raíz, o sea los bindings de prod: es un pendiente por proyecto (sección 8.2).
+- Crons: `"triggers": { "crons": ["0 3 * * *"] }` en la raíz y en `env.dev`.
 - Consumers: `"queues": { "consumers": [{ "queue": "resumenes-dev", "max_retries": 5, "dead_letter_queue": "resumenes-dev-dlq" }] }`.
 
 **Comandos (los corre el CI; a mano solo en dev):**
@@ -674,7 +678,7 @@ Cada Worker define sus entornos en su `wrangler.jsonc`:
 ```bash
 # Desplegar un Worker
 wrangler deploy --env dev  --config apps/api/wrangler.jsonc
-wrangler deploy --env prod --config apps/api/wrangler.jsonc         # solo desde CI
+wrangler deploy            --config apps/api/wrangler.jsonc         # prod (la raíz); solo desde CI
 wrangler deploy --env dev  --config apps/api/wrangler.crons.jsonc   # otro Worker de src/workers/
 
 # Logs en vivo
@@ -714,7 +718,7 @@ wrangler queues create resumenes     && wrangler queues create resumenes-dlq
 
 - **Sin script** (`main`): Cloudflare sirve los archivos sin ejecutar código, y esos requests son gratis y sin límite. Si hiciera falta lógica en el borde, se agrega un `main` mínimo; la lógica de negocio sigue en `apps/api`.
 - `_redirects` y `_headers` van en `public/` (Vite los copia a `dist/`), con el mismo formato que en Pages: sin regex y sin comodines dentro de un segmento.
-- Se conecta a **Workers Builds** como cualquier Worker: **directorio raíz** (`apps/backoffice`), comando de build (`pnpm --filter backoffice build`), comando de deploy (`npx wrangler deploy`) y **rutas a vigilar**: `apps/backoffice/**`, `packages/shared/**`, `packages/ui/**`. Wrangler es dependencia de la app, no global.
+- Se conecta a **Workers Builds** como cualquier Worker, con la ficha `playbook/setup/CLOUDFLARE_WORKERS_BUILDS.md` y a mano en el panel: **directorio raíz** `apps/backoffice`, build `cd ../.. && npm ci && npm run build -w @<scope>/backoffice` (o el de pnpm de la ficha), deploy `npx wrangler deploy` y **rutas a vigilar** `apps/backoffice/*`, los paquetes que usa (`packages/ui/*`, `packages/shared/*`), `package.json` y el lockfile. Wrangler es dependencia de la app, no global.
 - **Ramas:** `main` → `npx wrangler deploy` (prod, `<dominio>` como custom domain del Worker); `develop` → `npx wrangler deploy --env dev` (`dev.<dominio>`). Las ramas de los PRs suben una versión sin desplegarla (`npx wrangler versions upload`, lo que hace Workers Builds con los *preview builds*) y obtienen una URL de preview que apunta a la API de dev.
 - Variables `VITE_*`: se resuelven en el build y son públicas (nunca secretos). Van en `.env.production` y `.env.dev` de Vite, y el build elige el modo según la rama (`WORKERS_CI_BRANCH` de Workers Builds **(verificar)**).
 - Rollback: `wrangler rollback --name <app>-backoffice` o desde *Deployments* en el panel del Worker.
@@ -734,8 +738,8 @@ wrangler queues create resumenes     && wrangler queues create resumenes-dlq
 
 **Configuración de cada Worker en Workers Builds:**
 - Repo y **directorio raíz** (`apps/api`), el mismo para todos los Workers de la API: cada uno es una conexión aparte de Workers Builds que cambia solo el archivo de Wrangler.
-- Rama `develop` → comando `npx wrangler deploy --env dev`; rama `main` → `npx wrangler deploy --env prod`. Para los Workers de `src/workers/`, el mismo comando con `-c wrangler.<worker>.jsonc` **(verificar** que Workers Builds acepte varias conexiones con el mismo directorio raíz**)**.
-- **Rutas a vigilar** de cada Worker: lo suyo y los paquetes que usa. El Worker HTTP: `apps/api/src/index.ts`, `apps/api/src/routes/**`, `apps/api/src/schemas/**`, `apps/api/wrangler.jsonc`, `packages/core/**`, `packages/db/**`, `packages/auth-guard/**`, `packages/shared/**`. Uno de `src/workers/`: `apps/api/src/workers/<worker>/**`, `apps/api/wrangler.<worker>.jsonc` y sus paquetes.
+- Rama `develop` → comando `npx wrangler deploy --env dev`; rama `main` → `npx wrangler deploy` (la raíz del `wrangler.jsonc` es prod). Para los Workers de `src/workers/`, el mismo comando con `-c wrangler.<worker>.jsonc` **(verificar** que Workers Builds acepte varias conexiones con el mismo directorio raíz**)**.
+- **Rutas a vigilar** (Build watch paths) de cada Worker: su carpeta, cada paquete que usa y el `package.json` y el lockfile de la raíz, como en la ficha `playbook/setup/CLOUDFLARE_WORKERS_BUILDS.md` (sección 3.1). El Worker HTTP: `apps/api/*`, `packages/db/*` (y los demás paquetes que use), `package.json` y `package-lock.json`. `playbook/setup/scripts/cf-builds.sh` los calcula. Wrangler no configura Workers Builds: estos campos se cargan en el panel.
 - Los secretos de runtime siguen en `wrangler secret` (sección 9), no en el build.
 
 **Orden y seguridad:**
@@ -822,7 +826,7 @@ jobs:
 |---|---|
 | "Desplegá la función X en dev" | Commit + push a `develop` (o `wrangler deploy --env dev --config apps/X/wrangler.jsonc` en local). |
 | "Pasá a prod" | PR `develop` → `main`, checks en verde, aprobar, merge. Cloudflare despliega lo que cambió y Actions corre las migraciones. |
-| "Nuevo Worker" | Crear `apps/api/src/workers/<nombre>/` y `apps/api/wrangler.<nombre>.jsonc` con `env.dev` y `env.prod` completos; crear sus recursos y secretos en ambos entornos; conectarlo en Workers Builds con su directorio raíz y rutas a vigilar. |
+| "Nuevo Worker" | Crear `apps/api/src/workers/<nombre>/` y `apps/api/wrangler.<nombre>.jsonc` con prod en la raíz y `env.dev` completos; crear sus recursos y secretos en ambos entornos; conectarlo en Workers Builds con su directorio raíz y rutas a vigilar. |
 | "Nueva tabla" | Migración con RLS en `/packages/db/migrations`, push a `develop`, verificar en dev, después a prod. |
 | "Nuevo secreto" | Ver sección 9. Cargarlo en dev y en prod antes del deploy que lo usa. |
 | "Algo se rompió en prod" | `wrangler rollback` del Worker (de la API o del frontend); revisar `wrangler tail`; arreglar en `develop`. |
@@ -836,7 +840,7 @@ jobs:
 
 | Secreto | Dónde | Quién lo usa |
 |---|---|---|
-| Secretos de runtime de cada Worker | `wrangler secret put <NOMBRE> --env dev` / `--env prod` | El Worker en ejecución |
+| Secretos de runtime de cada Worker | `wrangler secret put <NOMBRE> --env dev` (dev) / `wrangler secret put <NOMBRE>` (prod, la raíz) | El Worker en ejecución |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub Environments `dev` y `prod` (solo si se usa el patrón todo-desde-Actions) | El CI |
 | `DATABASE_URL_MIGRATIONS` (rol `app_owner`, URL directa sin pooler) | GitHub Environments `dev` y `prod`, distinta en cada uno | El CI, solo para migrar |
 | URLs de la rama de dev de Neon | `packages/db/.env.local` (lo escribe `neon env pull`), en `.gitignore` | `drizzle-kit` y los seeds en local (sección 14.8) |
@@ -857,8 +861,8 @@ jobs:
 ```bash
 # Cargar un secreto en ambos entornos
 wrangler secret put AUTH_PRIVATE_KEY --env dev  --config apps/api/wrangler.auth.jsonc
-wrangler secret put AUTH_PRIVATE_KEY --env prod --config apps/api/wrangler.auth.jsonc
-wrangler secret list --env prod --config apps/api/wrangler.auth.jsonc
+wrangler secret put AUTH_PRIVATE_KEY            --config apps/api/wrangler.auth.jsonc   # prod (la raíz)
+wrangler secret list                            --config apps/api/wrangler.auth.jsonc
 ```
 
 ---
@@ -1415,9 +1419,9 @@ El `package.json` raíz los expone para no tener que entrar a la carpeta: `"db:m
 5. Toda migración es compatible hacia atrás (sección 8.2) y un archivo ya mergeado no se edita: si hay que corregir, va una migración nueva.
 
 **Los archivos del CLI de Neon.** `neon init` (y `neon link`) se corre **desde `packages/db`**, no desde la raíz, así sus archivos quedan con la base:
-- `.neon`: el contexto local (organización, proyecto y rama fijada). Es de cada máquina: va en `.gitignore`. El CLI lo busca hacia arriba, así que los comandos `neon` funcionan desde `packages/db` y sus subcarpetas; desde la raíz, se corren con `cd packages/db` o `pnpm --filter @<scope>/db exec neon …`.
-- `neon.ts`: la política de Neon como código (servicios como Auth o Data API y la configuración de cada rama), que se aplica con `neon deploy`. No tiene secretos: **se commitea**, porque describe la base igual que las migraciones. Tiene que estar al lado de `.neon`: el CLI no lo busca en carpetas superiores.
-- `.env.local`: `neon env pull` escribe `DATABASE_URL` (con pooler) y `DATABASE_URL_UNPOOLED` (directa). Va en `.gitignore`. Lo usan `drizzle.config.ts` y los seeds; los Workers no, porque en local se conectan por Hyperdrive con `localConnectionString` (sección 15.3).
+- `.neon`: el contexto local (organización, proyecto y rama fijada). Apunta al proyecto de **dev** (`neon init --project-id <proyecto de dev> --branch dev`): en la máquina no hay credenciales de prod. Es de cada máquina: va en `.gitignore`. El CLI lo busca hacia arriba, así que los comandos `neon` funcionan desde `packages/db` y sus subcarpetas; desde la raíz, se corren con `cd packages/db` o `pnpm --filter @<scope>/db exec neon …`.
+- `neon.ts`: la política de Neon como código (servicios como Auth o Data API y la configuración de cada rama), que se aplica con `neon deploy`: sin más flags va al proyecto de `.neon` (dev); a prod, solo con `neon deploy --project-id <proyecto de prod> --no-env-pull`, para que las URLs de prod no se escriban en `.env.local` (así se hizo en un proyecto real; verificar los flags con `neon deploy --help`). En ese proyecto, `neon.ts` dejó la rama principal sin vencimiento y las demás con 7 días. No tiene secretos: **se commitea**, porque describe la base igual que las migraciones. Tiene que estar al lado de `.neon`: el CLI no lo busca en carpetas superiores.
+- `.env.local`: `neon env pull` escribe `DATABASE_URL` (con pooler) y `DATABASE_URL_UNPOOLED` (directa), de dev y con el rol dueño de la base: sirven para las migraciones y los seeds en local, **no** para Hyperdrive, que va con `app_user` (sección 8.2). Va en `.gitignore`. Lo usan `drizzle.config.ts` y los seeds; los Workers no, porque en local se conectan por Hyperdrive con `localConnectionString` (sección 15.3).
 - Las dependencias que agrega `neon init` (`@neon/config`, `@neon/env`) quedan en el `package.json` de `packages/db`, no en el de la raíz.
 - El `.gitignore` de la raíz lleva `.neon` y `.env.local` **sin barra al principio**, para que tapen esos archivos en cualquier carpeta. `.env.local` de la raíz sigue siendo solo para el token de Cloudflare del modo automatizado (`playbook/setup/CLOUDFLARE_AUTOMATIZADO.md`); las URLs de la base van en el de `packages/db`.
 
@@ -1494,7 +1498,7 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 10. Mensajes de cola idempotentes, con IDs y contexto.
 11. Cambios de esquema solo por migración versionada y compatible hacia atrás.
 12. Nada de secretos en código, `vars`, `VITE_*`, logs ni respuestas.
-13. Todo Worker nuevo declara `env.dev` y `env.prod` completos.
+13. Todo Worker nuevo declara prod en la raíz y `env.dev`, cada uno con todos sus bindings.
 14. Nunca desplegar a prod a mano: prod solo por merge a `main`.
 15. En el front: organizar por feature, componentes de presentación sin fetch, datos del servidor con TanStack Query, JWT solo en memoria.
 16. Todo cambio sale con tests (sección 10): caso feliz, input inválido, sin auth y recurso ajeno como mínimo. Un flujo crítico nuevo o cambiado sale con su e2e de Playwright (sección 10.1).

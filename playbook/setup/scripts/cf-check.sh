@@ -54,7 +54,7 @@ while IFS= read -r f; do
 done < <(find "$root/apps" -maxdepth 2 -name 'wrangler*.jsonc' 2>/dev/null | sort)
 
 # 5. Lo que nunca se commitea está ignorado (infra.properties SÍ se commitea: solo tiene IDs).
-for p in .env.local .neon .secrets.dev.json .secrets.prod.json .dev.vars; do
+for p in .env.local .neon packages/db/.neon packages/db/.env.local .secrets.dev.json .secrets.prod.json .dev.vars; do
   if git -C "$root" check-ignore -q "$p"; then ok "$p está en .gitignore."
   else warn "$p no está en .gitignore. Agregalo."; fail=1; fi
 done

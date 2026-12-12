@@ -49,12 +49,17 @@ queue.name=
 kv.cache.id=
 
 # --- Neon ---
+# Dos proyectos, uno por entorno (guidelines 8.2). neon.project_id es el de PROD; neon.dev.project_id, el de DEV.
+# packages/db/.neon apunta siempre al de dev. neon.branch.prod vive en el proyecto de prod y neon.branch.dev en el de dev.
+# db_role: el rol con el que se conecta Hyperdrive en los dos (sin BYPASSRLS).
 neon.org_id=org-<…>
-neon.project_id=<…>
 neon.region=aws-sa-east-1
 neon.database=<base>
+neon.project_id=<…>
 neon.branch.prod=production
+neon.dev.project_id=<…>
 neon.branch.dev=dev
+neon.db_role=app_user
 neon.auth=si
 
 # --- Linear ---

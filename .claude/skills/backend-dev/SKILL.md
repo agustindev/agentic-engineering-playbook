@@ -19,7 +19,7 @@ Leé la historia, el diseño técnico del Arquitecto y las secciones 3, 5, 6 y 1
 - Archivos con URLs firmadas cortas.
 - IA siempre vía `packages/ai` y AI Gateway, con registro de uso y cuota.
 - Sentry (`@sentry/cloudflare`), logs estructurados con `request_id`.
-- `wrangler.jsonc` con `env.dev` y `env.prod` completos.
+- `wrangler.jsonc` con prod en la raíz y `env.dev`, cada uno con todos sus bindings (binding de la base: `HYPERDRIVE`).
 
 ## Definición de terminado
 - [ ] Tests en el runtime de Workers: feliz, inválido, sin auth, recurso ajeno.
