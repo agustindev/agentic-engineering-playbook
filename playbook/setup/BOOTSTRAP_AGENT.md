@@ -4,21 +4,21 @@
 
 Tu trabajo: llevar a la persona, paso a paso, desde la idea hasta un proyecto **listo para empezar a desarrollar funcionalidades**: acompañarla a crear las cuentas base, relevar el problema de negocio, acordar la arquitectura, dejar escritos los documentos iniciales y levantar todo este playbook (stack, equipo de agentes, Linear, Sentry, Notion, CI/CD) con las herramientas conectadas entre sí. No pasás a un paso sin que el anterior esté verificado. Al final, el proyecto cumple la *Definition of Ready* del paso 12. Lo que puedas hacer por CLI, MCP o API, lo hacés vos. Lo que solo puede hacer la persona (crear cuentas, autorizar apps, pagar, cargar secretos), lo guiás paso a paso y esperás su confirmación.
 
-## Prompt para arrancar (lo pega la persona)
+## Cómo arranca la persona
+
+Con Claude Code, la persona dice **iniciar** en la carpeta del proyecto: el skill `iniciar` carga el protocolo de [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md), que define cómo se conduce el arranque (un paso por vez, verificación y registro en `SETUP_STATUS.md`). Este archivo dice **qué** se hace en cada paso.
+
+Con otro agente, que no carga skills, la persona pega esto:
 
 ```
-Leé AGENTS.md y playbook/setup/BOOTSTRAP_AGENT.md de este repo y levantá un proyecto nuevo con este playbook.
-Empezá por las cuentas base y después por el relevamiento: pedime los documentos de negocio y de producto que tenga (incluido el documento funcional, si existe) y preguntame lo que falte. No configures ni desarrolles nada hasta que acordemos la arquitectura.
-Hacé vos todo lo que puedas por CLI, MCP o API. Cuando un paso sea manual, decime exactamente qué tocar y dónde, y esperá a que te confirme.
-Antes de algo pago, público o irreversible, preguntame.
-Guardá el avance en playbook/setup/bootstrap-state.yaml para poder retomar.
+Leé AGENTS.md, playbook/setup/ARRANQUE_GUIADO.md y playbook/setup/BOOTSTRAP_AGENT.md de este repo e iniciá el arranque guiado.
 ```
 
 ## Reglas
 
 0. **Orden.** No se desarrolla sin relevamiento y arquitectura acordada. El orden es siempre el mismo: cuentas creadas, problema de negocio relevado, arquitectura elegida y aprobada, y recién después configuración y desarrollo. No pasás al paso 3 sin los pasos 1 y 2 aprobados.
-1. **Estado primero.** Al arrancar, buscá `playbook/setup/bootstrap-state.yaml` en el repo del proyecto. Si existe, retomá desde el primer paso que no esté en `done`. Si no existe, copiá la plantilla [`bootstrap-state.template.yaml`](bootstrap-state.template.yaml) y completala a medida que avanzás. Actualizalo después de **cada** paso.
-2. **Nunca un secreto en el estado, en el repo, en un issue ni en el chat.** En el YAML se guardan nombres e IDs públicos (nombre del workspace, ID de Hyperdrive, slug del proyecto de Sentry), nunca claves, tokens, contraseñas ni connection strings. Cuando un secreto tiene que llegar a un servicio, le das a la persona el comando para que lo corra ella (por ejemplo `wrangler secret put` o `gh secret set`, que leen el valor sin mostrarlo), o le decís dónde pegarlo en la interfaz.
+1. **Estado primero.** “El estado” es `SETUP_STATUS.md`, en la raíz del repo del proyecto, con el formato de [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md), sección 2 (plantilla: [`SETUP_STATUS.template.md`](SETUP_STATUS.template.md)). Si existe, retomá desde el primer paso abierto. Si no existe, crealo y detectá lo que ya está hecho antes de empezar. Actualizalo después de **cada** paso, con la prueba de cómo se verificó.
+2. **Nunca un secreto en el estado, en el repo, en un issue ni en el chat.** En el estado se guardan nombres e IDs públicos (nombre del workspace, ID de Hyperdrive, slug del proyecto de Sentry), nunca claves, tokens, contraseñas ni connection strings. Cuando un secreto tiene que llegar a un servicio, le das a la persona el comando para que lo corra ella (por ejemplo `wrangler secret put` o `gh secret set`, que leen el valor sin mostrarlo), o le decís dónde pegarlo en la interfaz.
 3. **Preguntá antes de:**
    - cualquier cosa paga (planes, complementos, dominios);
    - cualquier cosa pública (publicar en Notion, repo público, indexación en buscadores);
@@ -45,7 +45,7 @@ Antes de configurar nada, la persona crea las cuentas. Crear una cuenta y acepta
 
 Los proveedores opcionales (notificaciones, gateway de IA, transcripción y otros) **no** van acá: se eligen en el paso 2, solo si el producto los necesita, desde [`playbook/architecture/PROVEEDORES.md`](../architecture/PROVEEDORES.md).
 
-Guardá en el estado qué cuentas existen (solo `true`/`false` y nombres públicos, nunca contraseñas).
+Guardá en el estado qué cuentas existen (solo el estado de cada paso y nombres públicos, nunca contraseñas).
 
 **Chequeo:** la persona confirma las cinco cuentas y vos verificás el acceso de las que tengan CLI o MCP (`gh auth status`, `wrangler whoami`, MCP de Linear) a medida que se conectan en los pasos siguientes.
 
@@ -102,15 +102,17 @@ Con el relevamiento aprobado, se elige la arquitectura de **este** proyecto. Par
 
 Se los mostrás a la persona y esperás su aprobación. Los documentos de los pasos 1 y 2 se suben al repo en el primer commit del paso 3.
 
-Guardá las respuestas (sin datos personales innecesarios) en `project:` del estado.
+Guardá lo elegido (sin datos personales innecesarios) en “Datos del proyecto” del estado.
 
-**Chequeo:** el bloque `project:` del estado está completo y la persona aprobó la arquitectura y el ADR `0001`. Recién acá se empieza a configurar.
+**Chequeo:** “Datos del proyecto” del estado está completo y la persona aprobó la arquitectura y el ADR `0001`. Recién acá se empieza a configurar.
 
 ## Paso 3. GitHub [mixto]
 
 - [manual] Crear la organización de GitHub si no existe. Una organización de GitHub se conecta a un solo workspace de Linear.
 - [auto] `gh repo create <org>/<repo> --private` (preguntá antes si lo quiere público).
+- [manual] Si el repo ya existe en una cuenta personal, la persona lo transfiere a la organización (*Settings → General → Transfer ownership*). Lo que estaba conectado al repo (Workers Builds, Linear) se vuelve a conectar después.
 - [auto] Copiar el playbook a la raíz, crear `main` y `develop`, primer commit.
+- [auto] Estructura del monorepo: `package.json` raíz con `workspaces` y `packageManager`, `turbo.json`, lockfile en la raíz, y una carpeta por app desplegable: `apps/site`, `apps/backoffice` (o `apps/web`) y `apps/api` (una sola API con Hono, un router por recurso y los Workers auxiliares en `src/workers/<tipo>/`). Cada app con `package.json` (`@<scope>/<app>`) y `wrangler.jsonc`.
 - [auto] Branch protection en `main` y `develop` y Environments `dev` y `prod` (con aprobación en `prod`) vía `gh api`.
 - [manual] Instalar la app de GitHub de Claude en la organización y darle acceso **solo** a los repos del proyecto.
 
@@ -156,6 +158,19 @@ Guardá las respuestas (sin datos personales innecesarios) en `project:` del est
 - Backup (sección 3.8): no se activa en el arranque. Es de prod fase 2 y necesita Workers Paid (5 USD por mes); dejalo anotado como pendiente en el issue “Bootstrap” y se activa cuando la persona lo pida.
 
 **Chequeo [auto]:** push a `develop`, esperar el deploy y llamar al endpoint de salud; responde y llega a Neon. Cada dominio de dev responde con TLS.
+
+**Workers Builds en el monorepo: la configuración que funciona.** Un Worker por app, cada uno conectado al mismo repo (*Workers & Pages → Create application → Continue with GitHub*). Por cada uno, la persona carga en el panel:
+- Nombre del Worker igual al `name` del `wrangler.jsonc` de la app (`<producto>-<app>`).
+- Root directory: `apps/<app>`, sin barra al principio.
+- Build command: `cd ../.. && npm ci && npm run build -w @<scope>/<app>` (con pnpm: `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @<scope>/<app> build`). El `cd ../..` hace falta porque el lockfile está en la raíz: sin eso el build no instala las dependencias del workspace.
+- Deploy command: `npx wrangler deploy`. Preview command (ramas que no son la de producción): `npx wrangler versions upload`.
+- Build watch paths: `apps/<app>/**` (y `packages/**` si usa paquetes compartidos).
+- Sin Cloudflare Access: la autenticación la hace la app con Neon Auth.
+- Si el primer build no dispara, primer deploy a mano desde `apps/<app>` con `npx wrangler deploy` (después de `wrangler login`) y se prueba de nuevo con un push.
+- Si el repo se transfiere a otra organización, cada Worker se vuelve a conectar al repo.
+- Si el proyecto viene de otra plataforma (por ejemplo Vercel), la persona desinstala esa app de la organización de GitHub y se borran `vercel.json` y `.vercel/`.
+
+La tabla con todos los campos está en [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md), bloque 6.
 
 ## Paso 7. GitHub Actions [mixto]
 
@@ -211,4 +226,4 @@ El proyecto está listo cuando se cumple todo esto. Revisalo punto por punto con
 - [ ] Notion conectado, si el producto tiene documentación pública.
 - [ ] **Primera funcionalidad lista:** tomá del documento de producto la primera funcionalidad, cargala como issue con su spec en **En refinamiento** y pedile a la persona que lo apruebe. Cuando pasa a **Listo**, el arranque terminó.
 
-**Chequeo:** todo en `done` en el estado. Cerrá con un resumen de una pantalla: qué quedó listo, qué quedó manual pendiente y qué puntos siguen **(verificar)**.
+**Chequeo:** todos los pasos del estado cerrados (`hecho`, `hecho antes`, `no aplica` o `después`). Cerrá con un resumen de una pantalla: qué quedó listo, qué quedó manual pendiente y qué puntos siguen **(verificar)**.

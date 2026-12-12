@@ -18,7 +18,21 @@ Así cada proyecto se construye igual, cualquier agente sabe cómo trabajar en �
 
 > **Regla: no se desarrolla sin relevamiento y arquitectura acordada.** Primero las cuentas, después el problema de negocio, después la arquitectura, y recién ahí la configuración y el código.
 
-Abrís Claude Code (u otro agente) en una carpeta nueva con este playbook y pegás el prompt de [`playbook/setup/BOOTSTRAP_AGENT.md`](playbook/setup/BOOTSTRAP_AGENT.md). El agente te lleva por estos pasos en orden: hace lo que puede por CLI y MCP, te dice exactamente qué tocar en lo manual, verifica cada paso antes de seguir y guarda el avance para retomar. Si preferís hacerlo a mano, la misma lista con checklist está en [`playbook/setup/PRIMEROS_PASOS.md`](playbook/setup/PRIMEROS_PASOS.md).
+**Abrís Claude Code y decís “iniciar”.** Nada más:
+
+```
+git clone <url-de-este-repo> <nombre-del-proyecto>
+cd <nombre-del-proyecto>
+claude
+```
+
+y escribís **iniciar**. Si el repo del proyecto ya existe, abrís Claude Code en él y escribís: *“Traé el playbook de <url-de-este-repo> a este repo y después iniciar”*.
+
+Desde ahí te guía el agente, de a **un paso por vez**: te dice qué sigue, hace lo que puede por CLI y MCP, te dice exactamente qué tocar en lo que es tuyo (cuentas, permisos, `wrangler login`, secretos), verifica cada paso antes de pasar al siguiente y deja registro en **`SETUP_STATUS.md`**, en la raíz del proyecto: cada paso con su estado, la fecha y cómo se comprobó. Si cortás, volvés a decir **iniciar** y sigue donde quedó; si el proyecto ya tenía cosas hechas, las detecta, las verifica y las marca. Cómo lo conduce: [`ARRANQUE_GUIADO.md`](playbook/setup/ARRANQUE_GUIADO.md). Qué hace en cada paso: [`BOOTSTRAP_AGENT.md`](playbook/setup/BOOTSTRAP_AGENT.md). Si preferís hacerlo a mano, la misma lista con checklist está en [`PRIMEROS_PASOS.md`](playbook/setup/PRIMEROS_PASOS.md).
+
+Cada proyecto lleva su copia del playbook. Cuando el playbook cambia, decís **actualizar el playbook** y el agente trae lo nuevo sin pisar lo que es del proyecto ([`ARRANQUE_GUIADO.md`](playbook/setup/ARRANQUE_GUIADO.md), sección 7).
+
+Los pasos, en orden:
 
 0. **Cuentas base.** Creás las cuentas de GitHub, Linear, Cloudflare, Neon y Sentry (registrarte y aceptar términos lo hacés vos; el agente te guía y después conecta todo). Los proveedores opcionales se eligen más adelante.
 1. **Relevamiento del negocio.** Qué problema resuelve, para quién y qué tiene que cubrir. Te pide los documentos que tengas (problemática, definición de producto, pitch y, opcional, un [documento funcional](playbook/business/FUNCIONAL.md) con módulos y casos de uso) y pregunta lo que falte. Produce el documento de negocio.
@@ -90,7 +104,7 @@ Los diagramas están en inglés, con los nombres de los estados tal como se ven 
 | Para… | Leé |
 |---|---|
 | Que un agente sepa cómo trabajar | [`AGENTS.md`](AGENTS.md) |
-| Arrancar un proyecto | [`BOOTSTRAP_AGENT.md`](playbook/setup/BOOTSTRAP_AGENT.md) (con agente) o [`PRIMEROS_PASOS.md`](playbook/setup/PRIMEROS_PASOS.md) (a mano) |
+| Arrancar un proyecto | Decir **iniciar** en Claude Code ([`ARRANQUE_GUIADO.md`](playbook/setup/ARRANQUE_GUIADO.md) y [`BOOTSTRAP_AGENT.md`](playbook/setup/BOOTSTRAP_AGENT.md)) o a mano con [`PRIMEROS_PASOS.md`](playbook/setup/PRIMEROS_PASOS.md) |
 | Stack, patrones, seguridad, despliegue y convenciones | [`ENGINEERING_GUIDELINES.md`](playbook/guidelines/ENGINEERING_GUIDELINES.md) |
 | Elegir la arquitectura de un proyecto | [`PLANTILLAS.md`](playbook/architecture/PLANTILLAS.md) y [`PROVEEDORES.md`](playbook/architecture/PROVEEDORES.md) |
 | Saber cuánto cuesta | [`COSTOS.md`](playbook/architecture/COSTOS.md) |
@@ -99,11 +113,14 @@ Los diagramas están en inglés, con los nombres de los estados tal como se ven 
 ```
 /
 ├─ AGENTS.md                         → punto de entrada para cualquier agente: reglas, equipo, flujo
+├─ CLAUDE.md                         → lo carga Claude Code: importa AGENTS.md y activa “iniciar”
 ├─ README.md                         → este archivo
 ├─ playbook/
 │  ├─ setup/PRIMEROS_PASOS.md        → arranque de un proyecto con checklist, para hacerlo a mano
-│  ├─ setup/BOOTSTRAP_AGENT.md       → arranque guiado: el agente te lleva paso a paso hasta dejar todo listo
-│  ├─ setup/bootstrap-state.template.yaml → estado del bootstrap, para retomar
+│  ├─ setup/ARRANQUE_GUIADO.md       → cómo te guía el agente al decir “iniciar”: un paso por vez, verificación, registro y actualización del playbook
+│  ├─ setup/BOOTSTRAP_AGENT.md       → qué se hace en cada paso del arranque
+│  ├─ setup/SETUP_STATUS.template.md → plantilla del registro del arranque (SETUP_STATUS.md en el proyecto)
+│  ├─ setup/detectar-estado.sh       → inventario de solo lectura de lo que ya está hecho
 │  ├─ business/README.md             → plantilla de la definición de negocio y producto
 │  ├─ business/FUNCIONAL.md          → plantilla opcional del documento funcional (módulos, casos de uso)
 │  ├─ architecture/README.md         → plantilla de la arquitectura del producto
@@ -115,7 +132,7 @@ Los diagramas están en inglés, con los nombres de los estados tal como se ven 
 │  ├─ team/TEAM.md                   → roles, responsabilidades y flujo de trabajo del equipo
 │  ├─ team/CODE_REVIEW.md            → proceso de code review entre roles
 │  └─ assets/                        → diagramas (SVG)
-├─ .claude/skills/<rol>/SKILL.md     → un skill por rol del equipo
+├─ .claude/skills/<rol>/SKILL.md     → un skill por rol del equipo, más iniciar y actualizar-playbook
 ├─ .claude/settings.json + hooks/    → hooks de Claude Code: checks antes de terminar y bloqueo de --no-verify
 ├─ .husky/pre-commit, pre-push       → hooks de git: lint, typecheck y tests antes de commitear y de subir
 └─ .github/pull_request_template.md  → plantilla de PR
