@@ -33,15 +33,17 @@
 
 ## Cómo funciona, en diagramas
 
-**El flujo completo.** De un pedido a producción: quién trabaja en cada paso y en qué estado de Linear está el issue.
+Los diagramas están en inglés, con los nombres de los estados tal como se ven en Linear.
+
+**El flujo completo.** Organizado por los estados del issue en Linear: qué pasa en cada uno y quién lo hace.
 
 ![Flujo completo de desarrollo](docs/assets/flujo-completo.svg)
 
-**El equipo.** Una persona decide y aprueba; diez agentes definen, construyen y verifican, cada uno con su nivel de modelo.
+**El equipo.** Una persona decide y aprueba; diez agentes definen, construyen y verifican (la verificación corre en paralelo para que sea rápida).
 
 ![El equipo: una persona y diez agentes](docs/assets/equipo.svg)
 
-**Los estados en Linear.** Quién mueve cada paso y dónde están las dos aprobaciones de la persona.
+**Los estados en Linear.** Quién mueve cada paso y dónde aprueba la persona.
 
 ![Estados de un issue en Linear](docs/assets/estados-linear.svg)
 

@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance actual: **solo web** (sin apps móviles ni desktop).
 
-Versión 18 · 12/12/2026
+Versión 19 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `docs/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `docs/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -1285,19 +1285,19 @@ Plan: el Free alcanza para arrancar (miembros ilimitados, 2 teams, hasta 250 iss
 
 ### 18.2 Estados del flujo
 
-El team configura estos estados (Linear permite estados propios por team, dentro de sus categorías).
+El team configura estos estados (Linear permite estados propios por team, dentro de sus categorías). En Linear se crean con su nombre en inglés (segunda columna), el mismo que usan los diagramas del README; en estos documentos se nombran en español.
 
-| Estado | Categoría en Linear | Quién lo mueve | Qué significa | Nivel de modelo (sección 17) |
-|---|---|---|---|---|
-| Triage | Triage | Entra solo | Llegó algo y nadie lo miró. | — |
-| Idea | Backlog | PO | Se aceptó mirarlo, todavía sin definir. | — |
-| En refinamiento | Backlog | PO (+ UX/UI y Arquitecto si hace falta) | Se escribe el spec en Linear (18.7), con criterios de aceptación, diseño y plan, y se corta en piezas chicas. | Máximo |
-| **Listo** | Unstarted | **Humano** (aprobación) | Definido y aprobado: un agente lo puede tomar. | — |
-| En curso | Started | El rol que lo toma | Se está implementando en una rama `feature/*`. | Liviano, se escala si falla |
-| En revisión | Started | Automático al abrir el PR | PR abierto: CI + code review (CODE_REVIEW.md). | Igual o mayor que el de implementación |
-| En QA | Started | Al mergear a `develop` | Desplegado en dev; QA verifica criterios. | Estándar / Liviano |
-| Hecho | Completed | PO, tras verificar QA | Criterios cumplidos. Llega a prod con el siguiente `develop → main`. | — |
-| Descartado | Canceled | **Humano** | No se hace. Se deja el motivo en un comentario. | — |
+| Estado | Nombre en Linear | Categoría en Linear | Quién lo mueve | Qué significa | Nivel de modelo (sección 17) |
+|---|---|---|---|---|---|
+| Triage | `Triage` | Triage | Entra solo | Llegó algo y nadie lo miró. | — |
+| Idea | `Backlog` | Backlog | PO | Se aceptó mirarlo, todavía sin definir. | — |
+| En refinamiento | `Refinement` | Backlog | PO (+ UX/UI y Arquitecto si hace falta) | Se escribe el spec en Linear (18.7), con criterios de aceptación, diseño y plan, y se corta en piezas chicas. | Máximo |
+| **Listo** | `Todo` | Unstarted | **Humano** (aprobación) | Definido y aprobado: un agente lo puede tomar. | — |
+| En curso | `In Progress` | Started | El rol que lo toma | Se está implementando en una rama `feature/*`. | Liviano, se escala si falla |
+| En revisión | `In Review` | Started | Automático al abrir el PR | PR abierto: CI + code review (CODE_REVIEW.md). | Igual o mayor que el de implementación |
+| En QA | `In QA` | Started | Al mergear a `develop` | Desplegado en dev; QA verifica criterios. | Estándar / Liviano |
+| Hecho | `Done` | Completed | PO, tras verificar QA | Criterios cumplidos. Llega a prod con el siguiente `develop → main`. | — |
+| Descartado | `Canceled` | Canceled | **Humano** | No se hace. Se deja el motivo en un comentario. | — |
 
 Automatizaciones con GitHub (verificado): un issue se vincula a un PR por su ID en el nombre de la rama, en el título o descripción del PR o en un commit con palabra mágica (`Fixes ABC-123`). Por defecto, PR abierto mueve el issue a “en curso” y merge lo mueve a “hecho”; ambas reglas se cambian por team en *Settings → Issues → Rules → Pull request and commit automations*. Acá se configuran así: PR abierto → **En revisión**, merge → **En QA**. Linear tiene reglas por rama destino (verificado), así que el merge a `develop` lleva a **En QA**; si no se configuran, QA mueve el issue a mano. No se usan issues de GitHub: Linear es la fuente única, y GitHub se conecta solo para vincular ramas, commits y PRs. Cómo conectarlo paso a paso está en `docs/setup/PRIMEROS_PASOS.md`, paso 2.
 
