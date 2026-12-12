@@ -10,7 +10,7 @@ Si el proyecto es nuevo y te pidieron levantarlo desde cero, seguí `docs/setup/
 2. `docs/architecture/` → cómo está compuesto este producto.
 3. `docs/business/` → qué hace el producto y por qué (lo estable).
 4. Specs de cada feature → documentos de Linear vinculados al project o issue (guidelines, sección 18.7).
-5. `docs/adr/` → decisiones tomadas.
+5. `docs/adr/` → decisiones tomadas, de producto y de arquitectura (guidelines, sección 12.2). Quedan siempre en el repo, aunque el spec esté en Linear.
 
 Si algo no está en estos documentos, se propone y se espera aprobación. No se inventan piezas de infraestructura.
 
@@ -41,3 +41,4 @@ Todo trabajo lo hace un rol, con su skill cargado. Ver `docs/team/TEAM.md`.
 - Todo trabajo es un issue de Linear (guidelines, sección 18): se toma solo si está en **Listo**, la rama y el PR llevan su ID, y al cerrar se comenta PR, resumen, nivel de modelo y tiempo. Los agentes no aprueban: mover a Listo, descartar y pasar a prod es humano.
 - La documentación pública (manuales, ayuda, API pública) va en Notion; la interna, en el repo (guidelines, sección 12.1). La spec OpenAPI del repo manda sobre lo que diga Notion.
 - Los specs los escriben el PO (producto) y el Arquitecto (técnico) en nivel Máximo, cuando se piden, y se publican como documentos de Linear. Ningún issue pasa a Listo sin su spec aprobado.
+- Si tu PR cambia una definición de producto o de arquitectura, creá o actualizá el ADR en `docs/adr/` **en ese mismo PR** (copiando `docs/adr/0000-plantilla.md`). El ADR enlaza el spec o issue de Linear, y vos agregás el enlace al ADR en el spec. Un ADR aceptado no se reescribe: si la decisión cambia, va uno nuevo que lo reemplaza.

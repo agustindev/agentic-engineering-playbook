@@ -167,6 +167,7 @@ Ver la sección 12.1 de las guidelines.
 - [ ] Abrir el repo en Claude Code. Los skills de `.claude/skills/` (uno por rol) y `AGENTS.md` se leen desde el repo.
 - [ ] Confirmar que están conectados el MCP de Linear (paso 2) y, si se usa, el de Notion (paso 7).
 - [ ] Completar `docs/architecture/` y `docs/business/` con lo estable del producto.
+- [ ] Confirmar que existe `docs/adr/` con la plantilla `0000-plantilla.md` (viene con el playbook) y escribir el primer ADR, `0001-stack-inicial.md`, con las decisiones del stack y los enlaces a Linear. Desde ahí, todo cambio de definición de producto o de arquitectura deja su ADR en el mismo PR (guidelines, sección 12.2).
 
 **Cómo comprobar**
 - [ ] Pedirle a Claude que resuma el flujo de trabajo: tiene que citar `AGENTS.md`, `TEAM.md` y la sección 18.

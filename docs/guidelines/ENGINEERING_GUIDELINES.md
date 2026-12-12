@@ -5,7 +5,7 @@
 > Se copia tal cual a cada proyecto nuevo. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance actual: **solo web** (sin apps móviles ni desktop).
 
-Versión 13 · 12/12/2026
+Versión 14 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `docs/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `docs/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -24,7 +24,7 @@ Versión 13 · 12/12/2026
 9. Manejo de secretos
 10. Testing
 11. Observabilidad (Sentry)
-12. Documentación automática y documentación pública (Notion)
+12. Documentación automática, ADRs y documentación pública (Notion)
 13. Integración con modelos de IA
 14. Convenciones de código y estructura de carpetas
 15. Desarrollo local
@@ -846,7 +846,7 @@ Sentry.init({
 
 ---
 
-## 12. Documentación automática y documentación pública (Notion)
+## 12. Documentación automática, ADRs y documentación pública (Notion)
 
 **Regla: todo lo que se construye sale documentado, y la documentación se genera desde el código** para que no se desactualice. Un PR sin la documentación correspondiente no se mergea.
 
@@ -894,6 +894,55 @@ Lo que lee alguien de afuera (usuarios, clientes, integradores) **no** sale del 
 - **QA:** al verificar en dev, compara el manual con lo que hace el producto.
 - **DevOps:** dueño del workspace: cuentas, integraciones, qué está publicado, dominio y permisos.
 - El issue de Linear lleva el label `docs:publica` cuando el cambio necesita actualizar Notion. Un agente edita Notion por el conector MCP de Notion, con permiso solo sobre las páginas de documentación pública **(verificar los permisos por página)**.
+
+### 12.2 ADRs: las decisiones quedan en el código
+
+Los specs viven en Linear (sección 18.7), pero las **decisiones** quedan siempre en el repo, versionadas junto al código, en `docs/adr/NNNN-titulo.md`. Un ADR se escribe aunque el spec ya exista en Linear.
+
+**Reparto entre spec y ADR**
+
+| | Spec (documento de Linear) | ADR (archivo en el repo) |
+|---|---|---|
+| Qué guarda | Qué se construye, para quién y por qué; criterios de aceptación y las piezas (issues) | La decisión tomada: contexto, opciones consideradas, decisión y consecuencias |
+| Vida | Se trabaja y cambia mientras se refina y se construye | Una vez aceptado no se reescribe: si la decisión cambia, se escribe un ADR nuevo que **reemplaza** al anterior |
+| Dónde | Linear, vinculado al project o issue | `docs/adr/`, en el mismo PR que aplica el cambio |
+| Enlace | Enlaza al ADR | Enlaza al spec o al issue de Linear |
+
+**Cuándo se escribe un ADR**
+- Cambia una **definición de producto**: una regla de negocio, un alcance, un modelo de datos visible para el usuario, un precio o un plan, algo que se deja de hacer.
+- Cambia la **arquitectura**: una pieza de infraestructura nueva, un patrón, un servicio externo, un contrato entre componentes, una excepción a estas guidelines.
+- Se toma una decisión difícil de revertir o que alguien va a querer entender dentro de un año.
+- No hace falta para cambios que no deciden nada nuevo (un bug, un refactor interno, un ajuste visual).
+
+**Cómo**
+- Numeración correlativa de cuatro dígitos y título corto en minúsculas con guiones: `0007-cobro-por-workspace.md`.
+- Se copia `docs/adr/0000-plantilla.md`.
+- El agente que implementa el cambio crea o actualiza el ADR **en el mismo PR** que cambia la definición. El estado arranca en *Propuesto* y pasa a *Aceptado* cuando el PR se aprueba.
+- El ADR de producto lo redacta el PO y el de arquitectura el Arquitecto, con el nivel de modelo Estándar (sección 17).
+- Un ADR reemplazado no se borra: se marca *Reemplazado por NNNN*.
+
+**Plantilla corta**
+```markdown
+# NNNN. Título de la decisión
+
+- Estado: Propuesto | Aceptado | Reemplazado por NNNN
+- Fecha: AAAA-MM-DD
+- Tipo: producto | arquitectura
+- Spec / issue: <enlace al documento o issue de Linear>
+
+## Contexto
+Qué pasa y por qué hay que decidir ahora.
+
+## Opciones consideradas
+1. Opción A: a favor y en contra.
+2. Opción B: a favor y en contra.
+
+## Decisión
+Qué se eligió, en una o dos frases.
+
+## Consecuencias
+Qué cambia, qué se gana, qué se pierde y qué hay que hacer después.
+```
 
 ---
 
@@ -1128,7 +1177,7 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 15. En el front: organizar por feature, componentes de presentación sin fetch, datos del servidor con TanStack Query, JWT solo en memoria.
 16. Todo cambio sale con tests (sección 10): caso feliz, input inválido, sin auth y recurso ajeno como mínimo.
 17. Todo Worker y el frontend se inicializan con Sentry, con `environment` y `release`; nunca se envían datos personales.
-18. Todo cambio sale documentado: rutas en OpenAPI vía zod, TSDoc en funciones públicas, README/AGENTS.md actualizados y ADR si hubo una decisión.
+18. Todo cambio sale documentado: rutas en OpenAPI vía zod, TSDoc en funciones públicas, README/AGENTS.md actualizados y ADR si hubo una decisión de producto o de arquitectura (regla 27).
 19. Toda llamada a un modelo de IA pasa por `/packages/ai` y AI Gateway, registra su uso y respeta la cuota; lo que no es interactivo va por cola.
 20. Respetar la estructura de carpetas, nombres y Conventional Commits de la sección 14; toda app o paquete nuevo nace con README, AGENTS.md, tests y los comandos estándar.
 21. Todo lo nuevo tiene que poder levantarse en local con `pnpm dev`; si necesita un paso manual, se automatiza en `tools/`.
@@ -1137,6 +1186,7 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 24. Todo trabajo vive en un issue de Linear (sección 18): se toma solo si está en Listo, la rama y el PR llevan su ID, y al cerrar se deja el comentario de cierre con PR, resumen, nivel de modelo y tiempo.
 25. La documentación pública (manuales, ayuda, API pública) va en Notion y la interna en el repo (sección 12.1). Todo cambio visible para el usuario o al contrato de la API sale con su página de Notion actualizada, y Notion nunca contradice la spec OpenAPI.
 26. Los specs de producto y técnicos los escriben el PO y el Arquitecto en nivel Máximo, cuando se los pide, como documentos de Linear vinculados al project o issue (sección 18.7). La persona solo los revisa y aprueba.
+27. Todo cambio de definición de producto o de arquitectura deja un ADR en `docs/adr/` (sección 12.2), creado o actualizado en el mismo PR que aplica el cambio, aunque el spec ya esté en Linear. El ADR enlaza el spec o issue de Linear, y el spec enlaza el ADR.
 
 ---
 
@@ -1315,7 +1365,7 @@ El agente publica el documento en Linear por la integración (el servidor MCP de
 
 **Dónde va cada cosa.**
 - El documento de Linear es el spec vivo: qué se construye, para quién y con qué criterios.
-- Las decisiones técnicas que salen del spec se registran como **ADR** en el repo (`docs/adr/`), y el spec enlaza el ADR.
+- Las decisiones que salen del spec, de producto o de arquitectura, se registran como **ADR** en el repo (`docs/adr/`, sección 12.2), en el mismo PR que las aplica. El spec enlaza el ADR y el ADR enlaza el spec.
 - El contrato de la API sigue siendo la **spec OpenAPI** generada desde el código (sección 12). El spec técnico describe qué endpoints hacen falta, y el PR que los implementa es el que define el contrato real.
 - Cada issue que nace del spec lo referencia con `@` en su descripción, y su PR referencia el issue (sección 18.2). Así se puede ir del spec al código y volver.
 - `docs/business/` queda para la definición estable del producto (visión, glosario, reglas de negocio). Los specs de cada feature no se duplican ahí.

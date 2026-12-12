@@ -58,6 +58,6 @@ PO acepta [Hecho] ──► PR develop → main (aprobación humana) ──► p
 - Cada tarea es un issue de Linear con el label `rol:*` del rol que la toma, y declara qué roles la revisan.
 - Un agente solo toma issues en **Listo**; al terminar deja el comentario de cierre (PR, resumen, nivel de modelo, tiempo). Las puertas de aprobación humana están en la sección 18.6 de las guidelines.
 - Los specs los escriben los agentes (PO y Arquitecto) como documentos de Linear cuando se les pide; la persona los revisa y los aprueba (sección 18.7 de las guidelines).
-- Las decisiones se registran: specs en Linear, lo estable del producto en `docs/business/`, decisiones técnicas en `docs/adr/`.
+- Las decisiones se registran: specs en Linear, lo estable del producto en `docs/business/`, decisiones de producto y de arquitectura en `docs/adr/`, siempre en el repo y en el mismo PR que las aplica.
 - La documentación pública vive en Notion (sección 12.1 de las guidelines): el PO es dueño de los manuales, el Dev Backend de la API pública y DevOps del workspace. Un cambio visible para el usuario no se marca Hecho sin su página actualizada.
 - Cada rol usa el modelo que le corresponde según la fase (ver sección 17 de las guidelines): nivel alto para definir, niveles más livianos para implementar piezas chicas.

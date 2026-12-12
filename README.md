@@ -22,6 +22,7 @@
 - Seguridad de APIs, autenticación y datos (RLS).
 - Testing obligatorio, documentación automática y observabilidad con Sentry.
 - Documentación en dos lugares: la interna en el repo (ADRs, READMEs, OpenAPI) y la pública en Notion, con quién la actualiza y cuándo.
+- Specs en Linear y decisiones en el código: cada cambio de definición de producto o de arquitectura deja su ADR en el repo, enlazado al spec.
 - Code review con revisores obligatorios según lo que toca cada PR.
 - Qué modelo de IA usar en cada rol y fase: nivel alto para definir el pedido, modelos más simples para implementar en piezas chicas.
 - Specs escritos por los agentes (PO y Arquitecto) como documentos de Linear: la persona solo los revisa y los aprueba.
@@ -44,7 +45,7 @@
 │  ├─ setup/bootstrap-state.template.yaml → estado del bootstrap, para retomar
 │  ├─ architecture/                  → (por proyecto) arquitectura del producto
 │  ├─ business/                      → (por proyecto) definiciones de negocio y producto
-│  └─ adr/                           → decisiones de arquitectura
+│  └─ adr/0000-plantilla.md          → decisiones de producto y de arquitectura (ADRs), siempre en el repo
 ├─ .claude/skills/<rol>/SKILL.md     → un skill por rol del equipo
 └─ .github/pull_request_template.md  → plantilla de PR
 ```

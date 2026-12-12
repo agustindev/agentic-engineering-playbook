@@ -114,7 +114,8 @@ Preguntá si lo quiere. Si sí:
 
 ## Paso 8. Agentes y documentación base [auto]
 
-- [auto] Completar `docs/architecture/` y `docs/business/` con lo que contó la persona en el paso 0, y abrir un ADR inicial con las decisiones del stack.
+- [auto] Completar `docs/architecture/` y `docs/business/` con lo que contó la persona en el paso 0.
+- [auto] Crear `docs/adr/0001-stack-inicial.md` desde `docs/adr/0000-plantilla.md`, con las decisiones del stack y el enlace al issue “Bootstrap” de Linear. Explicale a la persona la regla: todo cambio de definición de producto o de arquitectura deja su ADR en el mismo PR (guidelines, sección 12.2).
 - [auto] Dejar un issue “Bootstrap” en Linear con el resumen del estado y los pendientes marcados **(verificar)**.
 
 **Chequeo:** el issue existe y enlaza el repo.
