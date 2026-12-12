@@ -21,7 +21,7 @@ Qué es el producto en dos o tres frases y para quién es.
 | Neon Auth | Servicio de Neon | … | — |
 
 ## 4. Diagrama
-Un diagrama de componentes y de cómo se comunican (Mermaid o imagen en `docs/architecture/`). Se parte de `docs/assets/infraestructura.svg` y se dejan solo las piezas que lleva el producto.
+Un diagrama de componentes y de cómo se comunican (Mermaid o imagen en `docs/architecture/`). Se parte de `docs/assets/infraestructura-v2.svg` y se dejan solo las piezas que lleva el producto.
 
 ## 4.1 Plataformas
 Web y, si hay, app móvil o de escritorio con la tecnología elegida y su ADR.

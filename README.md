@@ -2,7 +2,7 @@
 
 > **Qué es:** un manual listo para copiar a la raíz de un repo, para que un equipo de agentes de IA (o personas) construya productos web siempre de la misma forma.
 
-![Infraestructura en Cloudflare](docs/assets/infraestructura.svg)
+![Infraestructura en Cloudflare](docs/assets/infraestructura-v2.svg)
 
 Todo corre sobre Cloudflare: dominio y DNS, la web en Pages, la API en Workers, colas, crons, archivos, conexión a la base y un Worker de health check. Fuera de Cloudflare quedan Neon (Postgres y Neon Auth), las notificaciones (Resend, FCM y APNs), Sentry y el proveedor de IA si hay. Abajo, la cadena de entrega: issue en Linear, Claude Code abre el PR, y GitHub despliega en Cloudflare y aplica las migraciones en Neon. Dev y prod son dos copias completas y separadas.
 

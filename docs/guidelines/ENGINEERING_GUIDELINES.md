@@ -58,7 +58,7 @@ Versión 23 · 12/12/2026
 | IA | Proveedor a definir por proyecto, vía Cloudflare AI Gateway | Caché, logs, costos y límites de las llamadas a modelos. |
 | Notificaciones | Resend (email), Firebase Cloud Messaging (push en Android) y APNs (push en iOS) | Se suman solo los canales que el producto usa. El envío sale de una cola, no del request. |
 
-El diagrama de cómo se conectan estas piezas está en `docs/assets/infraestructura.svg` (también arriba en el README).
+El diagrama de cómo se conectan estas piezas está en `docs/assets/infraestructura-v2.svg` (también arriba en el README).
 
 ### 1.2 Entornos
 

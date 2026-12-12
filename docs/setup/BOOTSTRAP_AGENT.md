@@ -57,7 +57,7 @@ Leyenda: **[auto]** lo hacés vos · **[manual]** lo hace la persona guiada por 
 
 **0.3 Documentos iniciales [auto].** Con lo que juntaste, escribí estos archivos. Lo que no sepas queda marcado como pendiente: no se inventa. Van a ir cambiando con el proyecto, pero tienen que existir desde el principio.
 - `docs/business/README.md`: problema, usuarios, propuesta de valor, alcance (qué sí y qué no), métricas de éxito.
-- `docs/architecture/README.md`: diseño inicial con componentes, plataformas, piezas de Cloudflare elegidas, datos, autenticación, asincronía y dominios por entorno. El diagrama parte de `docs/assets/infraestructura.svg` y deja solo las piezas que lleva el producto.
+- `docs/architecture/README.md`: diseño inicial con componentes, plataformas, piezas de Cloudflare elegidas, datos, autenticación, asincronía y dominios por entorno. El diagrama parte de `docs/assets/infraestructura-v2.svg` y deja solo las piezas que lleva el producto.
 - `docs/adr/0001-stack-inicial.md`, desde `docs/adr/0000-plantilla.md`: el stack, las plataformas y por qué.
 
 Se los mostrás a la persona y esperás su aprobación. Se suben al repo en el primer commit del paso 1.

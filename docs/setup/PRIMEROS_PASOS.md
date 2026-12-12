@@ -32,7 +32,7 @@ Las rutas de menú se revisaron en la documentación de cada proveedor en diciem
 - [ ] Juntar los **documentos de negocio y producto** que haya, aunque estén en borrador: la problemática, qué se quiere atacar y para quién, la definición de producto, el pitch o la presentación.
 - [ ] Decidir las **plataformas**: web, app móvil (Android nativo con Android Studio, iOS nativo o React Native para las dos), app de escritorio (Electron), extensión. El playbook define en detalle solo la web; lo demás se decide acá y queda en un ADR.
 - [ ] Decidir qué **piezas de Cloudflare** lleva el producto: Pages si tiene web; Workers, auth y Neon si tiene API o usuarios; Queues, Cron Triggers, R2, AI Gateway o Durable Objects según lo que haga (tabla del paso 0 de [`BOOTSTRAP_AGENT.md`](BOOTSTRAP_AGENT.md)).
-- [ ] Escribir los **documentos iniciales**, que después van evolucionando: `docs/business/README.md` (problema, usuarios, propuesta, alcance, métricas), `docs/architecture/README.md` (diseño inicial, partiendo del diagrama `docs/assets/infraestructura.svg`) y `docs/adr/0001-stack-inicial.md`. Lo que no se sabe queda como pendiente.
+- [ ] Escribir los **documentos iniciales**, que después van evolucionando: `docs/business/README.md` (problema, usuarios, propuesta, alcance, métricas), `docs/architecture/README.md` (diseño inicial, partiendo del diagrama `docs/assets/infraestructura-v2.svg`) y `docs/adr/0001-stack-inicial.md`. Lo que no se sabe queda como pendiente.
 
 ## 1. GitHub
 
