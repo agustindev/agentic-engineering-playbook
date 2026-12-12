@@ -23,6 +23,7 @@
 - Testing obligatorio, documentación automática y observabilidad con Sentry.
 - Documentación en dos lugares: la interna en el repo (ADRs, READMEs, OpenAPI) y la pública en Notion, con quién la actualiza y cuándo.
 - Specs en Linear y decisiones en el código: cada cambio de definición de producto o de arquitectura deja su ADR en el repo, enlazado al spec.
+- Nada roto llega al repo: lint, typecheck y tests corren en la máquina antes de cada commit y push (hooks de git y de Claude Code), y de nuevo en CI.
 - Code review con revisores obligatorios según lo que toca cada PR.
 - Qué modelo de IA usar en cada rol y fase: nivel alto para definir el pedido, modelos más simples para implementar en piezas chicas.
 - Specs escritos por los agentes (PO y Arquitecto) como documentos de Linear: la persona solo los revisa y los aprueba.
@@ -47,6 +48,8 @@
 │  ├─ business/                      → (por proyecto) definiciones de negocio y producto
 │  └─ adr/0000-plantilla.md          → decisiones de producto y de arquitectura (ADRs), siempre en el repo
 ├─ .claude/skills/<rol>/SKILL.md     → un skill por rol del equipo
+├─ .claude/settings.json + hooks/    → hooks de Claude Code: checks antes de terminar y bloqueo de --no-verify
+├─ .husky/pre-commit, pre-push       → hooks de git: lint, typecheck y tests antes de commitear y de subir
 └─ .github/pull_request_template.md  → plantilla de PR
 ```
 

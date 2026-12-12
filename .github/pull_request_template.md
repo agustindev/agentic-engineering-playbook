@@ -12,6 +12,7 @@
 ## Documentación
 - [ ] OpenAPI / TSDoc
 - [ ] README / AGENTS.md
+- [ ] Checks locales en verde antes de commitear, sin `--no-verify` (lint, typecheck y tests)
 - [ ] ADR en `docs/adr/` si cambió una definición de producto o de arquitectura, enlazado al spec o issue de Linear
 - [ ] Documentación pública en Notion (si cambia algo visible para el usuario o el contrato de la API)
 

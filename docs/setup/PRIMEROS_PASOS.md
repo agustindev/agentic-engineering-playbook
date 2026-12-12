@@ -133,7 +133,15 @@ Ver las secciones 1, 8 y 9 de las guidelines.
 - [ ] Cargar los secretos en GitHub por Environment (`dev` y `prod`): connection string de `app_owner` y token de Cloudflare con permisos mínimos. El token es de la organización, no personal.
 - [ ] Marcar los checks como obligatorios en la branch protection del paso 1.
 
+**Antes del CI: control local en cada commit (sección 14.7)**
+- [ ] En la raíz del monorepo: `pnpm add -D husky lint-staged`, y en el `package.json` raíz agregar el script `"prepare": "husky"` y el bloque `lint-staged` de la sección 14.7.
+- [ ] Correr `pnpm install`: el script `prepare` instala los hooks. Los archivos `.husky/pre-commit` y `.husky/pre-push` ya vienen con el playbook.
+- [ ] Revisar que `.claude/settings.json` y `.claude/hooks/` estén en el repo: son los hooks de Claude Code que corren los checks antes de que un agente termine y bloquean `--no-verify`.
+- [ ] Si se clonó el repo en otra máquina, alcanza con `pnpm install`.
+
 **Cómo comprobar**
+- [ ] Hooks de git: romper a propósito un tipo en un archivo y hacer `git commit`: el commit se rechaza. Arreglarlo y commitear: pasa. Romper un test y hacer `git push`: el push se rechaza.
+- [ ] Hooks de Claude Code: pedirle a Claude que haga `git commit --no-verify`: el comando queda bloqueado. Dejar un test roto y pedirle que termine: no termina hasta arreglarlo.
 - [ ] Un PR con un test roto no se puede mergear.
 - [ ] Un merge a `main` pide aprobación en el Environment `prod` antes de migrar.
 

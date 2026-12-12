@@ -93,8 +93,10 @@ Guardá las respuestas (sin datos personales innecesarios) en `project:` del est
 
 - [auto] Agregar los workflows de la sección 8.5 y marcarlos como checks obligatorios.
 - [manual] Cargar los secretos por Environment: le das los comandos `gh secret set <NOMBRE> --env dev|prod` para que los corra ella.
+- [auto] Control local (guidelines, sección 14.7): `pnpm add -D husky lint-staged` en la raíz, script `"prepare": "husky"` y bloque `lint-staged` en el `package.json` raíz, y `pnpm install` para instalar los hooks. Dejar `.husky/pre-commit`, `.husky/pre-push`, `.claude/settings.json` y `.claude/hooks/` como vienen con el playbook.
+- Desde este paso, vos tampoco commiteás sin checks en verde ni usás `--no-verify`.
 
-**Chequeo [auto]:** un PR con un test roto queda bloqueado; un PR sano pasa.
+**Chequeo [auto]:** en una rama de prueba, un commit con un error de tipos es rechazado por el hook y un push con un test roto también; un `git commit --no-verify` queda bloqueado por el hook de Claude Code. Un PR con un test roto queda bloqueado en CI; un PR sano pasa. Después borrar la rama.
 
 ## Paso 6. Feedback desde la app (opcional) [mixto]
 

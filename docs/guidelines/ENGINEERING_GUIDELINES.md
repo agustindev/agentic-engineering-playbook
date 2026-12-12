@@ -5,7 +5,7 @@
 > Se copia tal cual a cada proyecto nuevo. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance actual: **solo web** (sin apps móviles ni desktop).
 
-Versión 14 · 12/12/2026
+Versión 15 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `docs/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `docs/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -1085,7 +1085,7 @@ packages/core/
 
 - TypeScript `strict` en todo. Prohibido `any` (salvo justificado con comentario).
 - Formato con **Prettier**, lint con **ESLint** (config compartida en `packages/config`). Para otras tecnologías, su estándar (Ruff para Python).
-- **Husky + lint-staged**: formato y lint en cada commit.
+- **Husky + lint-staged**: formato, lint y typecheck en cada commit, y tests antes de cada push (sección 14.7).
 - Funciones chicas, una responsabilidad, early return. Sin lógica de negocio en el borde (handlers, componentes).
 - Errores con clases propias (`NotFoundError`, `ValidationError`) que el middleware traduce al formato estándar.
 - Comentarios solo para el **por qué**; el **qué** lo dice el código. TSDoc en toda función exportada.
@@ -1103,6 +1103,43 @@ packages/core/
   - Riesgos y plan de rollback.
 - **CODEOWNERS** por carpeta. Merge con squash.
 - Checklist de merge: CI verde, tests, docs, sin secretos, review aprobada.
+
+### 14.7 Control local antes de cada commit
+
+Para no commitear código roto hay **dos controles**: uno local, en la máquina de quien hace el cambio (persona o agente), y otro en CI. El local es el primero: el cambio se hace, se corren lint, typecheck y tests ahí, y recién si pasan se commitea y se abre el PR. Después GitHub Actions (sección 8.5) vuelve a correr todo como segundo control, y es el que manda para mergear.
+
+| Momento | Qué corre | Herramienta |
+|---|---|---|
+| Antes de cada commit (`pre-commit`) | Lint y formato sobre los archivos en stage; typecheck de los paquetes afectados | Husky + lint-staged + `turbo run typecheck --affected` |
+| Antes de cada push (`pre-push`) | Tests de los paquetes afectados | Husky + `turbo run test --affected` |
+| Antes de que un agente dé por terminado un cambio | Lint, typecheck y tests de lo afectado; si fallan, el agente sigue hasta arreglarlo | Hook `Stop` de Claude Code |
+| Cuando un agente intenta saltear los hooks | Bloquea `--no-verify`, `git commit -n` y `HUSKY=0` | Hook `PreToolUse` de Claude Code |
+| En cada PR | Todo de nuevo, completo | GitHub Actions (checks obligatorios) |
+
+**Archivos que vienen con el playbook**
+- `.husky/pre-commit` y `.husky/pre-push`: los hooks de git.
+- `.claude/settings.json` con dos hooks de Claude Code (vale para todos los que abran el repo con Claude Code):
+  - `Stop` → `.claude/hooks/checks-antes-de-terminar.sh`: si hay cambios, corre `pnpm turbo run lint typecheck test --affected`; si falla, sale con código 2 y Claude Code no deja terminar y le pasa el error al agente. Para no entrar en bucle, si ya bloqueó una vez en ese turno (`stop_hook_active`), deja pasar.
+  - `PreToolUse` sobre `Bash` → `.claude/hooks/bloquear-no-verify.sh`: si el comando saltea los hooks, sale con código 2 y Claude Code bloquea el comando.
+
+**Configuración en el `package.json` raíz**
+```json
+{
+  "scripts": { "prepare": "husky" },
+  "lint-staged": {
+    "*.{ts,tsx,vue,js,mjs,cjs}": ["eslint --fix", "prettier --write"],
+    "*.{json,md,yml,yaml,css}": ["prettier --write"]
+  }
+}
+```
+- Se instala con `pnpm add -D husky lint-staged` en la raíz. El script `prepare` instala los hooks solo en cada `pnpm install`, así que nadie tiene que acordarse.
+- `--affected` es de Turborepo (versión 2.1 o posterior **(verificar en la versión del proyecto)**): corre solo lo que cambió respecto de `main`. Si un proyecto no lo tiene, se usa `--filter=...[origin/main]`.
+- Alternativa equivalente: **lefthook**, si el proyecto prefiere un solo archivo de configuración. Se elige uno, no los dos.
+
+**Reglas**
+- Nunca se commitea con checks en rojo, ni se usa `--no-verify` ni `HUSKY=0`. Si un hook falla, se arregla la causa; si el hook está mal, se arregla el hook en un PR aparte.
+- Los hooks tienen que ser rápidos: el commit corre solo sobre lo tocado, y lo lento (tests) va al push. Si un hook tarda más de un minuto, se revisa.
+- El control local no reemplaza al CI: los checks de GitHub Actions siguen siendo obligatorios para mergear.
 
 ---
 
@@ -1187,6 +1224,7 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 25. La documentación pública (manuales, ayuda, API pública) va en Notion y la interna en el repo (sección 12.1). Todo cambio visible para el usuario o al contrato de la API sale con su página de Notion actualizada, y Notion nunca contradice la spec OpenAPI.
 26. Los specs de producto y técnicos los escriben el PO y el Arquitecto en nivel Máximo, cuando se los pide, como documentos de Linear vinculados al project o issue (sección 18.7). La persona solo los revisa y aprueba.
 27. Todo cambio de definición de producto o de arquitectura deja un ADR en `docs/adr/` (sección 12.2), creado o actualizado en el mismo PR que aplica el cambio, aunque el spec ya esté en Linear. El ADR enlaza el spec o issue de Linear, y el spec enlaza el ADR.
+28. Nunca commitear sin lint, typecheck y tests en verde en local (sección 14.7). No usar `--no-verify` ni `HUSKY=0`: si un hook falla, se arregla la causa. Antes de dar por terminado un cambio, los checks locales tienen que pasar.
 
 ---
 

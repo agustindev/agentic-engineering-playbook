@@ -1,0 +1,4 @@
+# Control rápido antes de cada commit (guidelines, sección 14.7).
+# Lint y formato solo sobre los archivos en stage, y typecheck de lo afectado.
+pnpm exec lint-staged
+pnpm turbo run typecheck --affected

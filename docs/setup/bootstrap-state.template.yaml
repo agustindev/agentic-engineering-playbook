@@ -56,6 +56,8 @@ steps:
     workflows: false
     required_checks: false
     env_secrets_loaded: false
+    local_hooks: false        # husky + lint-staged instalados y probados
+    claude_hooks: false       # hooks Stop y PreToolUse de .claude/settings.json probados
   "6_feedback_app":    { status: pending, enabled: null, e2e_ok: false }
   "7_notion":
     status: pending
