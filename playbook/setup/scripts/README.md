@@ -31,8 +31,9 @@ Crear la cuenta de Cloudflare y el token, instalar la GitHub App de Cloudflare, 
 Así lo hizo la sesión del proyecto real, con el CLI de Neon (`neon`, verificar los flags con `--help` porque cambian):
 
 ```bash
+cd packages/db      # el CLI de Neon se corre desde el paquete de la base (guidelines, sección 14.8)
 neon init -y --org-id <org> --project-id <proyecto> --branch production --services postgres --package-manager npm
-neon env pull        # escribe .env.local: tiene que estar en .gitignore, igual que .neon
+neon env pull        # escribe packages/db/.env.local: tiene que estar en .gitignore, igual que .neon
 ```
 
 La api usa el driver `pg` (node-postgres) con drizzle, a través de Hyperdrive. La prueba final es `npm run dev -w @<scope>/api` y un `GET /health` que llegue a Neon.

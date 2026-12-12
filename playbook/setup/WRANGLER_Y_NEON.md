@@ -86,8 +86,8 @@ Se instala con npm (`npm i -g neonctl` o `npx neonctl`, **verificar el nombre de
 | `neon projects create --name <producto> --region-id aws-sa-east-1` | Crear el proyecto (si no lo creó la persona en el panel) | **(verificar** el flag de región con `--help`). Región: la más cercana a los usuarios; Argentina → São Paulo. |
 | `neon branches list` / `neon branches create --name dev` | Ramas: `production` para prod y otra para dev | **(verificar** los flags). |
 | `neon connection-string [rama]` (alias `cs`) | Obtener la URL de una rama | Por defecto da la **directa**; la del pooler lleva `-pooler` en el host (**verificar** el flag `--pooled`). No la imprimas en el chat: redirigila a `.env.local`. |
-| `neon init -y --org-id <org> --project-id <proyecto> --branch production --services postgres --package-manager npm` | Vincular el repo con el proyecto de Neon (lo usó una sesión real) | Crea `.neon` en la raíz: **tiene que estar en `.gitignore`**. Los flags salen de esa sesión (**verificar** con `neon init --help`). |
-| `neon env pull` | Escribir las variables de la rama (incluidas `DATABASE_URL` y `DATABASE_URL_UNPOOLED`) en `.env.local` | `.env.local` tiene que estar en `.gitignore`. |
+| `neon init -y --org-id <org> --project-id <proyecto> --branch production --services postgres --package-manager npm` | Vincular el repo con el proyecto de Neon (lo usó una sesión real) | Se corre **desde `packages/db`** (guidelines, sección 14.8). Crea `.neon` (**tiene que estar en `.gitignore`**) y, si se acepta, `neon.ts` (se commitea), los dos en esa carpeta. Los flags salen de esa sesión (**verificar** con `neon init --help`). |
+| `neon env pull` | Escribir las variables de la rama (incluidas `DATABASE_URL` y `DATABASE_URL_UNPOOLED`) en `.env.local` | Desde `packages/db`: queda en `packages/db/.env.local`, que tiene que estar en `.gitignore`. Lo lee `drizzle.config.ts`. |
 | `neon deploy` | Alias de `config apply`: aplica la política de `neon.ts` a una rama | Solo si el proyecto usa `neon.ts`. |
 | `neon link` | Reemplaza a `set-context` (deprecado) para fijar el proyecto en la carpeta | |
 
@@ -105,7 +105,7 @@ Se instala con npm (`npm i -g neonctl` o `npx neonctl`, **verificar el nombre de
 | Dato | Dónde |
 |---|---|
 | Token de Cloudflare, API key de Neon | Terminal de la persona o `.env.local` (ignorado) |
-| Connection strings de Neon | `.env.local` (ignorado); en Cloudflare, dentro de Hyperdrive |
+| Connection strings de Neon | `packages/db/.env.local` (ignorado); en Cloudflare, dentro de Hyperdrive |
 | Secretos de la app | `wrangler secret` (y `.dev.vars` local, ignorado) |
 | IDs: cuenta, Workers, Hyperdrive, Neon, Linear, Sentry | `infra.properties` (se commitea) |
 | IDs de bindings (Hyperdrive, KV, R2) | `wrangler.jsonc` de la app y `infra.properties` |

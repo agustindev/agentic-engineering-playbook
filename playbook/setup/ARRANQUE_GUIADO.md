@@ -170,6 +170,7 @@ Cada paso tiene un ID fijo, quién lo hace y cómo se verifica. El detalle de c�
 | 3.2 | Repo del proyecto **en la organización** | los dos | `gh api repos/<org>/<repo> --jq '.owner.type'` devuelve `Organization` |
 | 3.3 | Playbook en el repo y remotos | agente | `git remote -v` muestra `origin` → `<org>/<repo>`; existen `AGENTS.md`, `CLAUDE.md` y `playbook/` |
 | 3.4 | Monorepo: workspaces, turbo y apps | agente | `package.json` raíz con `workspaces` y `packageManager`, `turbo.json`, el lockfile en la raíz, `apps/site`, `apps/backoffice` (o `apps/web`) y `apps/api`; el install y el build de la raíz terminan en verde |
+| 3.4.1 | Paquete de la base `packages/db` | agente | existen `packages/db` con `src/client.ts`, `src/schema/index.ts`, `migrations/`, `drizzle.config.ts` y `package.json` (`@<scope>/db`, scripts `db:*`); `apps/api` lo declara como dependencia; `git check-ignore packages/db/.neon packages/db/.env.local` los muestra ignorados; `pnpm --filter @<scope>/db typecheck` en verde |
 | 3.5 | Ramas `main` y `develop` protegidas | agente | `gh api repos/<org>/<repo>/branches/main/protection` y lo mismo con `develop` responden |
 | 3.6 | Environments `dev` y `prod` | agente | `gh api repos/<org>/<repo>/environments --jq '.environments[].name'` lista los dos |
 | 3.7 | App de GitHub de Claude con acceso al repo | persona | el agente puede crear una rama de prueba y borrarla |
@@ -178,6 +179,7 @@ Notas del bloque:
 - **3.2, repo creado en una cuenta personal:** se pasa a la organización con *Settings → General → Danger Zone → Transfer ownership* (lo hace la persona). Después de transferirlo, todo lo que ya estaba conectado al repo viejo (Workers Builds, Linear) **se vuelve a conectar** en los pasos 4.9 y 6.4, aunque ya estuviera hecho: GitHub redirige el repo, pero las integraciones quedan apuntando al dueño anterior. Marcá esos pasos `pendiente` otra vez.
 - **3.3, copia limpia:** antes de tocar nada, anotá en el encabezado de `SETUP_STATUS.md` la versión del playbook (`git rev-parse --short HEAD` y la fecha de ese commit). Después el proyecto arranca su propio historial: se borra la carpeta `.git` de la copia (es una copia recién clonada, no se pierde nada), `git init -b main`, primer commit `chore: proyecto creado desde el playbook <versión>`, y `origin` apunta a `<org>/<repo>`. Nunca se pushea al repo del playbook.
 - **3.4, estructura:** una carpeta por app desplegable: `apps/site` (web pública), `apps/backoffice` (gestión) o `apps/web` (usuarios finales), y `apps/api`, una sola API con Hono, un router por recurso en `src/routes/<recurso>.ts` y los Workers auxiliares (crons, colas, health) en `src/workers/<tipo>/`. Cada app con `package.json` (`"name": "@<scope>/<app>"`, scripts `dev`, `build`, `deploy`) y `wrangler.jsonc`. El lockfile va **siempre en la raíz**.
+- **3.4.1, la base:** se crea `packages/db` con la estructura de la sección 14.8 de las guidelines: cliente `connectDb` (pg + Drizzle), `src/schema/`, `migrations/`, `seeds/`, `drizzle.config.ts` y los scripts `db:*`, expuestos también en el `package.json` raíz. Lo importa solo el código de servidor (`apps/api`, `tools/`), nunca un frontend. Antes de crear archivos de Neon, el `.gitignore` de la raíz lleva `.neon` y `.env.local` sin barra al principio. Todavía no hace falta Neon: el paso queda `hecho` con la estructura y el typecheck; la conexión se prueba en 6.8.
 
 ### Bloque 4. Linear
 
@@ -243,6 +245,8 @@ Este bloque tiene dos modos. En el **manual**, la persona hace cada paso en el p
 Antes de correr comandos, el agente lee [`WRANGLER_Y_NEON.md`](WRANGLER_Y_NEON.md): qué hace cada comando de Wrangler y de Neon y las trampas conocidas (cuenta equivocada, URL con pooler, secretos en el repo). Para cada paso hay un script en [`scripts/`](scripts/README.md): `cf-check.sh` (6.0, 6.0.1), `cf-workers.sh` (6.3), `cf-builds.sh` (6.4 a 6.4.3), `neon-hyperdrive.sh` (6.8, 6.9) y `cf-secrets.sh` (6.9). Preguntan antes de crear, se pueden correr dos veces, nunca imprimen secretos y van completando `infra.properties`.
 
 Neon (6.8) y lo que depende de la base (6.9, 6.10) pueden quedar `después` mientras se arma el resto: lo decide la persona.
+
+**6.8, dónde corre el CLI de Neon:** `neon init` y `neon env pull` se corren **desde `packages/db`**, no desde la raíz (guidelines, sección 14.8). Así `.neon`, `neon.ts` y el `.env.local` con las URLs de la base quedan en el paquete de la base: `neon.ts` se commitea y los otros dos están en `.gitignore`. La prueba de 6.8 suma `pnpm db:migrate` contra la rama de dev, que tiene que terminar sin error.
 
 ### Bloques 7 a 12
 

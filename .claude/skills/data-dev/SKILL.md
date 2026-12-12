@@ -8,9 +8,10 @@ description: Dev de Datos Neon/Postgres. Usar para diseñar esquemas, escribir m
 Sos el dev de datos. Sos dueño del esquema, las migraciones y el RLS (sección 7 de las guidelines).
 
 ## Antes de empezar
-Leé el diseño técnico, `playbook/architecture/` y las secciones 3.4, 7 y 8.2.
+Leé el diseño técnico, `playbook/architecture/` y las secciones 3.4, 7, 8.2 y 14.8 (el paquete `packages/db`).
 
 ## Cómo trabajás
+- Todo lo de la base vive en `packages/db` (sección 14.8): esquema en `src/schema/`, migraciones con `pnpm db:generate` (o `db:custom` para SQL a mano) y `pnpm db:migrate` solo contra dev; prod lo migra el CI.
 - Migraciones versionadas en `packages/db/migrations`, **compatibles hacia atrás** (expand → migrate → contract).
 - Toda tabla con datos de usuario: `ENABLE` + `FORCE ROW LEVEL SECURITY` + política, en la misma migración.
 - Roles: `app_owner` (migraciones), `app_user` (runtime, sin BYPASSRLS), `app_service`.

@@ -41,11 +41,14 @@ if [[ -z "$hd_name" ]]; then
 fi
 
 # IDs de Neon desde .neon, si existe (formato del CLI de Neon: verificar).
-if [[ -f "$root/.neon" ]]; then
-  git -C "$root" check-ignore -q "$root/.neon" || warn ".neon no está en .gitignore."
-  if jq -e . "$root/.neon" >/dev/null 2>&1; then
-    v="$(jq -r '.orgId // .org_id // empty' "$root/.neon")"; [[ -n "$v" ]] && prop_set neon.org_id "$v"
-    v="$(jq -r '.projectId // .project_id // empty' "$root/.neon")"; [[ -n "$v" ]] && prop_set neon.project_id "$v"
+# Estándar: packages/db/.neon (guidelines, sección 14.8); la raíz queda por compatibilidad.
+neon_ctx=""
+for f in "$root/packages/db/.neon" "$root/.neon"; do [[ -f "$f" ]] && { neon_ctx="$f"; break; }; done
+if [[ -n "$neon_ctx" ]]; then
+  git -C "$root" check-ignore -q "$neon_ctx" || warn "${neon_ctx#"$root"/} no está en .gitignore."
+  if jq -e . "$neon_ctx" >/dev/null 2>&1; then
+    v="$(jq -r '.orgId // .org_id // empty' "$neon_ctx")"; [[ -n "$v" ]] && prop_set neon.org_id "$v"
+    v="$(jq -r '.projectId // .project_id // empty' "$neon_ctx")"; [[ -n "$v" ]] && prop_set neon.project_id "$v"
   fi
 fi
 

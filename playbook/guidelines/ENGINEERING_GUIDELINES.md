@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/PLANTILLAS.md`) y queda en un ADR.
 
-Versión 28 · 12/12/2026
+Versión 29 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -134,7 +134,7 @@ Reglas de repos separados:
     /src/workers  → los demás Workers: crons, consumers, webhooks, backup, auth, realtime
 /packages
   /core           → lógica de negocio pura (sin Cloudflare)
-  /db             → cliente, repositorios, migraciones, políticas RLS
+  /db             → la base entera: cliente, esquema, repositorios, migraciones con RLS, seeds y config de Drizzle y Neon (sección 14.8)
   /auth-guard     → middleware de verificación de JWT y permisos
   /queue          → interfaz encolar/consumir
   /storage        → interfaz de archivos (R2/S3)
@@ -286,7 +286,7 @@ export default {
 ### 3.4 Acceso a datos
 
 - Workers → Hyperdrive → Neon.
-- **Repository** en `/packages/db`. El core no escribe SQL suelto.
+- **Repository** en `/packages/db`. El core no escribe SQL suelto. Estructura del paquete, cliente y scripts: sección 14.8.
 - **Toda operación de usuario corre en una transacción con contexto de usuario** (7.1).
 - **ORM y migraciones: Drizzle** (Drizzle ORM + drizzle-kit), no Prisma: es liviano, corre en Workers con el driver serverless de Neon o Hyperdrive, y genera migraciones en SQL plano revisable.
 - **Migraciones versionadas** en `/packages/db/migrations`, incluidas las políticas RLS. Se aplican solo por CI: el agente o quien desarrolle escribe la migración en el PR, y GitHub Actions la aplica en Neon al mergear (dev en `develop`, prod en `main`). Nunca a mano ni desde una sesión local contra prod (sección 8).
@@ -621,7 +621,7 @@ export async function withUser<T>(env: Env, user: AuthUser, fn: (tx: Tx) => Prom
 - **Dos bases separadas**: recomendado dos proyectos de Neon, `<app>-dev` y `<app>-prod`, para aislar credenciales y costos.
 - Opcional: branches efímeros de Neon desde dev para cada PR, borrados al cerrar el PR.
 - **Migraciones:**
-  - Se escriben en `/packages/db/migrations` y se prueban local contra dev.
+  - Se escriben en `/packages/db/migrations` (con `pnpm db:generate`) y se prueban local contra dev con `pnpm db:migrate` (sección 14.8).
   - El CI las aplica con el rol `app_owner` **antes** de desplegar los Workers.
   - Siempre **compatibles hacia atrás** (expand → migrate → contract): primero agregar columnas o tablas, después usar el código nuevo, y recién en un deploy posterior borrar lo viejo.
 - **Hyperdrive:** uno por entorno, apuntando a su base (con el rol `app_user`).
@@ -777,9 +777,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter db migrate
+      - run: pnpm --filter @<scope>/db db:check
+      - run: pnpm --filter @<scope>/db db:migrate   # drizzle.config.ts lee DATABASE_URL_MIGRATIONS (sección 14.8)
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL_MIGRATIONS }}
+          DATABASE_URL_MIGRATIONS: ${{ secrets.DATABASE_URL_MIGRATIONS }}
 ```
 
 ```yaml
@@ -837,7 +838,8 @@ jobs:
 |---|---|---|
 | Secretos de runtime de cada Worker | `wrangler secret put <NOMBRE> --env dev` / `--env prod` | El Worker en ejecución |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub Environments `dev` y `prod` (solo si se usa el patrón todo-desde-Actions) | El CI |
-| `DATABASE_URL_MIGRATIONS` (rol `app_owner`) | GitHub Environments `dev` y `prod`, distinta en cada uno | El CI, solo para migrar |
+| `DATABASE_URL_MIGRATIONS` (rol `app_owner`, URL directa sin pooler) | GitHub Environments `dev` y `prod`, distinta en cada uno | El CI, solo para migrar |
+| URLs de la rama de dev de Neon | `packages/db/.env.local` (lo escribe `neon env pull`), en `.gitignore` | `drizzle-kit` y los seeds en local (sección 14.8) |
 | Secretos locales | `.dev.vars` por app, en `.gitignore`, con valores de **dev** | `wrangler dev` |
 | Variables públicas del front | `VITE_*` en GitHub `vars` | Build del frontend |
 
@@ -1183,6 +1185,7 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 - Toda carpeta en `apps/` y `packages/` tiene: su manifiesto (`package.json`, `pyproject.toml`, etc.), `README.md`, `AGENTS.md` corto, sus tests y, si se despliega, su config (`wrangler.jsonc`).
 - Cada tecnología usa su gestor nativo (pnpm para JS/TS, uv para Python, etc.) pero **todas exponen los mismos comandos** vía Turborepo/scripts: `dev`, `build`, `test`, `lint`, `typecheck`. Un agente nunca tiene que adivinar cómo correr algo.
 - Una app nunca importa de otra app. Lo compartido va a `packages/`.
+- La base vive entera en `packages/db` y solo la importa el código de servidor (sección 14.8).
 - Los paquetes no dependen de apps. Dependencias entre paquetes en una sola dirección: `shared` ← `core` ← `db` / `ai` / `queue` / `storage` ← `apps`.
 - Nada de carpetas genéricas tipo `utils/` o `helpers/` gigantes: el código vive junto a la feature que lo usa; si lo usan varias, va a un paquete con nombre claro.
 
@@ -1307,6 +1310,122 @@ Para no commitear código roto hay **dos controles**: uno local, en la máquina 
 - Los hooks tienen que ser rápidos: el commit corre solo sobre lo tocado, y lo lento (tests) va al push. Si un hook tarda más de un minuto, se revisa.
 - El control local no reemplaza al CI: los checks de GitHub Actions siguen siendo obligatorios para mergear.
 
+### 14.8 El paquete de la base de datos (`packages/db`)
+
+**Estándar:** toda la base vive en un solo paquete, `packages/db` (`@<scope>/db`), al lado de `apps/`. Ahí están el cliente, el esquema, las migraciones, los seeds, la configuración de Drizzle y la de Neon. Ninguna app escribe SQL, define tablas ni guarda migraciones por su cuenta.
+
+```
+packages/db/
+├─ src/
+│  ├─ client.ts          → connectDb(): Drizzle con el driver pg (node-postgres)
+│  ├─ schema/            → una tabla o dominio por archivo (tareas.ts, workspaces.ts)
+│  │  └─ index.ts        → reexporta todo el esquema (lo lee drizzle-kit)
+│  ├─ repositories/      → un repository por agregado (sección 3.4)
+│  ├─ with-user.ts       → transacción con contexto de usuario para RLS (sección 7.1)
+│  └─ index.ts           → API pública: connectDb, withUser, esquema, repositories y tipos
+├─ migrations/           → SQL generado por drizzle-kit, más las migraciones a mano (RLS, roles, extensiones)
+│  └─ meta/              → journal y snapshots de drizzle-kit: se commitean, no se editan a mano
+├─ seeds/                → datos de prueba deterministas (sección 15.4)
+├─ test/                 → migraciones que aplican limpio y tests de RLS (sección 10)
+├─ drizzle.config.ts     → esquema, carpeta de migraciones y URL de conexión
+├─ neon.ts               → política de Neon como código (la crea `neon init`): se commitea
+├─ .neon                 → contexto local del CLI de Neon (org, proyecto y rama): en .gitignore
+├─ .env.local            → URLs de la rama de Neon que escribe `neon env pull`: en .gitignore
+├─ package.json          → "name": "@<scope>/db", scripts db:* (abajo)
+├─ README.md  AGENTS.md
+└─ .env.example          → solo los nombres de las variables
+```
+
+**El cliente.** Driver `pg` (node-postgres) con Drizzle. En los Workers la URL sale del binding de Hyperdrive (sección 8.2), con una conexión por request que se cierra al terminar; Hyperdrive se encarga del pooling. Fuera de Cloudflare (CI, scripts de `tools/`, seeds) se usa la URL directa de Neon.
+
+```ts
+// packages/db/src/client.ts
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { Client } from "pg";
+import * as schema from "./schema";
+
+export type Db = NodePgDatabase<typeof schema>;
+
+/** Abre una conexión. En un Worker: connectDb(env.HYPERDRIVE.connectionString). */
+export async function connectDb(connectionString: string) {
+  const client = new Client({ connectionString });
+  await client.connect();
+  const db: Db = drizzle({ client, schema });
+  return { db, close: () => client.end() };
+}
+```
+
+```ts
+// apps/api/src/index.ts: una conexión por request, cerrada sin demorar la respuesta
+import { connectDb, type Db } from "@<scope>/db";
+
+app.use("/v1/*", async (c, next) => {
+  const { db, close } = await connectDb(c.env.HYPERDRIVE.connectionString);
+  c.set("db", db);
+  try {
+    await next();
+  } finally {
+    c.executionCtx.waitUntil(close());
+  }
+});
+```
+
+**Quién lo importa.** Solo el código de servidor: `apps/api` (el Worker HTTP y los de `src/workers/`), los scripts de `tools/` y los seeds. Los frontends (`site`, `backoffice`, `web`) **nunca** importan `@<scope>/db`, porque corren en el navegador: leen y escriben a través de la API, y los tipos que comparten con el backend salen de `packages/shared`. Las apps lo declaran como dependencia de workspace (`"@<scope>/db": "workspace:*"`) y lo importan por su nombre, nunca por ruta. El `package.json` del paquete exporta el código fuente (`"exports": { ".": "./src/index.ts" }`): Wrangler lo empaqueta con cada Worker, sin build propio.
+
+**`drizzle.config.ts`.**
+
+```ts
+// packages/db/drizzle.config.ts
+import { config } from "dotenv";
+import { defineConfig } from "drizzle-kit";
+
+// Local: lee packages/db/.env.local (lo escribe `neon env pull`). En CI no existe y la URL llega por secreto.
+config({ path: ".env.local", quiet: true });
+
+export default defineConfig({
+  dialect: "postgresql",
+  schema: "./src/schema/index.ts",
+  out: "./migrations",
+  // Siempre la URL directa, sin pooler: en CI la del rol app_owner; en local, la de la rama de dev.
+  dbCredentials: { url: process.env.DATABASE_URL_MIGRATIONS ?? process.env.DATABASE_URL_UNPOOLED ?? "" },
+  migrations: { table: "__drizzle_migrations", schema: "drizzle" },
+  strict: true,
+});
+```
+
+**Scripts.** En `packages/db/package.json`:
+
+| Script | Comando | Para qué |
+|---|---|---|
+| `db:generate` | `drizzle-kit generate` | Genera la migración en SQL a partir del cambio en `src/schema/` |
+| `db:custom` | `drizzle-kit generate --custom` | Migración vacía para SQL a mano (RLS, roles, extensiones, datos); se le pasa `--name <nombre>` |
+| `db:migrate` | `drizzle-kit migrate` | Aplica las migraciones pendientes a la base de la URL configurada |
+| `db:check` | `drizzle-kit check` | Revisa que las migraciones sean coherentes (corre en CI) |
+| `db:studio` | `drizzle-kit studio` | Explorar la base de dev en local |
+| `db:seed` | `tsx seeds/index.ts` | Carga los seeds (solo dev y ramas personales) |
+| `test`, `lint`, `typecheck` | los estándar | Igual que cualquier paquete (sección 14.1) |
+
+El `package.json` raíz los expone para no tener que entrar a la carpeta: `"db:migrate": "pnpm --filter @<scope>/db db:migrate"`, y lo mismo con `db:generate`, `db:seed` y `db:studio` (con npm: `npm run db:migrate -w @<scope>/db`).
+
+**Cómo se hace y se aplica una migración.**
+1. Se cambia el esquema en `src/schema/` y se corre `pnpm db:generate` (o `pnpm --filter @<scope>/db db:custom --name rls_tareas` para SQL a mano). Las políticas RLS de una tabla nueva van en la misma migración o en la siguiente del mismo PR (sección 7.1).
+2. **Contra dev, en local:** `pnpm db:migrate` aplica a la rama de `packages/db/.env.local`, que es la rama personal o la de dev (sección 15.2). Se prueba ahí.
+3. **Dev, al mergear a `develop`:** GitHub Actions corre `pnpm --filter @<scope>/db db:migrate` con el secreto `DATABASE_URL_MIGRATIONS` del Environment `dev` (sección 8.5).
+4. **Prod, al mergear a `main`:** el mismo workflow con el Environment `prod`, que pide aprobación. **Nunca se migra prod desde una máquina:** la URL de prod no existe fuera del secreto de GitHub.
+5. Toda migración es compatible hacia atrás (sección 8.2) y un archivo ya mergeado no se edita: si hay que corregir, va una migración nueva.
+
+**Los archivos del CLI de Neon.** `neon init` (y `neon link`) se corre **desde `packages/db`**, no desde la raíz, así sus archivos quedan con la base:
+- `.neon`: el contexto local (organización, proyecto y rama fijada). Es de cada máquina: va en `.gitignore`. El CLI lo busca hacia arriba, así que los comandos `neon` funcionan desde `packages/db` y sus subcarpetas; desde la raíz, se corren con `cd packages/db` o `pnpm --filter @<scope>/db exec neon …`.
+- `neon.ts`: la política de Neon como código (servicios como Auth o Data API y la configuración de cada rama), que se aplica con `neon deploy`. No tiene secretos: **se commitea**, porque describe la base igual que las migraciones. Tiene que estar al lado de `.neon`: el CLI no lo busca en carpetas superiores.
+- `.env.local`: `neon env pull` escribe `DATABASE_URL` (con pooler) y `DATABASE_URL_UNPOOLED` (directa). Va en `.gitignore`. Lo usan `drizzle.config.ts` y los seeds; los Workers no, porque en local se conectan por Hyperdrive con `localConnectionString` (sección 15.3).
+- Las dependencias que agrega `neon init` (`@neon/config`, `@neon/env`) quedan en el `package.json` de `packages/db`, no en el de la raíz.
+- El `.gitignore` de la raíz lleva `.neon` y `.env.local` **sin barra al principio**, para que tapen esos archivos en cualquier carpeta. `.env.local` de la raíz sigue siendo solo para el token de Cloudflare del modo automatizado (`playbook/setup/CLOUDFLARE_AUTOMATIZADO.md`); las URLs de la base van en el de `packages/db`.
+
+**Reglas.**
+- Una sola fuente del esquema: `src/schema/`. No se crean tablas desde el panel de Neon ni con SQL suelto fuera de `migrations/`.
+- La base se toca solo con los roles de la sección 7.1: las migraciones con `app_owner`, los Workers con `app_user` (vía Hyperdrive).
+- Si el proyecto tiene más de una base, cada una es su propio paquete (`packages/db-<nombre>`) con la misma estructura.
+
 ---
 
 ## 15. Desarrollo local
@@ -1355,7 +1474,7 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 
 ### 15.5 Reglas
 
-- `.dev.vars` y `.env.local` están en `.gitignore`; solo se commitean los `.example` con los nombres.
+- `.dev.vars`, `.env.local` y `.neon` están en `.gitignore`; solo se commitean los `.example` con los nombres.
 - Los branches personales de Neon se borran cuando no se usan (`pnpm db:branch:delete`).
 - Lo que funciona en local tiene que funcionar igual en dev: si algo requiere un paso manual, se automatiza en `tools/` y se documenta en el README.
 

@@ -45,6 +45,7 @@ Estados: `pendiente` · `en curso` · `esperando a la persona` · `hecho` · `he
 | 3.2 | Repo del proyecto **en la organización** | los dos | pendiente | | |
 | 3.3 | Playbook en el repo y remotos | agente | pendiente | | |
 | 3.4 | Monorepo: workspaces, turbo y apps | agente | pendiente | | |
+| 3.4.1 | Paquete de la base `packages/db` | agente | pendiente | | |
 | 3.5 | Ramas `main` y `develop` protegidas | agente | pendiente | | |
 | 3.6 | Environments `dev` y `prod` | agente | pendiente | | |
 | 3.7 | App de GitHub de Claude con acceso al repo | persona | pendiente | | |

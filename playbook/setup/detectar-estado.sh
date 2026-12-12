@@ -107,6 +107,22 @@ else
   no "sin carpeta apps/"
 fi
 
+titulo "Paquete de la base (3.4.1)"
+if [ -d packages/db ]; then
+  ok "packages/db existe"
+  for f in packages/db/package.json packages/db/drizzle.config.ts packages/db/src/client.ts packages/db/src/schema/index.ts; do
+    [ -f "$f" ] && ok "$f" || no "falta $f (guidelines, sección 14.8)"
+  done
+  [ -d packages/db/migrations ] && info "migraciones: $(find packages/db/migrations -maxdepth 1 -name '*.sql' | wc -l | tr -d ' ')" || no "falta packages/db/migrations"
+  [ -f packages/db/neon.ts ] && ok "neon.ts en packages/db"
+  [ -f neon.ts ] && no "neon.ts en la raíz: moverlo a packages/db junto con .neon (sección 14.8)"
+  for f in packages/db/.neon packages/db/.env.local; do
+    if git check-ignore -q "$f" 2>/dev/null; then ok "$f está en .gitignore"; else no "$f no está en .gitignore"; fi
+  done
+else
+  no "sin packages/db (3.4.1)"
+fi
+
 titulo "Plataforma anterior (6.5)"
 found=0
 for f in vercel.json .vercel netlify.toml; do [ -e "$f" ] && { no "$f presente: revisar si se migra"; found=1; }; done

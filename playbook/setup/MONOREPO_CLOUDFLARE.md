@@ -52,7 +52,9 @@ Cada pieza desplegable es **un Worker propio**, todos conectados al **mismo repo
 │        ├─ index.ts             → app Hono, monta los routers
 │        ├─ routes/<recurso>.ts  → un router por recurso
 │        └─ workers/<tipo>/index.ts
-└─ packages/ ...           → código compartido
+└─ packages/
+   ├─ db/                  → la base: cliente, esquema, migraciones, drizzle.config.ts, neon.ts (guidelines, sección 14.8)
+   └─ ...                  → el resto del código compartido
 ```
 
 ### 2.2 `apps/site/wrangler.jsonc` (web pública, solo estáticos)

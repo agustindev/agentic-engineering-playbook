@@ -115,6 +115,7 @@ Guardá lo elegido (sin datos personales innecesarios) en “Datos del proyecto�
 - [manual] Si el repo ya existe en una cuenta personal, la persona lo transfiere a la organización (*Settings → General → Transfer ownership*). Lo que estaba conectado al repo (Workers Builds, Linear) se vuelve a conectar después.
 - [auto] Copiar el playbook a la raíz, crear `main` y `develop`, primer commit.
 - [auto] Estructura del monorepo: `package.json` raíz con `workspaces` y `packageManager`, `turbo.json`, lockfile en la raíz, y una carpeta por app desplegable: `apps/site`, `apps/backoffice` (o `apps/web`) y `apps/api` (una sola API con Hono, un router por recurso y los Workers auxiliares en `src/workers/<tipo>/`). Cada app con `package.json` (`@<scope>/<app>`) y `wrangler.jsonc`.
+- [auto] Paquete de la base `packages/db` (`@<scope>/db`), con la estructura de la sección 14.8 de las guidelines: cliente `connectDb` con pg y Drizzle, `src/schema/`, `migrations/`, `seeds/`, `drizzle.config.ts` y los scripts `db:generate`, `db:migrate`, `db:check` y `db:seed`, también expuestos en el `package.json` raíz. Lo importa `apps/api`; los frontends nunca. Antes, `.neon` y `.env.local` (sin barra al principio) en el `.gitignore` de la raíz.
 - [auto] Branch protection en `main` y `develop` y Environments `dev` y `prod` (con aprobación en `prod`) vía `gh api`.
 - [manual] Instalar la app de GitHub de Claude en la organización y darle acceso **solo** a los repos del proyecto.
 
@@ -152,6 +153,7 @@ Guardá lo elegido (sin datos personales innecesarios) en “Datos del proyecto�
 - [mixto] Crear solo las piezas elegidas en el paso 2 y sus dominios por entorno (guidelines, sección 1.2): `<dominio>` y `dev.<dominio>` en los Workers de los frontends; `api.<dominio>` y `api-dev.<dominio>` en los Workers, como custom domains. Neon Auth se activa en el proyecto de Neon de cada entorno.
 - [manual] `wrangler login` (autorización de la persona).
 - [mixto] Neon: crear `<app>-dev` y `<app>-prod` con `neonctl` si la persona te da acceso, o guiarla en la consola. Crear los roles `app_owner` y `app_user`. Las contraseñas las guarda la persona.
+- [auto] Vincular el repo con Neon **desde `packages/db`** (`cd packages/db && neon init …`, después `neon env pull`): `.neon`, `neon.ts` y `.env.local` quedan en el paquete de la base. Probar con `pnpm db:migrate` contra la rama de dev.
 - [manual] La persona crea los Hyperdrive con el connection string directo (sin pooling): le das el comando `npx wrangler hyperdrive create <app>-db-dev --connection-string="..."` para que lo corra ella. Vos anotás los IDs (no son secretos) en el estado y en los `wrangler.jsonc`.
 - [auto] Crear buckets de R2 y colas por entorno con `wrangler`.
 - [manual] Cargar los secretos de cada Worker: le das los comandos `wrangler secret put <NOMBRE> --env dev|prod` para que los corra ella.
