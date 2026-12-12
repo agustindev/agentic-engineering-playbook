@@ -40,6 +40,7 @@ Todo trabajo lo hace un rol, con su skill cargado. Ver `docs/team/TEAM.md`.
 - Comandos estándar en todas las apps: `pnpm dev`, `build`, `test`, `lint`, `typecheck`.
 - El modelo se elige por rol y fase (guidelines, sección 17): se entiende el pedido con un nivel alto, se implementa en piezas chicas con el nivel más liviano que alcance y se escala ante fallas o ambigüedad.
 - Todo trabajo es un issue de Linear (guidelines, sección 18): se toma solo si está en **Listo**, la rama y el PR llevan su ID, y al cerrar se comenta PR, resumen, nivel de modelo y tiempo. Los agentes no aprueban: mover a Listo, descartar y pasar a prod es humano.
+- Un arreglo rápido pedido sin issue se anota al terminar en el issue semanal de ajustes rápidos de Linear: una línea con qué cambió y el commit (guidelines, sección 18.3).
 - La documentación pública (manuales, ayuda, API pública) va en Notion; la interna, en el repo (guidelines, sección 12.1). La spec OpenAPI del repo manda sobre lo que diga Notion.
 - Los specs los escriben el PO (producto) y el Arquitecto (técnico) en nivel Máximo, cuando se piden, y se publican como documentos de Linear. Ningún issue pasa a Listo sin su spec aprobado.
 - Si tu PR cambia una definición de producto o de arquitectura, creá o actualizá el ADR en `docs/adr/` **en ese mismo PR** (copiando `docs/adr/0000-plantilla.md`). El ADR enlaza el spec o issue de Linear, y vos agregás el enlace al ADR en el spec. Un ADR aceptado no se reescribe: si la decisión cambia, va uno nuevo que lo reemplaza.
