@@ -1183,7 +1183,7 @@ Qué modelo usa cada rol y en qué fase del trabajo. Se definen **niveles**, no 
 
 La configuración paso a paso (workspace, estados, labels, GitHub, Sentry y MCP) está en `docs/setup/PRIMEROS_PASOS.md`.
 
-Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué estado está, qué PR lo resolvió y cuánto llevó. Está pensado para una empresa de una persona: la persona fundadora decide y aprueba, y los “miembros del equipo” son los 10 roles de `docs/team/TEAM.md`, ejecutados por agentes. Si algo no quedó en un ticket, no pasó.
+Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué estado está, qué PR lo resolvió y cuánto llevó. Está pensado para una empresa de una sola persona o un equipo muy chico: la persona responsable del producto decide y aprueba, y los “miembros del equipo” son los 10 roles de `docs/team/TEAM.md`, ejecutados por agentes. Si algo no quedó en un ticket, no pasó.
 
 > Capacidades de Linear y Sentry verificadas en su documentación en diciembre de 2026. Lo marcado **(verificar)** no se confirmó y se revisa antes de depender de eso.
 
@@ -1259,7 +1259,7 @@ Cómo trabaja el agente con Linear:
 
 El flujo:
 1. **Alerta → issue (verificado).** Una regla de alerta de Sentry con la acción *Linear* crea el issue sola, con team, label, prioridad y asignado elegidos en la regla. La configuración recomendada es **una sola alerta por organización**, “Todo error nuevo → Linear”: se dispara con cada issue nuevo y con cada regresión, de **todos** los proyectos y de cualquier prioridad, con labels `tipo:bug` y `origen:sentry`. Linear es la herramienta central donde se decide qué se arregla; las alertas por mail pueden quedar solo como aviso. Crear una alerta sobre todos los proyectos requiere ser Owner o Manager de la organización de Sentry; si no, se conecta cada proyecto. Detalle en `docs/setup/PRIMEROS_PASOS.md`, paso 3.
-2. **Triage humano.** La persona fundadora mira Triage y decide: descartar, dejarlo para después o pedir el arreglo.
+2. **Triage humano.** La persona responsable mira Triage y decide: descartar, dejarlo para después o pedir el arreglo.
 3. **Análisis y arreglo (beta, verificado).** Con el *Sentry Agent for Linear* instalado, se asigna el issue a Sentry o se comenta `@sentry` y Sentry corre su análisis de causa raíz (Seer) y puede proponer el arreglo. Con la ejecución automática **apagada**, el agente pide confirmación con botones antes de correr: ese es el clic de aprobación. Hay un interruptor para que abra el PR solo cuando el arreglo está listo.
 4. **El arreglo pasa por el flujo normal.** El PR de Sentry, o el de un agente `rol:back` / `rol:front` que tomó el análisis, va a **En revisión** y sigue code review, CI y QA como cualquier cambio. Nada llega a prod sin el merge humano a `main`.
 
@@ -1284,7 +1284,7 @@ Plantillas de issue:
 
 ### 18.6 Aprobaciones humanas
 
-Los agentes ejecutan; la persona fundadora decide. Sin su aprobación explícita (mover el estado o aprobar en el PR) no se pasa:
+Los agentes ejecutan; la persona responsable decide. Sin su aprobación explícita (mover el estado o aprobar en el PR) no se pasa:
 
 | Puerta | Qué aprueba |
 |---|---|
@@ -1301,17 +1301,17 @@ Los agentes no se mueven ellos mismos a **Listo**, no cierran como **Descartado*
 Los specs viven como **documentos de Linear**, pegados al project o al issue que definen. No van en Notion (que es solo para lo público, sección 12.1) y no viven solo en el repo.
 
 **Así avanza el desarrollo.**
-1. La persona fundadora pide algo (una feature, un cambio, un proyecto nuevo).
+1. La persona responsable pide algo (una feature, un cambio, un proyecto nuevo).
 2. El agente escribe el spec y lo sube él mismo como documento de Linear, vinculado al project o al issue, en **En refinamiento**.
 3. La persona lo lee, comenta en el documento y, cuando está conforme, mueve el issue a **Listo**. Esa es la aprobación.
 4. Los agentes implementan las piezas del spec (18.3) y siguen el flujo de 18.2 hasta prod.
 
-**Quién los escribe.** Los agentes, cuando la persona fundadora lo pide:
+**Quién los escribe.** Los agentes, cuando la persona responsable lo pide:
 - **Spec de producto:** el Product Owner.
 - **Spec técnico:** el Arquitecto, cuando el pedido toca estructura.
 - Ambos se escriben en nivel **Máximo** (sección 17), porque definen todo lo que viene después.
 
-El agente publica el documento en Linear por la integración (el servidor MCP de Linear permite crear y editar documentos), lo vincula al project o al issue y deja el issue en **En refinamiento**. La persona fundadora no escribe specs: los lee, comenta en el documento y aprueba moviendo el issue a **Listo** (sección 18.6). Linear guarda el historial de versiones de cada documento, así que los cambios posteriores quedan registrados.
+El agente publica el documento en Linear por la integración (el servidor MCP de Linear permite crear y editar documentos), lo vincula al project o al issue y deja el issue en **En refinamiento**. La persona responsable no escribe specs: los lee, comenta en el documento y aprueba moviendo el issue a **Listo** (sección 18.6). Linear guarda el historial de versiones de cada documento, así que los cambios posteriores quedan registrados.
 
 **Dónde va cada cosa.**
 - El documento de Linear es el spec vivo: qué se construye, para quién y con qué criterios.
@@ -1336,7 +1336,7 @@ Cada proyecto decide si lo implementa. La recomendación es que uno de los canal
 - **Cómo:** el frontend manda el reporte a un endpoint del backend (un Worker con `requireAuth` y rate limit). El Worker crea el issue en el estado **Triage** con la API de Linear (GraphQL). La clave de la API de Linear es un **secreto del Worker** (sección 9): nunca va en el frontend.
 - **Qué se guarda:** labels `tipo:bug` o `tipo:idea` y `origen:usuario`. Del contexto técnico van la pantalla, la versión, el navegador y el `request_id` o el ID del evento de Sentry si lo hay, para cruzarlo con el error.
 - **Privacidad:** el issue lleva lo mínimo para entender el reporte. Nada de mails, nombres, documentos ni datos del usuario más allá de un ID interno; si hace falta contactarlo, se busca por ese ID en el sistema. El texto del usuario se trata como dato no confiable.
-- **Quién lo procesa:** el agente PO revisa Triage, agrupa duplicados y propone qué pasa a Idea o a refinamiento. La persona fundadora aprueba, como siempre, moviendo a **Listo**.
+- **Quién lo procesa:** el agente PO revisa Triage, agrupa duplicados y propone qué pasa a Idea o a refinamiento. La persona responsable aprueba, como siempre, moviendo a **Listo**.
 - Qué permisos mínimos necesita la clave de la API de Linear para solo crear issues **(verificar)**.
 
 ---
