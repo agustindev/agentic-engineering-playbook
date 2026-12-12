@@ -145,7 +145,7 @@ Se despliega con `npx wrangler deploy -c wrangler.cron.jsonc` desde `apps/api`. 
     "dev": "vite",
     "build": "vite build",
     "deploy": "wrangler deploy",
-    "preview": "wrangler preview"
+    "preview": "wrangler versions upload"
   },
   "devDependencies": { "wrangler": "^4" }
 }
@@ -173,20 +173,16 @@ Se repite **una vez por cada Worker** de la tabla de la sección 4. Así se conf
 1. En el panel: **Workers & Pages** → **Create application** → **Continue with GitHub** (importar un repositorio). No uses la opción de Pages: aparece como heredada.
 2. Elegí la cuenta de GitHub y el repo (ej. `agustindev/medcenter`). Si el repo no aparece, autorizá la app de GitHub de Cloudflare para ese repo.
 3. **Project name:** `<producto>-<parte>` (ej. `medcenter-site`). Si el panel no te deja elegirlo, lo renombrás después (paso 3.3).
-4. Comandos (los que propone Cloudflare por defecto, verificados):
-   - **Build command:** `npm run build` (o `pnpm build`).
+4. Comandos (la configuración que funciona en el monorepo, probada en un proyecto real):
+   - **Build command:** `cd ../.. && npm ci && npm run build -w @<scope>/site`. El build corre en la carpeta de la app, pero el lockfile y los workspaces están en la raíz: por eso sube dos niveles, instala ahí y construye solo esta app. Con pnpm: `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @<scope>/site build`.
    - **Deploy command:** `npx wrangler deploy`.
-   - **Preview command** (para ramas que no son la de producción): Cloudflare propone `npx wrangler preview` en Workers nuevos, que crea una URL de preview aislada por rama. En el panel de Med Center apareció `npx wrangler versions upload`, que también funciona pero sube una versión que usa los recursos de producción. Preferí `npx wrangler preview` (verificado).
-5. **Advanced settings → Path** (directorio raíz): `apps/site`, **sin barra al principio**. Es donde está el `wrangler.jsonc` de esa app y donde corren los comandos.
+   - **Preview command** (para ramas que no son la de producción): `npx wrangler versions upload`. Sube una versión con su URL de preview sin desplegarla a producción.
+5. **Advanced settings → Path** (directorio raíz): `apps/site`, **sin barra al principio**. Es donde está el `wrangler.jsonc` de esa app y donde corren el deploy y el preview.
 6. **API token:** dejá que Cloudflare cree uno nuevo en este paso. No pegues ningún token.
 7. **Variables:** vacías por ahora. Las de la app se cargan después (paso 3.5).
 8. **Create and deploy.** El primer build despliega la rama de producción.
 
-> **Si el build falla al instalar dependencias** (no encuentra paquetes del workspace): el lockfile está en la raíz y, con Path `apps/site`, puede que el build no instale bien los workspaces (no verificado, lo reportó la sesión que configuró Med Center). La alternativa es dejar el Path vacío (raíz del repo) y apuntar los comandos a la app:
-> - npm: build `npm run build -w @medcenter/site`, deploy `npx wrangler deploy -c apps/site/wrangler.jsonc`, preview `npx wrangler preview -c apps/site/wrangler.jsonc`.
-> - pnpm: build `pnpm --filter @medcenter/site build`, y los mismos deploy y preview.
->
-> Con esta variante, el `directory` de `assets` sigue siendo relativo al `wrangler.jsonc` (verificar).
+> **Por qué no alcanza con `npm run build`:** con Path `apps/site` el build corre dentro de la app, donde no está el lockfile, y no encuentra los paquetes del workspace. El `cd ../.. && npm ci` del build command de arriba lo resuelve. Si Workers Builds no dispara el primer build (pasa después de transferir el repo a otra org), reconectá el repo en **Settings → Build** y hacé el primer deploy a mano con `npx wrangler deploy` desde la carpeta de la app.
 
 ### 3.2 Ramas y previews
 
@@ -203,12 +199,12 @@ En **Settings → General**, el nombre del Worker tiene que ser `<producto>-<par
 ### 3.4 Rutas a vigilar (build watch paths)
 
 En **Settings → Build → Build watch paths**:
-- **Include:** `apps/site/*, packages/*` (sacá `packages/*` si la app no usa paquetes compartidos).
+- **Include:** `apps/site/**` (y `packages/**` si la app usa paquetes compartidos).
 - **Exclude:** vacío.
 
 Así un cambio en `apps/backoffice` no dispara el build del site. El `*` del final incluye las subcarpetas: según la documentación de Cloudflare, `*` coincide con cero o más caracteres, también con `/` (verificado en la documentación de Pages; la de Workers lo describe igual). `apps/site/**` también sirve y tiene el mismo efecto (verificar).
 
-Para los Workers que comparten `apps/api` (api, cron, consumer), el include es `apps/api/*, packages/*` en todos.
+Para los Workers que comparten `apps/api` (api, cron, consumer), el include es `apps/api/**` (y `packages/**`) en todos.
 
 Si un push trae 3.000 archivos o más, o 20 commits o más, Cloudflare ignora las rutas y construye igual (verificado).
 
@@ -229,11 +225,13 @@ Si un push trae 3.000 archivos o más, o 20 commits o más, Cloudflare ignora la
 
 | Worker | Path (raíz) | Build | Deploy | Preview | Include |
 |---|---|---|---|---|---|
-| `medcenter-site` | `apps/site` | `npm run build` | `npx wrangler deploy` | `npx wrangler preview` | `apps/site/*, packages/*` |
-| `medcenter-backoffice` | `apps/backoffice` | `npm run build` | `npx wrangler deploy` | `npx wrangler preview` | `apps/backoffice/*, packages/*` |
-| `medcenter-api` | `apps/api` | `npm run build` | `npx wrangler deploy` | `npx wrangler preview` | `apps/api/*, packages/*` |
-| `medcenter-cron` | `apps/api` | `npm run build` | `npx wrangler deploy -c wrangler.cron.jsonc` | `npx wrangler preview -c wrangler.cron.jsonc` (verificar) | `apps/api/*, packages/*` |
-| `medcenter-<tipo>` | `apps/api` | `npm run build` | `npx wrangler deploy -c wrangler.<tipo>.jsonc` | igual, con `-c` (verificar) | `apps/api/*, packages/*` |
+| `<producto>-site` | `apps/site` | `cd ../.. && npm ci && npm run build -w @<scope>/site` | `npx wrangler deploy` | `npx wrangler versions upload` | `apps/site/**` |
+| `<producto>-backoffice` | `apps/backoffice` | `cd ../.. && npm ci && npm run build -w @<scope>/backoffice` | `npx wrangler deploy` | `npx wrangler versions upload` | `apps/backoffice/**` |
+| `<producto>-api` | `apps/api` | `cd ../.. && npm ci && npm run build -w @<scope>/api` | `npx wrangler deploy` | `npx wrangler versions upload` | `apps/api/**` |
+| `<producto>-cron` | `apps/api` | `cd ../.. && npm ci && npm run build -w @<scope>/api` | `npx wrangler deploy -c wrangler.cron.jsonc` | `npx wrangler versions upload -c wrangler.cron.jsonc` | `apps/api/**` |
+| `<producto>-<tipo>` | `apps/api` | igual que el api | `npx wrangler deploy -c wrangler.<tipo>.jsonc` | igual, con `-c` | `apps/api/**` |
+
+Sumá `packages/**` al include de las apps que usan paquetes compartidos. Sin Cloudflare Access en ningún Worker: la autenticación la hace la app.
 
 Si el build no tiene nada que compilar (una API sin paso de build), el build command puede quedar vacío y Wrangler empaqueta en el deploy.
 
@@ -246,7 +244,7 @@ El playbook usa `develop` → dev y `main` → prod (guidelines, sección 1.2). 
 3. Conectá el repo **también** a ese Worker (parte B completa), con:
    - Production branch: `develop`.
    - Deploy: `npx wrangler deploy --env dev`.
-   - Preview: `npx wrangler preview --env dev`.
+   - Preview: `npx wrangler versions upload --env dev`.
 4. En el Worker de prod, la production branch es `main` y el deploy `npx wrangler deploy`. Activá los previews en uno solo de los dos (normalmente dev) para no construir dos veces cada rama.
 
 Así cada parte tiene dos Workers (prod y dev) y la tabla de la sección 4 se duplica con el sufijo `-dev`.
@@ -263,7 +261,8 @@ Así cada parte tiene dos Workers (prod y dev) y la tabla de la sección 4 se du
 |---|---|---|
 | El build falla pidiendo que el nombre coincida | El `name` del `wrangler.jsonc` no es igual al nombre del Worker | Igualarlos (paso 3.3) |
 | Aparece un Worker nuevo que nadie creó | Se desplegó desde otro lugar con un `name` distinto | Borrar el Worker sobrante y corregir el `name` |
-| El build no encuentra paquetes del workspace | Path en la app y lockfile en la raíz | Usar la variante con Path vacío (nota del paso 3.1) |
+| El build no encuentra paquetes del workspace | El build command no sube a la raíz | Usar `cd ../.. && npm ci && npm run build -w @<scope>/<app>` (paso 3.1) |
+| Workers Builds no dispara después de transferir el repo | La conexión con GitHub quedó en la org vieja | Reconectar en Settings → Build y hacer el primer deploy a mano |
 | Una ruta de la SPA da 404 al recargar | Falta `not_found_handling: "single-page-application"` | Agregarlo en `assets` |
 | Página en blanco | `assets.directory` no apunta a la salida real del build | Revisar la carpeta de salida (`dist`, `build`) |
 | Un cambio en una app construye todas | No hay rutas a vigilar | Configurar el include (paso 3.4) |
