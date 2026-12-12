@@ -2,6 +2,8 @@
 
 Leé esto antes de tocar el repo.
 
+Este playbook es un manual para armar una plataforma completa (web, backend y, si el producto lo pide, app mobile y escritorio): define la infraestructura y lleva el proceso de desarrollo de punta a punta, del relevamiento del negocio al código en producción.
+
 Si el proyecto es nuevo y te pidieron levantarlo desde cero, seguí `docs/setup/BOOTSTRAP_AGENT.md`: es tu runbook, paso a paso, con qué hacés vos y qué guiás a la persona, y guarda el avance en `docs/setup/bootstrap-state.yaml`. La versión para personas es `docs/setup/PRIMEROS_PASOS.md`. Regla: no se desarrolla sin relevamiento del negocio y arquitectura acordada (pasos 1 y 2 de la guía).
 
 ## Fuente de verdad

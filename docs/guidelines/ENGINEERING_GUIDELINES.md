@@ -1,11 +1,11 @@
 # Engineering Guidelines
 
-> Metodología de desarrollo y baseline técnico **genérico y reutilizable** para productos web (frontend + backend) sobre Cloudflare + Neon.
+> Metodología de desarrollo y baseline técnico **genérico y reutilizable** para plataformas completas (web, backend y, si el producto lo pide, app mobile y escritorio) sobre Cloudflare + Neon.
 > Define **infraestructura, patrones de diseño, frontend, autenticación, seguridad, entornos y despliegue**. No define la arquitectura de ningún producto: eso va en un documento aparte de **Arquitectura del producto**, que se apoya en este.
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `docs/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `docs/architecture/PLANTILLAS.md`) y queda en un ADR.
 
-Versión 24 · 12/12/2026
+Versión 25 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `docs/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `docs/setup/PRIMEROS_PASOS.md` (a mano).
 

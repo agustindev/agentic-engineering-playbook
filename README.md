@@ -1,6 +1,12 @@
 # Agentic Engineering Playbook
 
-> **Qué es:** un manual listo para copiar a la raíz de un repo, para que un equipo de agentes de IA (o personas) construya productos web siempre de la misma forma.
+> **Qué es:** un manual listo para armar una plataforma completa con un equipo de agentes de IA (o personas), siempre de la misma forma. Se copia a la raíz de un repo y cubre las tres cosas que hacen falta para llegar a producción:
+>
+> - **Qué construir y con qué.** Define la infraestructura (Cloudflare + Neon), la seguridad perimetral, los proveedores opcionales y los costos por volumen de usuarios.
+> - **Para qué plataformas.** No es solo web: con plantillas de arquitectura para web institucional, back office, backend/API, app mobile (Android e iOS) y escritorio (Windows, macOS y Linux), y la arquitectura de cada producto se elige al arrancar.
+> - **Cómo se trabaja.** Lleva el proceso completo de desarrollo: relevamiento del negocio, arquitectura, configuración de las herramientas, y después cada funcionalidad de punta a punta, del issue en Linear al código en producción, con roles, code review, tests, monitoreo y feedback.
+>
+> Es más que un framework: es el manual de cómo se arma, se opera y se paga la plataforma, que cualquier agente puede seguir desde un proyecto vacío.
 
 ![Infraestructura en Cloudflare](docs/assets/infraestructura-v3.svg)
 
