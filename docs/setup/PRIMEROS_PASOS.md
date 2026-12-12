@@ -135,7 +135,6 @@ Ver las secciones 1, 8 y 9 de las guidelines.
 - [ ] Crear por entorno los buckets de R2, las colas y lo que pida la arquitectura del producto.
 - [ ] Cargar los secretos de cada Worker con `wrangler secret put <NOMBRE> --env dev` y `--env prod`: claves de auth, DSN de Sentry, clave de la API de Linear si hay feedback desde la app.
 - [ ] Conectar cada Worker a **Workers Builds** y cada frontend a **Pages** con el repo de GitHub, el directorio raíz y las rutas a vigilar (sección 8.5).
-- [ ] Uptime: activar los **Health Checks** de Cloudflare sobre `/health` de cada API y el frontend de prod, con aviso por mail (sección 11.5). Requieren plan Pro o superior de la zona; si todavía no se paga, queda anotado como pendiente.
 
 **Cómo comprobar**
 - [ ] Un push a `develop` despliega en dev solo lo que cambió.
@@ -217,7 +216,7 @@ Con todo lo anterior listo, se prueba el circuito completo una vez:
 - [ ] Cloudflare con el dominio activo, y dev y prod respondiendo en sus dominios.
 - [ ] Neon y Hyperdrive listos; los secretos cargados, ninguno en el repo.
 - [ ] CI, hooks locales y Playwright en verde, como checks obligatorios.
-- [ ] Sentry enviando a Linear y el uptime de Cloudflare activo (o anotado como pendiente).
+- [ ] Sentry enviando a Linear.
 - [ ] Linear con team, estados, labels, vistas estándar y el project Operación y mantenimiento.
 - [ ] Notion conectado, si hay documentación pública.
 - [ ] **Primera funcionalidad lista:** su issue tiene spec aprobado y está en **Listo**.

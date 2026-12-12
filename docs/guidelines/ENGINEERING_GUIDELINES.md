@@ -827,7 +827,7 @@ apps/e2e/
 | En cada PR a `develop` | `@smoke`, solo Chromium | Preview de Pages del PR | Check obligatorio: no se mergea |
 | Después de cada deploy a dev | La suite completa | `dev.<dominio>` | Bug en Triage (`tipo:bug`, `origen:interno`, `entorno:dev`) |
 | En el PR `develop → main` | La suite completa | `dev.<dominio>` | Check obligatorio: no pasa a prod |
-| En prod | Nunca | — | Prod lo cuidan Sentry y el monitoreo de uptime de Cloudflare (sección 11.5) |
+| En prod | Nunca | — | Prod lo cuida Sentry (sección 11) |
 
 - Workers Builds y Pages publican el estado de cada build como check del commit en GitHub (verificado). Después de un push a `develop`, el workflow espera a que esos checks terminen y recién ahí corre contra dev.
 - La URL del preview la publica Cloudflare en el PR. Cómo leerla desde Actions **(verificar)**; si no se puede, el smoke del PR levanta la app en el runner con el `webServer` de Playwright.
@@ -916,7 +916,6 @@ Sentry.init({
 | Cron fallido o no ejecutado | Cron Monitor en estado `error` o `missed` | Mail (alta prioridad) |
 | Mensajes en DLQ | Cualquier mensaje en una dead letter queue | Mail |
 | Latencia | p95 de un endpoint > umbral | Mail |
-| Caída (uptime) | Falla el Health Check de Cloudflare sobre `/health` o el frontend | Mail (alta prioridad), desde las notificaciones de Cloudflare |
 
 - Las alertas de dev se silencian: solo prod notifica.
 - Todo error de prod llega como issue a Linear, se arregla con un PR (con test) y se marca resuelto en el release que lo corrige. Al completar el issue en Linear, el error se resuelve solo en Sentry.
@@ -926,7 +925,6 @@ Sentry.init({
 - Logs estructurados JSON (`level`, `msg`, `request_id`, `user_id`, `route`, `duration_ms`), sin datos sensibles.
 - Workers Logs activado en prod con retención acorde al plan; `wrangler tail` para depurar en vivo.
 - Métricas base: requests, errores, CPU y duración por Worker (panel de Workers), profundidad de colas, uso de Neon y R2.
-- Uptime: **Health Checks de Cloudflare** sobre `/health` de cada API y sobre el frontend de prod, con aviso por mail. Es el de Cloudflare porque todo el stack corre ahí; no se suma otra herramienta de uptime. Health Checks está en los planes Pro o superiores de la zona (verificado), así que activarlo es una decisión paga. Que funcione sobre un dominio servido por Workers o Pages **(verificar)**.
 
 ---
 

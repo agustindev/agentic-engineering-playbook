@@ -60,7 +60,6 @@ steps:
     pages_connected: false
     domain_active: false
     custom_domains: false
-    uptime_health_checks: false    # pago: plan Pro o superior
     health_check_ok: false
   "5_github_actions":
     status: pending

@@ -113,8 +113,6 @@ Guardá las respuestas (sin datos personales innecesarios) en `project:` del est
 - [manual] Cargar los secretos de cada Worker: le das los comandos `wrangler secret put <NOMBRE> --env dev|prod` para que los corra ella.
 - [manual] Conectar cada Worker a Workers Builds y cada frontend a Pages desde el dashboard, con directorio raíz y rutas a vigilar (sección 8.5).
 
-- [manual] Uptime: activar los Health Checks de Cloudflare sobre `/health` de cada API y el frontend de prod, con aviso por mail (guidelines, sección 11.5). Requieren plan Pro o superior de la zona: es pago, preguntá antes.
-
 **Chequeo [auto]:** push a `develop`, esperar el deploy y llamar al endpoint de salud; responde y llega a Neon. Cada dominio de dev responde con TLS.
 
 ## Paso 5. GitHub Actions [mixto]
@@ -165,7 +163,7 @@ El proyecto está listo cuando se cumple todo esto. Revisalo punto por punto con
 - [ ] Cloudflare con el dominio activo, y dev y prod respondiendo en sus dominios.
 - [ ] Neon con sus dos bases y Hyperdrive; los secretos cargados, ninguno en el repo.
 - [ ] CI, hooks locales y Playwright en verde, como checks obligatorios.
-- [ ] Sentry enviando a Linear y el uptime de Cloudflare activo, o anotado como pendiente si se decidió no pagarlo todavía.
+- [ ] Sentry enviando a Linear.
 - [ ] Linear con team, estados, labels, vistas estándar y el project Operación y mantenimiento.
 - [ ] Notion conectado, si el producto tiene documentación pública.
 - [ ] **Primera funcionalidad lista:** tomá del documento de producto la primera funcionalidad, cargala como issue con su spec en **En refinamiento** y pedile a la persona que lo apruebe. Cuando pasa a **Listo**, el arranque terminó.

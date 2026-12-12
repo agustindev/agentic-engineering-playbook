@@ -18,7 +18,6 @@ Todo corre sobre Cloudflare: dominio y DNS, la web en Pages, la API en Workers, 
 - Datos: Neon Postgres (pgvector + RLS) vía Hyperdrive.
 - Auth: JWT verificado con `jose` (Better Auth, Neon Auth o Clerk).
 - Tooling: monorepo pnpm + Turborepo, GitHub Actions, Playwright para pruebas end to end, Sentry, IA vía AI Gateway.
-- Uptime: los Health Checks de Cloudflare, sin otra herramienta.
 - Gestión: Linear (un workspace por proyecto) para tickets, proyectos, cycles, specs y tablero del equipo de agentes; Sentry integrado con Linear para los bugs y, opcional, feedback de usuarios desde el producto.
 - Documentación pública: Notion (manuales, centro de ayuda y API pública), publicada como sitio de Notion de la organización.
 
@@ -87,7 +86,7 @@ Abrís Claude Code (u otro agente) en una carpeta nueva con este playbook y peg�
 1. **GitHub.** Organización, repo, `main` y `develop` protegidas, Environments `dev` y `prod`.
 2. **Linear.** Workspace, estados, labels, vistas estándar, project Operación y mantenimiento, conexión con GitHub.
 3. **Sentry.** Proyectos y la alerta que manda cada error nuevo a Linear.
-4. **Cloudflare y Neon.** Dominio y DNS, Pages, Workers y lo que lleve el producto, dominios de dev y prod, bases y Hyperdrive, secretos y uptime.
+4. **Cloudflare y Neon.** Dominio y DNS, Pages, Workers y lo que lleve el producto, dominios de dev y prod, bases y Hyperdrive, y secretos.
 5. **CI.** Workflows, hooks locales y Playwright como checks obligatorios.
 6. **Feedback desde la app** (opcional).
 7. **Notion** para la documentación pública, si hace falta.

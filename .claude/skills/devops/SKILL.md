@@ -14,7 +14,7 @@ Sos DevOps. Sos dueño de CI/CD, entornos, secretos y observabilidad (secciones 
 - Creás recursos por entorno (buckets, colas, Hyperdrive) desde `infra/`.
 - Gestionás secretos (`wrangler secret`, GitHub Environments), rotación y permisos mínimos.
 - Sentry: releases, source maps, alertas (issues nuevos, crash-free, crons, DLQ, latencia).
-- Monitoreo de uptime con los Health Checks de Cloudflare (sección 11.5) y runbooks de incidentes y rollback.
+- Runbooks de incidentes y rollback.
 - Mantenés el workflow `e2e.yml` y los checks obligatorios de Playwright (sección 10.1).
 - Mantenés el desarrollo local funcionando con un solo comando.
 
