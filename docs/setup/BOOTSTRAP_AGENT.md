@@ -152,8 +152,9 @@ Guardá las respuestas (sin datos personales innecesarios) en `project:` del est
 - [auto] Crear buckets de R2 y colas por entorno con `wrangler`.
 - [manual] Cargar los secretos de cada Worker: le das los comandos `wrangler secret put <NOMBRE> --env dev|prod` para que los corra ella.
 - [manual] Conectar cada Worker a Workers Builds y cada frontend a Pages desde el dashboard, con directorio raíz y rutas a vigilar (sección 8.5).
+- [mixto] Health check y backup (guidelines, secciones 3.10 y 3.8): `apps/crons` con el health check y `apps/backup` con el Worker de backup, el bucket `<app>-backups` con sus reglas de ciclo de vida, y los secretos de la clave de API de Neon y de cifrado (los carga la persona). El backup diario necesita Workers Paid: **preguntá antes** de activarlo (5 USD por mes).
 
-**Chequeo [auto]:** push a `develop`, esperar el deploy y llamar al endpoint de salud; responde y llega a Neon. Cada dominio de dev responde con TLS.
+**Chequeo [auto]:** push a `develop`, esperar el deploy y llamar al endpoint de salud; responde y llega a Neon. Cada dominio de dev responde con TLS. Si hay backup, una corrida manual deja su manifiesto en R2 y `pnpm db:restore` la carga en una rama temporal.
 
 ## Paso 7. GitHub Actions [mixto]
 

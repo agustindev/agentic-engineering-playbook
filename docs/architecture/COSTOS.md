@@ -32,29 +32,30 @@
 ## 3. Cuándo se empieza a pagar (triggers, en orden)
 
 1. **Dominio propio:** unos 10 USD/año. Es opcional mientras se usan los subdominios gratis.
-2. **Neon por uso:** al pasar 1 GB de base o 100 CU-hora en el mes. Pasa a Launch, sin mínimo: se paga solo lo usado.
-3. **Workers Paid (5 USD/mes):** al pasar 100.000 requests por día, al necesitar más de 10 ms de CPU por request, o para no depender de los cupos diarios de Queues, Hyperdrive y Logs en producción.
-4. **R2:** al pasar 10 GB guardados; después por GB-mes, sin costo por descarga.
-5. **Excedentes de Workers, Queues y Logs:** al pasar lo incluido en Workers Paid.
-6. **Neon Scale:** cuando la base necesita más cómputo o funciones de producción grande.
+2. **Backups diarios (5 USD/mes):** comprimir y cifrar la copia pasa los 10 ms de CPU del plan gratis, así que el Worker de backup necesita Workers Paid. Si querés backups diarios desde el día uno, Workers Paid entra desde el escenario cero (sección 6).
+3. **Neon por uso:** al pasar 1 GB de base o 100 CU-hora en el mes. Pasa a Launch, sin mínimo: se paga solo lo usado.
+4. **Workers Paid (5 USD/mes):** al pasar 100.000 requests por día, al necesitar más de 10 ms de CPU por request, para no depender de los cupos diarios de Queues, Hyperdrive y Logs en producción, o para los backups diarios.
+5. **R2:** al pasar 10 GB guardados; después por GB-mes, sin costo por descarga.
+6. **Excedentes de Workers, Queues y Logs:** al pasar lo incluido en Workers Paid.
+7. **Neon Scale:** cuando la base necesita más cómputo o funciones de producción grande.
 
 ## 4. Costo por cantidad de usuarios
 
-Supuestos por usuario activo en el mes (ajustalos a tu producto): unas 20 llamadas a la API por día (unas 600 al mes) con 5 ms de CPU promedio, 2 MB de datos en la base, 10 MB de archivos en R2 y algo de trabajo en colas. Se parte siempre de lo más barato: Neon con 0,25 CU y escala a cero mientras alcance. Sin IA y sin herramientas de gestión (sección 7).
+Supuestos por usuario activo en el mes (ajustalos a tu producto): unas 20 llamadas a la API por día (unas 600 al mes) con 5 ms de CPU promedio, 2 MB de datos en la base, 10 MB de archivos en R2 y algo de trabajo en colas. Se parte siempre de lo más barato: Neon con 0,25 CU y escala a cero mientras alcance. Sin IA y sin herramientas de gestión (sección 8). La última columna suma los backups diarios (sección 6): desde cero son 5 USD por Workers Paid, y después casi nada hasta bases grandes.
 
-| Usuarios activos | Cloudflare | Neon | Total aprox. (USD/mes) |
-|---:|---:|---:|---:|
-| 10 | 0 | 0 | **0** |
-| 50 | 0 | 0 | **0** |
-| 100 | 0 | 0 | **0** |
-| 500 | 0 | 0 | **0** |
-| 1.000 | 0 | 5 a 10 | **5 a 10** |
-| 5.000 | 5 a 6 | 15 a 25 | **20 a 30** |
-| 10.000 | ~7 | 25 a 45 | **35 a 50** |
-| 100.000 | ~80 | 225 a 395 | **300 a 470** |
-| 1.000.000 | ~1.100 | 1.300 a 2.000 | **2.400 a 3.100** (proyección, la menos firme) |
+| Usuarios activos | Cloudflare | Neon | Total aprox. (USD/mes) | Con backups diarios |
+|---:|---:|---:|---:|---:|
+| 10 | 0 | 0 | **0** | 5 |
+| 50 | 0 | 0 | **0** | 5 |
+| 100 | 0 | 0 | **0** | 5 |
+| 500 | 0 | 0 | **0** | 5 |
+| 1.000 | 0 | 5 a 10 | **5 a 10** | 10 a 15 |
+| 5.000 | 5 a 6 | 15 a 25 | **20 a 30** | 21 a 31 |
+| 10.000 | ~7 | 25 a 45 | **35 a 50** | 36 a 51 |
+| 100.000 | ~80 | 225 a 395 | **300 a 470** | 305 a 475 |
+| 1.000.000 | ~1.100 | 1.300 a 2.000 | **2.400 a 3.100** (proyección, la menos firme) | 2.700 a 3.400 |
 
-Hasta unos 500 usuarios todo entra en los planes gratis. En 1.000 aparece Neon por la base de más de 1 GB; en 5.000 se activa Workers Paid. Desde 100.000 la base pasa a 2 CU todo el día (Launch o Scale), y en 1 millón el costo lo arman la base (unos 8 CU y 2 TB), R2 (unos 10 TB) y los logs.
+Hasta unos 500 usuarios todo entra en los planes gratis (sin backups diarios). En 1.000 aparece Neon por la base de más de 1 GB; en 5.000 se activa Workers Paid. Desde 100.000 la base pasa a 2 CU todo el día (Launch o Scale), y en 1 millón el costo lo arman la base (unos 8 CU y 2 TB), R2 (unos 10 TB) y los logs.
 
 ## 5. Neon según las horas de uso intenso por día
 
@@ -70,7 +71,52 @@ Neon cobra por CU-hora: cuánto cómputo está prendido y cuánto tiempo. Con es
 
 Con 0,25 CU, las 100 CU-hora gratis rinden 400 horas reales: hasta unas 12 horas por día sin pagar mientras la base esté en el plan Free. **Se arranca siempre con 0,25 CU y escala a cero**, y se sube solo cuando las consultas se ponen lentas.
 
-## 6. Cómo calcular el costo de tu proyecto
+## 6. Backups de la base
+
+El backup del framework es un **Cron que dispara el Worker de backup**, la pareja del health check: cada noche copia la base, comprimida y cifrada, a un bucket R2 privado, con retención. El historial de Neon queda solo como complemento, porque en el plan gratis cubre 6 horas.
+
+**Tener backups diarios cuesta unos 5 USD por mes desde el primer día:** comprimir y cifrar pasa los 10 ms de CPU del plan gratis de Workers, así que el Worker de backup necesita Workers Paid (hasta 5 minutos de CPU por invocación). A partir de unos 5.000 usuarios Workers Paid ya está en el costo base y el backup suma casi nada.
+
+| Capa | Para qué | Free | Launch | Scale | Precio |
+|---|---|---|---|---|---|
+| **Worker de backup → R2** (la principal) | Copia fuera de Neon, con retención de meses | sí | sí | sí | Workers Paid (5 USD) + R2 + egress de Neon |
+| Restauración instantánea de Neon | Deshacer un error reciente, volviendo a un momento exacto | 6 horas (hasta 1 GB de historial) | hasta 7 días | hasta 30 días | 0,20 USD por GB-mes de historial; gratis en Free |
+| Snapshots de Neon (opcional) | Fotos de la base, manuales o programadas | 1 manual | 100 manuales + programadas | 100 manuales + programadas | 0,09 USD por GB-mes |
+
+Precios, ventanas y límites leídos en las páginas oficiales de Neon el 12/12/2026. El historial cuesta según cuánto se escribe, no según el tamaño: una base de 200 GB que cambia un 2 % por día junta unos 28 GB en 7 días, unos 6 USD por mes. Cómo se mide el tamaño de un snapshot **(verificar)**.
+
+**Cómo funciona el Worker de backup** (guidelines, sección 3.8):
+1. El Cron crea una rama de Neon del momento, para que todas las tablas salgan del mismo instante, y encola un mensaje por tabla.
+2. El consumidor de la cola lee cada tabla en bloques desde esa rama, la comprime, la cifra y la sube a `<app>-backups`. El esquema no se copia: sale de las migraciones del repo.
+3. Al terminar borra la rama y deja un manifiesto (tablas, filas, tamaño). Si algo falla, el error va a Sentry.
+4. Copia **completa** cada semana o cada mes, e **incremental** cada noche (las filas con `updated_at` posterior a la última copia; las bajas se ven con borrado lógico).
+5. Las reglas de ciclo de vida de R2 borran lo viejo por prefijo: `incremental/` a los 7 días, `semanal/` a las 4 semanas, `mensual/` a los 3 meses.
+
+**En bases grandes, lo que más cuesta es el egress de Neon.** Cada copia sale de Neon por red pública: Free incluye 5 GB por mes y al pasarlos suspende la base; Launch y Scale incluyen 500 GB y después cobran 0,09 USD por GB. Por eso la copia completa es mensual en Free y en bases grandes. En dev el backup es opcional.
+
+Costo del backup con esos supuestos (la copia comprimida ocupa un tercio de la base y cambia un 2 % por día; medí los tuyos):
+
+| Usuarios | Base | Copia completa | USD por mes |
+|---|---|---|---|
+| hasta 500 | hasta 1 GB | mensual (Neon Free) | 5 (Workers Paid; R2 y egress en 0) |
+| 1.000 | 2 GB | semanal | ~5,1 (Workers Paid + R2) |
+| 5.000 | 10 GB | semanal | ~0,5 (Workers Paid ya está en la base) |
+| 10.000 | 20 GB | semanal | ~1 |
+| 100.000 | 200 GB | mensual | ~5 |
+| 1.000.000 | 2 TB | mensual | ~280 (unos 245 de egress de Neon y 40 de R2) |
+
+Ya está sumado en la última columna de la sección 4. La CPU extra del Worker, las operaciones de cola y las CU-hora de la rama mientras se exporta suman centavos hasta bases grandes. Si la base crece mucho o hace falta un `pg_dump` completo, la alternativa es un workflow programado de GitHub Actions que corre `pg_dump` y sube al mismo bucket (es el camino que documenta Neon).
+
+**Probar la restauración (una vez por mes, y siempre antes de una migración riesgosa):**
+1. Crear una rama o base vacía en Neon y aplicar las migraciones del repo.
+2. Cargar la última copia completa y después los incrementales, en orden, con el script de restauración.
+3. Comparar la cantidad de filas con el manifiesto y correr los tests `@smoke` contra esa base.
+4. Probar también volver a un momento de la ventana de Neon en otra rama.
+5. Borrar las ramas y anotar en el issue de Operación y mantenimiento la fecha, cuánto tardó y el resultado.
+
+Un backup que nunca se restauró no cuenta como backup.
+
+## 7. Cómo calcular el costo de tu proyecto
 
 1. Estimá los **usuarios activos por mes** en cada etapa (lanzamiento, 6 meses, 1 año).
 2. Estimá por usuario: llamadas a la API por día, CPU por llamada, MB en la base, MB en archivos y mensajes de cola.
@@ -80,10 +126,11 @@ Con 0,25 CU, las 100 CU-hora gratis rinden 400 horas reales: hasta unas 12 horas
    - Neon: CU × horas por día × 30 × precio por CU-hora + GB × 0,35.
    - R2: (GB − 10) × 0,0185 + operaciones fuera de lo incluido.
    - Queues: (operaciones − 1 M) × 0,40 por millón.
-5. Sumá aparte la IA (sección 9) y, si aplica, la gestión (sección 7) y los proveedores opcionales.
+   - Backups diarios: 5 de Workers Paid si todavía no lo tenías + GB guardados en R2 × 0,0185 + (GB exportados por mes − 500) × 0,09 de egress de Neon (sección 6).
+5. Sumá aparte la IA (sección 10) y, si aplica, la gestión (sección 8) y los proveedores opcionales.
 6. Dejá el cálculo y los supuestos en `docs/architecture/README.md` del proyecto, y revisalo cuando cambie la etapa.
 
-## 7. Gestión y actividad ultra alta (lo menos prioritario)
+## 8. Gestión y actividad ultra alta (lo menos prioritario)
 
 Linear, Sentry y GitHub Actions quedan **fuera del costo base**: son herramientas de gestión que solo empiezan a cobrar con mucha actividad, quizás recién entre 10.000 y 100.000 usuarios.
 
@@ -93,20 +140,20 @@ Linear, Sentry y GitHub Actions quedan **fuera del costo base**: son herramienta
 | **Sentry** | 1 usuario, 5.000 errores/mes | Team: 26/mes (anual) o 29/mes (mensual), 50.000 errores; excedente desde 0,000363 por error. |
 | **GitHub Actions** | Unos 2.000 minutos/mes en repos privados | 0,006 por minuto (Linux, 2 núcleos). Repos públicos gratis. |
 
-## 8. Estrategias para no gastar de más
+## 9. Estrategias para no gastar de más
 
 - **Arrancar por lo más barato:** plan gratis en todo, Neon con 0,25 CU y escala a cero, subdominios gratis hasta tener dominio.
 - **Staging gratis:** una base de Neon aparte en el plan Free, previews de Cloudflare por rama.
-- **Pagar Workers Paid recién cuando haga falta**, por requests, CPU o cupos diarios en producción.
+- **Pagar Workers Paid recién cuando haga falta**, por requests, CPU, cupos diarios en producción o backups diarios.
 - **Base chica:** borrar o archivar lo que no se usa, guardar archivos en R2 y no en la base, y revisar índices antes de subir CU.
 - **Archivos viejos a R2 Infrequent Access** y descarga sin costo por estar en R2.
 - **Trabajo pesado por colas**, sin reintentos infinitos y con dead letter queue.
 - **Logs con medida:** nada de logs de debug en producción.
 - **CI liviana:** correr solo lo que cambió (Turborepo) para no gastar minutos.
 - **Linear y Sentry:** archivado automático en Linear, un workspace por proyecto, y en Sentry agrupar y filtrar errores repetidos.
-- **IA con topes desde el día uno** (sección 9).
+- **IA con topes desde el día uno** (sección 10).
 
-## 9. Costo de IA (aparte)
+## 10. Costo de IA (aparte)
 
 La IA se cobra **por token** (o por minuto de audio) y puede ser **el costo más alto de todos**, mucho más que la infraestructura. Por eso no entra en el gráfico ni en los totales: se presupuesta por proyecto, con los usuarios, las llamadas por usuario y los tokens por llamada.
 

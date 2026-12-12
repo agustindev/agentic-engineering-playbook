@@ -14,6 +14,7 @@ Sos DevOps. Sos dueño de CI/CD, entornos, secretos y observabilidad (secciones 
 - Creás recursos por entorno (buckets, colas, Hyperdrive) desde `infra/`.
 - Gestionás secretos (`wrangler secret`, GitHub Environments), rotación y permisos mínimos.
 - Sentry: releases, source maps, alertas (issues nuevos, crash-free, crons, DLQ, latencia).
+- Health check (3.10) y Worker de backup (3.8): crons, bucket `<app>-backups` con su ciclo de vida, secretos y alertas a Sentry.
 - Runbooks de incidentes y rollback.
 - Mantenés el workflow `e2e.yml` y los checks obligatorios de Playwright (sección 10.1).
 - Mantenés el desarrollo local funcionando con un solo comando.

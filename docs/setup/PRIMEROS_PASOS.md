@@ -167,10 +167,12 @@ Ver las secciones 1, 8 y 9 de las guidelines.
 - [ ] Crear por entorno los buckets de R2, las colas y lo que pida la arquitectura del producto.
 - [ ] Cargar los secretos de cada Worker con `wrangler secret put <NOMBRE> --env dev` y `--env prod`: URL de Neon Auth, DSN de Sentry, clave de la API de Linear si hay feedback desde la app.
 - [ ] Conectar cada Worker a **Workers Builds** y cada frontend a **Pages** con el repo de GitHub, el directorio raíz y las rutas a vigilar (sección 8.5).
+- [ ] **Health check y backup** (secciones 3.10 y 3.8): el Worker de health check en `apps/crons` y el Worker de backup en `apps/backup`, con el bucket `<app>-backups`, sus reglas de ciclo de vida y los secretos (clave de API de Neon y clave de cifrado). El backup diario necesita Workers Paid, unos 5 USD por mes.
 
 **Cómo comprobar**
 - [ ] Un push a `develop` despliega en dev solo lo que cambió.
 - [ ] Un endpoint de salud del Worker responde y llega a Neon por Hyperdrive.
+- [ ] Una corrida manual del backup deja su manifiesto en R2, y `pnpm db:restore` la carga en una rama temporal de Neon con la misma cantidad de filas.
 
 ## 7. GitHub Actions (CI)
 

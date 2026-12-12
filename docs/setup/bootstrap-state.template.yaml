@@ -70,6 +70,7 @@ steps:
     domain_active: false
     custom_domains: false
     health_check_ok: false
+    backup_ok: false            # corrida manual con manifiesto en R2 y restauración probada (sección 3.8)
   "7_github_actions":
     status: pending
     workflows: false

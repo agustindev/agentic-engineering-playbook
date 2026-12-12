@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `docs/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `docs/architecture/PLANTILLAS.md`) y queda en un ADR.
 
-Versión 25 · 12/12/2026
+Versión 26 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `docs/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `docs/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -187,6 +187,7 @@ Gestor de paquetes: **pnpm workspaces**. Cada Worker en `apps/*` tiene su `wrang
 | Pre-signed URLs | Storage (3.5) |
 | Webhook signature verification + async processing | Webhooks (3.7) |
 | Token-based auth (JWT + JWKS) | Autenticación (5) |
+| Backup programado (Cron Trigger → Worker de backup → R2) | Backups de la base (3.8) |
 | Health check (endpoint `/health` + Cron Trigger) | Salud de la infraestructura (3.10) |
 
 ### 3.1 API REST y controllers
@@ -321,10 +322,24 @@ app.get("/files/:id", async (c) => {
 - Worker separado por proveedor. **Verificar firma** (HMAC) y timestamp antes de todo.
 - Responder 200 rápido y **encolar**. Idempotencia por ID de evento.
 
-### 3.8 Backups
+### 3.8 Backups de la base (patrón)
 
-- Cron diario → cola → consumidor hace dump → bucket R2 de backups (privado, con retención).
-- Además del historial de Neon (point-in-time restore). Probar restauración periódicamente.
+Patrón: **Cron Trigger → Worker de backup → R2**, la pareja del health check (3.10). Es scheduler + fan-out (3.2) y consumidor idempotente (3.3) aplicados a la base. El historial de Neon no alcanza como backup: en el plan gratis cubre 6 horas.
+
+- **Dónde vive:** `apps/backup/`, un Worker con su Cron Trigger (`scheduled`) y su consumidor de cola (`queue`). Bucket R2 privado `<app>-backups` por entorno; en dev es opcional.
+- **Requiere Workers Paid (5 USD/mes):** comprimir y cifrar pasa los 10 ms de CPU del plan gratis. En Paid cada invocación puede usar hasta 5 minutos de CPU (`cpu_ms` en `wrangler.jsonc`) y hasta 15 minutos de reloj **(verificar el límite de CPU para consumidores de cola)**.
+- **Disparo:** el Cron corre de noche, crea una rama de Neon del momento (API de Neon, clave en `wrangler secret`) para que todas las tablas salgan del mismo instante, y encola un mensaje por tabla y bloque con el `run_id` del día.
+- **Trabajo:** el consumidor lee el bloque desde esa rama, lo comprime (gzip), lo **cifra** (AES-GCM con Web Crypto, clave en secretos) y lo sube a R2. El esquema no se copia: sale de las migraciones del repo.
+- **Nombres y tipos de copia:** `completo/AAAA-MM-DD/<tabla>-<bloque>.json.gz.enc` (semanal, o mensual en Free y en bases grandes) e `incremental/AAAA-MM-DD/...` cada noche, con las filas cuyo `updated_at` es posterior a la última copia. Las bajas se ven por borrado lógico.
+- **Idempotencia:** la clave de cada archivo es `run_id` + tabla + bloque, así que un reintento pisa el mismo archivo. Un manifiesto `manifest.json` por corrida lista tablas, filas, tamaño y hora; se escribe al final, y solo una corrida con manifiesto cuenta como backup.
+- **Cierre:** el último mensaje borra la rama de Neon. Si la rama no se borró, el próximo Cron la borra antes de empezar.
+- **Fallas:** reintentos y DLQ de la cola (3.3); un mensaje en la DLQ o una corrida sin manifiesto se reporta a **Sentry**, que crea el issue en Linear (11.4).
+- **Retención:** reglas de ciclo de vida de R2 por prefijo: `incremental/` 7 días, `completo/` semanales 4 semanas y mensuales 3 meses.
+- **Vigilancia:** el health check (3.10) avisa si el último manifiesto tiene más de 26 horas.
+- **Egress de Neon:** cada copia sale por red pública (Free: 5 GB por mes, y al pasarlo suspende la base; Launch y Scale: 500 GB incluidos). Costos y frecuencias en `docs/architecture/COSTOS.md`, sección 6.
+- **Restauración:** script `pnpm db:restore` que crea una rama o base vacía, aplica las migraciones, descifra y carga la última completa y los incrementales en orden, y compara filas con el manifiesto. **Se prueba una vez por mes** y antes de cada migración riesgosa; el resultado queda en el issue de Operación y mantenimiento.
+- **Complemento:** la restauración instantánea de Neon (6 horas en Free, hasta 7 días en Launch y 30 en Scale) para deshacer un error reciente.
+- **Alternativa** para bases muy grandes o si hace falta un `pg_dump` completo: workflow programado de GitHub Actions que corre `pg_dump` y sube al mismo bucket.
 
 ### 3.9 Portabilidad (anti lock-in)
 
@@ -345,6 +360,9 @@ Buena práctica para saber que la infraestructura responde, gratis y dentro de C
 
 - **Cada servicio expone `GET /health`**, sin auth y sin datos sensibles. Prueba sus dependencias con lo mínimo: un `SELECT 1` a la base vía Hyperdrive, una llamada liviana a cada API externa que usa y la hora en que procesó por última vez su cola o su cron. Responde `200` si todo está bien y `503` con el detalle si algo falla.
 - **Un Worker de health check con Cron Trigger** (`/apps/crons`) llama a esos endpoints cada pocos minutos y reporta cada falla a **Sentry**, que ya alerta y crea el issue en Linear (sección 11.4).
+- Cada llamada tiene un timeout corto (unos 5 segundos) y se reporta recién después de dos fallas seguidas, para no generar ruido. El reporte lleva el entorno y el servicio.
+- **También vigila el backup:** lee el último manifiesto de `<app>-backups` y reporta si tiene más de 26 horas (3.8).
+- Entra en el plan gratis de Workers: esperar respuestas no consume CPU.
 - No se suma ninguna otra herramienta de monitoreo.
 
 ---
@@ -1117,6 +1135,7 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 │  ├─ auth/                  → Worker de autenticación (solo con Better Auth propio)
 │  ├─ api-<recurso>/         → un Worker por recurso
 │  ├─ crons/  consumers/  webhooks/  realtime/
+│  ├─ backup/                → Worker de backup: Cron + cola, copia la base a R2 (sección 3.8)
 │  ├─ e2e/                   → pruebas end to end con Playwright (sección 10.1)
 │  └─ <servicio>-py/         → servicio en otra tecnología (ej. Python), con su propio manifiesto
 ├─ packages/                 → código compartido, no se despliega solo
