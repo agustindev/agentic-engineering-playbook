@@ -22,7 +22,7 @@ El avance vive en **`SETUP_STATUS.md`, en la raíz del repo del proyecto**. Es e
 Tiene cuatro partes, en este orden, y no se le agregan otras:
 
 1. **Encabezado:** nombre del proyecto, versión del playbook (el commit del repo del playbook del que salió la copia, con su fecha: `abc1234 (AAAA-MM-DD)`) y fecha de la última actualización.
-2. **Datos del proyecto:** solo nombres e IDs públicos (org de GitHub, repo, workspace y team de Linear, nombres de los Workers, scope del monorepo, gestor de paquetes, dominio, slugs de Sentry, IDs de Hyperdrive). **Nunca** claves, tokens, contraseñas, connection strings ni datos personales.
+2. **Datos del proyecto:** solo nombres e IDs públicos (org de GitHub, repo, workspace y team de Linear, nombres de los Workers, scope del monorepo, gestor de paquetes, dominio, slugs de Sentry, IDs de Hyperdrive). **Nunca** claves, tokens, contraseñas, connection strings ni datos personales. Es un resumen: la lista completa de IDs está en `infra.properties` (sección 2.3).
 3. **Pasos:** una tabla con una fila por paso del catálogo (sección 5), con estas columnas exactas:
 
    | Columna | Qué va |
@@ -35,6 +35,15 @@ Tiene cuatro partes, en este orden, y no se le agregan otras:
    | `Cómo se verificó` | La prueba, en una línea: el comando y lo que devolvió, o “confirmó la persona: <qué vio y dónde>”. Si el estado no es `hecho` ni `hecho antes`, qué falta. |
 
 4. **Registro:** una línea por cambio, la más nueva abajo: `AAAA-MM-DD · <ID> · <estado> · <nota corta>`. Ahí también quedan los puntos **(verificar)** abiertos y las decisiones de la persona (“no usa Sentry por ahora”).
+
+### 2.3 La referencia rápida: `infra.properties`
+
+Además del registro, cada proyecto tiene **`infra.properties` en la raíz del repo**: todos los IDs de infraestructura a mano, en formato `clave=valor`, uno por línea. El ID de la cuenta de Cloudflare y su subdominio `workers.dev`, el nombre, tag y URL de cada Worker, los IDs de Hyperdrive y en qué cuenta quedaron, la organización, proyecto, región y ramas de Neon, el repo de GitHub, el workspace y team de Linear y los proyectos de Sentry. El formato y todas las claves están en [`infra.properties.example`](infra.properties.example).
+
+- **Se commitea**, porque solo tiene IDs que no son secretos. Tokens, contraseñas y connection strings van en `.env.local` (ignorado por git).
+- **Lo crea el agente** junto con `SETUP_STATUS.md`, copiando el ejemplo, y **lo completa en cada paso** que produce un ID: el paso no está `hecho` hasta que su ID está anotado.
+- **Los scripts lo leen y lo actualizan** ([`scripts/`](scripts/README.md)): sacan de ahí la cuenta de Cloudflare en lugar de preguntarla, y frenan si no coincide con la del entorno.
+- Cuando la persona pide un ID (“¿cuál es el account de Cloudflare?”), el agente lo busca primero ahí.
 
 ### 2.2 Estados
 
@@ -120,7 +129,7 @@ y escribe **iniciar**.
 Traé el playbook de <url-del-playbook> a este repo y después iniciar.
 ```
 
-El agente baja el playbook a una carpeta temporal fuera del repo, copia solo los archivos **del playbook** de la sección 7.1 (si alguno ya existe en el proyecto, pregunta antes de pisarlo), crea `SETUP_STATUS.md` con la versión copiada en el encabezado y sigue con el protocolo de la sección 3, detectando lo que ya está hecho.
+El agente baja el playbook a una carpeta temporal fuera del repo, copia solo los archivos **del playbook** de la sección 7.1 (si alguno ya existe en el proyecto, pregunta antes de pisarlo), crea `SETUP_STATUS.md` con la versión copiada en el encabezado, crea `infra.properties` desde `playbook/setup/infra.properties.example` (sección 2.3) y sigue con el protocolo de la sección 3, detectando lo que ya está hecho.
 
 ## 5. Catálogo de pasos
 
@@ -203,7 +212,7 @@ Este bloque tiene dos modos. En el **manual**, la persona hace cada paso en el p
 
 | ID | Paso | Quién | Cómo se verifica |
 |---|---|---|---|
-| 6.0 | Cuenta de Cloudflare decidida (los Workers no se mueven entre cuentas) | persona | el nombre de la cuenta y su `account_id` están en “Datos del proyecto” |
+| 6.0 | Cuenta de Cloudflare decidida (los Workers no se mueven entre cuentas) | persona | `cloudflare.account_name` y `cloudflare.account_id` están en `infra.properties`; `scripts/cf-check.sh` pasa |
 | 6.0.1 | Token de API cargado en la terminal de la persona (solo modo automatizado) | persona | `npx wrangler whoami` lo muestra autenticado con token; `.env.local` está en `.gitignore`; el token nunca pasó por el chat |
 | 6.1 | `wrangler login` (o el token de 6.0.1) | persona | `npx wrangler whoami` muestra la cuenta |
 | 6.2 | `wrangler.jsonc` por app | agente | cada app tiene el suyo y su `name` es `<producto>-<app>` |
@@ -229,7 +238,9 @@ Este bloque tiene dos modos. En el **manual**, la persona hace cada paso en el p
 - **No toques “Disable builds”**: apaga todos los deploys.
 - **Si Workers Builds no dispara el primer build** (por ejemplo, después de transferir el repo), se reconecta el repo y el primer deploy se hace a mano desde `apps/<app>` con `npx wrangler deploy`.
 
-**Modo automatizado: seguí [`CLOUDFLARE_AUTOMATIZADO.md`](CLOUDFLARE_AUTOMATIZADO.md).** Antes de crear nada, 6.0 y 6.0.1 tienen que estar `hecho`. Después el agente hace con Wrangler y la API los pasos 6.3 (deploy inicial), 6.4 a 6.4.3 (Workers Builds por API, salvo instalar la GitHub App de Cloudflare, que la persona hace una vez desde el panel), 6.4.4 (rama de prueba), 6.7 (custom domains en `wrangler.jsonc`) y 6.9 (Hyperdrive, R2, colas, KV y secretos desde un archivo local ignorado). Siguen siendo de la persona: la cuenta, el token, la GitHub App, los valores de los secretos, la connection string de Neon y los nameservers del dominio. El agente nunca pide un token, una contraseña o una connection string en el chat y nunca los escribe en el repo ni en este registro; en la columna **Notas** de `SETUP_STATUS.md` anota “automatizado” y lo que verificó.
+**Modo automatizado: seguí [`CLOUDFLARE_AUTOMATIZADO.md`](CLOUDFLARE_AUTOMATIZADO.md).** Antes de crear nada, 6.0 y 6.0.1 tienen que estar `hecho`. Después el agente hace con Wrangler y la API los pasos 6.3 (deploy inicial), 6.4 a 6.4.3 (Workers Builds por API, salvo instalar la GitHub App de Cloudflare, que la persona hace una vez desde el panel), 6.4.4 (rama de prueba), 6.7 (custom domains en `wrangler.jsonc`) y 6.9 (Hyperdrive, R2, colas, KV y secretos desde un archivo local ignorado). Siguen siendo de la persona: la cuenta, el token, la GitHub App, los valores de los secretos, la connection string de Neon y los nameservers del dominio. El agente nunca pide un token, una contraseña o una connection string en el chat y nunca los escribe en el repo ni en este registro; en la columna **Cómo se verificó** de `SETUP_STATUS.md` anota “automatizado” y lo que comprobó.
+
+Antes de correr comandos, el agente lee [`WRANGLER_Y_NEON.md`](WRANGLER_Y_NEON.md): qué hace cada comando de Wrangler y de Neon y las trampas conocidas (cuenta equivocada, URL con pooler, secretos en el repo). Para cada paso hay un script en [`scripts/`](scripts/README.md): `cf-check.sh` (6.0, 6.0.1), `cf-workers.sh` (6.3), `cf-builds.sh` (6.4 a 6.4.3), `neon-hyperdrive.sh` (6.8, 6.9) y `cf-secrets.sh` (6.9). Preguntan antes de crear, se pueden correr dos veces, nunca imprimen secretos y van completando `infra.properties`.
 
 Neon (6.8) y lo que depende de la base (6.9, 6.10) pueden quedar `después` mientras se arma el resto: lo decide la persona.
 
@@ -260,7 +271,7 @@ Cada proyecto lleva **su copia** del playbook (no un submódulo): así cualquier
 | Del playbook: se reemplaza al actualizar | Del proyecto: **nunca** se toca al actualizar |
 |---|---|
 | `AGENTS.md`, `CLAUDE.md` | `README.md` de la raíz y los `README.md` y `AGENTS.md` de cada app |
-| `playbook/guidelines/`, `playbook/setup/`, `playbook/team/`, `playbook/assets/` | `SETUP_STATUS.md` |
+| `playbook/guidelines/`, `playbook/setup/` (incluidos `scripts/` e `infra.properties.example`), `playbook/team/`, `playbook/assets/` | `SETUP_STATUS.md` e `infra.properties` |
 | `playbook/architecture/PLANTILLAS.md`, `PROVEEDORES.md`, `COSTOS.md` | `playbook/architecture/README.md` (la arquitectura de este producto) |
 | `playbook/adr/0000-plantilla.md` | `playbook/adr/0001-…` en adelante |
 | `playbook/business/FUNCIONAL.md` solo si sigue siendo la plantilla sin completar | `playbook/business/README.md` y el funcional ya completado |

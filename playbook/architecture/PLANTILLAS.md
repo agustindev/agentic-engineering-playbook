@@ -34,6 +34,10 @@ Todas usan el stack de las guidelines (sección 1.1). Los proveedores opcionales
 - **Componentes:** una sola API (Workers con Hono) y una sola base (Neon + Neon Auth) para todos los clientes; web en Workers con archivos estáticos, mobile y escritorio como en las plantillas 3 y 4. Monorepo con paquetes compartidos (tipos, cliente de la API, validaciones).
 - **Notas:** el contrato de la API (OpenAPI) es la fuente de verdad entre clientes. Las funcionalidades se habilitan por plataforma cuando hace falta, sin duplicar lógica.
 
+## Regla para todas: archivos en R2, datos en Neon
+
+Los **archivos** (estudios, PDFs, imágenes, adjuntos, exportaciones) van a un bucket de **R2**. La **base de Neon** guarda los datos y, para cada archivo, **solo su ruta** en el bucket (la clave del objeto) y sus metadatos: nombre, tipo, tamaño, quién lo subió y a qué registro pertenece. Nunca el archivo dentro de la base: la agranda, la encarece y la hace lenta, mientras que R2 cobra poco por GB y no cobra la descarga. Para que alguien lo baje, la API lo lee de R2 a través del binding (y controla permisos) o genera un link firmado con vencimiento.
+
 ## Cómo elegir
 
 | Si el proyecto… | Partí de |

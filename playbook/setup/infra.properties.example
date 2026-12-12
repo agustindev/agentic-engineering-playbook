@@ -1,0 +1,64 @@
+# infra.properties — referencia rápida de la infraestructura del proyecto.
+# Va en la RAÍZ del repo y SE COMMITEA: tiene solo nombres, IDs y URLs que no son secretos.
+# NUNCA: tokens, contraseñas, connection strings, API keys, DSN con clave ni datos personales.
+# Esos van en .env.local (ignorado por git) o en los secretos de cada plataforma.
+#
+# Formato: clave=valor, una por línea, sin comillas. Las claves van en minúscula con puntos.
+# Lo crea el arranque guiado ("iniciar") y lo llenan el agente y los scripts de playbook/setup/scripts/
+# a medida que avanza cada paso. Si una clave no aplica, se deja vacía o se borra.
+
+# --- Proyecto ---
+project.name=<producto>
+project.domain=<dominio>
+
+# --- GitHub ---
+github.org=<org>
+github.repo=<org>/<repo>
+
+# --- Cloudflare ---
+cloudflare.account_name=<nombre de la cuenta>
+cloudflare.account_id=<32 caracteres hex>
+cloudflare.workers_subdomain=<subdominio>.workers.dev
+cloudflare.zone_id=
+
+# Un bloque por app (site, backoffice, api…). url = la de workers.dev o el custom domain.
+worker.site.name=<producto>-site
+worker.site.tag=
+worker.site.url=
+worker.backoffice.name=<producto>-backoffice
+worker.backoffice.tag=
+worker.backoffice.url=
+worker.api.name=<producto>-api
+worker.api.tag=
+worker.api.url=
+
+# Hyperdrive: el id va también en apps/api/wrangler.jsonc. account_id deja constancia de en qué cuenta quedó.
+hyperdrive.dev.name=<producto>-db-dev
+hyperdrive.dev.id=
+hyperdrive.dev.account_id=
+hyperdrive.prod.name=<producto>-db-prod
+hyperdrive.prod.id=
+hyperdrive.prod.account_id=
+
+r2.bucket=
+queue.name=
+kv.cache.id=
+
+# --- Neon ---
+neon.org_id=org-<…>
+neon.project_id=<…>
+neon.region=aws-sa-east-1
+neon.database=<base>
+neon.branch.prod=production
+neon.branch.dev=dev
+neon.auth=si
+
+# --- Linear ---
+linear.workspace=<workspace>
+linear.team=<KEY>
+
+# --- Sentry ---
+sentry.org=<org>
+sentry.project.site=
+sentry.project.backoffice=
+sentry.project.api=

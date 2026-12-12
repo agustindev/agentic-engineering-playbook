@@ -1,0 +1,111 @@
+# Wrangler y el CLI de Neon: referencia para el agente
+
+Esta guía le enseña al agente a usar los dos CLI del bloque 6: **Wrangler** (Cloudflare) y **`neon`** (Neon). Para cada comando dice cuándo usarlo y qué mirar en la salida. Al final están las trampas que ya nos pasaron en un proyecto real. Los scripts de [`scripts/`](scripts/README.md) usan estos mismos comandos; la guía del bloque completo es [`CLOUDFLARE_AUTOMATIZADO.md`](CLOUDFLARE_AUTOMATIZADO.md).
+
+> Comandos de Wrangler revisados contra la documentación de Cloudflare en diciembre de 2026. Los de Neon, contra la referencia del CLI de Neon y lo que usó una sesión real; los flags que no figuran en la referencia están marcados **(verificar)**: confirmalos con `--help` antes de usarlos.
+
+## 0. Antes de cualquier comando
+
+1. **¿Cuál es la cuenta?** Leela de `infra.properties` (`cloudflare.account_id`). Si no está, es el paso 6.0: preguntale a la persona.
+2. **¿Con qué credencial?** El token lo carga la persona (`CLOUDFLARE_API_TOKEN`, `NEON_API_KEY`) en su terminal o en `.env.local`. El agente nunca lo pide en el chat, nunca lo imprime y nunca lo saca de los archivos de configuración de Wrangler o Neon.
+3. **Exportá la cuenta** para que ningún comando la adivine: `export CLOUDFLARE_ACCOUNT_ID=<de infra.properties>`.
+4. **Corré Wrangler desde la carpeta de la app** (`apps/<app>`), donde está su `wrangler.jsonc`, o pasale `--cwd apps/<app>` / `-c <archivo>`.
+5. Usá siempre `npx wrangler` (la versión del repo), no un Wrangler global.
+
+## 1. Wrangler
+
+### 1.1 Identidad y cuenta
+
+| Comando | Cuándo | Qué mirar |
+|---|---|---|
+| `npx wrangler whoami` | Siempre al empezar, y si algo cayó en otra cuenta | Que diga que usa un **API Token** y que liste la cuenta del proyecto. Si muestra varias cuentas, fijá `account_id` (ver abajo). |
+| `npx wrangler login` | Solo en modo manual, cuando la persona prefiere OAuth en vez de token | Abre el navegador. Ve **todas** las cuentas del usuario: por eso, con login, `account_id` en cada `wrangler.jsonc` es obligatorio. |
+| `npx wrangler logout` | Para sacar un login OAuth que tapa al token | Después, `whoami` tiene que decir “API Token”. |
+
+**Fijar la cuenta**, siempre, en cada `wrangler.jsonc`:
+
+```jsonc
+{ "name": "<producto>-api", "account_id": "<cloudflare.account_id>" }
+```
+
+Con eso, un `deploy`, un `hyperdrive create` o un `secret put` nunca caen en otra cuenta, aunque el login vea varias.
+
+### 1.2 Desplegar y versiones
+
+| Comando | Cuándo | Qué mirar |
+|---|---|---|
+| `npx wrangler deploy` | Primer deploy (crea el Worker) y deploys a mano de producción | La URL que imprime y el `Version ID`. Crear un Worker nuevo pide permiso de Admin de Workers; desplegar uno existente, Editor. |
+| `npx wrangler versions upload` | Subir una versión **sin** ponerla en producción (es lo que hace el build de las ramas) | Imprime la Preview URL de esa versión si `preview_urls` está activo. |
+| `npx wrangler versions list` | Ver las últimas versiones subidas | |
+| `npx wrangler deployments list` | Confirmar que el Worker existe y qué versión sirve tráfico | Si falla con “not found”, el Worker no existe en esa cuenta. |
+| `npx wrangler deployments status` | Ver qué está en producción ahora | |
+| `npx wrangler tail [<worker>]` | Ver logs en vivo de un Worker desplegado mientras se prueba | Filtros útiles: `--status error`, `--search <texto>`, `--format pretty`. Cortalo con Ctrl+C. |
+| `npx wrangler dev` | Correr la app en local | Lee `.dev.vars` o `.env` para secretos locales (ignorados por git). |
+
+### 1.3 Secretos
+
+| Comando | Cuándo | Qué mirar |
+|---|---|---|
+| `npx wrangler secret put <NOMBRE>` | Un secreto suelto: la persona escribe el valor cuando Wrangler lo pide | El agente no escribe el valor: lo tipea la persona. |
+| `npx wrangler secret bulk <archivo>` | Varios secretos de una vez desde un archivo local (JSON `{"K":"v"}` o `.env`), hasta 100 | El archivo **tiene que estar en `.gitignore`**. Si ya existen, se reemplazan. |
+| `npx wrangler secret list` | Verificar | Muestra **solo los nombres**, nunca los valores. Con `--format json` se puede procesar. |
+| `npx wrangler secret delete <NOMBRE>` | Sacar uno que ya no se usa | Pide confirmación. |
+
+Con `--env dev` cada comando actúa sobre el entorno `dev` del `wrangler.jsonc`.
+
+### 1.4 Hyperdrive (Postgres de Neon desde los Workers)
+
+| Comando | Cuándo | Qué mirar |
+|---|---|---|
+| `npx wrangler hyperdrive create <nombre> --connection-string="$URL"` | Una vez por entorno (`<producto>-db-dev`, `<producto>-db-prod`) | Prueba la conexión antes de crearse; si falla, la URL o la base están mal. Imprime el bloque con el `id` para el `wrangler.jsonc`. Pasale la URL desde una variable, nunca escrita en el comando. |
+| `npx wrangler hyperdrive list` | Verificar en **qué cuenta** quedó y que no haya duplicados | Corrélo con `CLOUDFLARE_ACCOUNT_ID` exportada. |
+| `npx wrangler hyperdrive get <id>` | Ver la configuración de uno | |
+| `npx wrangler hyperdrive delete <id>` | Borrar uno creado en la cuenta equivocada | Se borra desde **esa** cuenta. Preguntá antes. |
+
+### 1.5 R2, colas y KV
+
+| Comando | Cuándo |
+|---|---|
+| `npx wrangler r2 bucket create <nombre>` / `r2 bucket list` | Bucket para archivos (minúsculas, números y guiones; 3 a 63 caracteres) |
+| `npx wrangler r2 object put <bucket>/<ruta> -f <archivo>` | Subir un archivo de prueba |
+| `npx wrangler queues create <nombre>` / `queues list` | Colas para trabajo pesado o diferido |
+| `npx wrangler kv namespace create <nombre>` / `kv namespace list` | KV para caché o configuración |
+
+Cada `create` imprime el bloque de binding para el `wrangler.jsonc`. Desde wrangler 4.45, si el binding de KV, R2 o D1 está en el `wrangler.jsonc` sin `id`, `wrangler deploy` crea el recurso solo (beta); en el playbook preferimos crearlo explícito y anotar el id en `infra.properties`.
+
+## 2. CLI de Neon (`neon`)
+
+Se instala con npm (`npm i -g neonctl` o `npx neonctl`, **verificar el nombre del paquete con la documentación de Neon**) y el comando es `neon`.
+
+| Comando | Cuándo | Qué mirar |
+|---|---|---|
+| `neon login` (alias `auth`) | Autenticar con el navegador | Alternativa sin navegador: la persona carga `NEON_API_KEY` en su terminal. El CLI busca en orden `--api-key`, `NEON_API_KEY`, el `credentials.json` del login y por último el navegador. |
+| `neon me` | Confirmar con qué usuario y organización estás | |
+| `neon orgs list` | Obtener el `org_id` | Va a `infra.properties` como `neon.org_id`. |
+| `neon projects list` | Ver los proyectos y su id | `neon.project_id`. |
+| `neon projects create --name <producto> --region-id aws-sa-east-1` | Crear el proyecto (si no lo creó la persona en el panel) | **(verificar** el flag de región con `--help`). Región: la más cercana a los usuarios; Argentina → São Paulo. |
+| `neon branches list` / `neon branches create --name dev` | Ramas: `production` para prod y otra para dev | **(verificar** los flags). |
+| `neon connection-string [rama]` (alias `cs`) | Obtener la URL de una rama | Por defecto da la **directa**; la del pooler lleva `-pooler` en el host (**verificar** el flag `--pooled`). No la imprimas en el chat: redirigila a `.env.local`. |
+| `neon init -y --org-id <org> --project-id <proyecto> --branch production --services postgres --package-manager npm` | Vincular el repo con el proyecto de Neon (lo usó una sesión real) | Crea `.neon` en la raíz: **tiene que estar en `.gitignore`**. Los flags salen de esa sesión (**verificar** con `neon init --help`). |
+| `neon env pull` | Escribir las variables de la rama (incluidas `DATABASE_URL` y `DATABASE_URL_UNPOOLED`) en `.env.local` | `.env.local` tiene que estar en `.gitignore`. |
+| `neon deploy` | Alias de `config apply`: aplica la política de `neon.ts` a una rama | Solo si el proyecto usa `neon.ts`. |
+| `neon link` | Reemplaza a `set-context` (deprecado) para fijar el proyecto en la carpeta | |
+
+## 3. Trampas que ya nos pasaron
+
+1. **Cuenta equivocada.** El login de Wrangler veía dos cuentas (la personal y la del proyecto) y un Hyperdrive quedó creado en la personal. Arreglo: `account_id` en cada `wrangler.jsonc`, `CLOUDFLARE_ACCOUNT_ID` exportada desde `infra.properties`, y verificar con `wrangler hyperdrive list` después de crear. `scripts/neon-hyperdrive.sh` avisa si encuentra uno con el mismo nombre en otra cuenta.
+2. **URL con pooler en Hyperdrive.** Neon da dos URL: la del pooler (host con `-pooler`, en `DATABASE_URL`) y la directa (`DATABASE_URL_UNPOOLED`). Hyperdrive hace su propio pooling, así que va la **directa**. La del pooler es para conectarse desde afuera de Cloudflare.
+3. **Secretos en el repo.** `.env.local`, `.neon`, `.dev.vars` y los archivos de secretos van en `.gitignore` **antes** de crearlos. Los scripts se niegan a seguir si no lo están. En `infra.properties` solo van IDs.
+4. **Token sacado de la configuración de Wrangler.** Una sesión usó el token OAuth guardado por `wrangler login` para llamar a la API. No se hace: la API se llama con el `CLOUDFLARE_API_TOKEN` que cargó la persona, con los permisos que ella eligió.
+5. **Workers placeholder.** Para conectar Workers Builds a una app que todavía no tiene código, se crea el Worker con un “Hello world” (`workers_dev: false`, `preview_urls: false`). El primer build real lo reemplaza. `scripts/cf-workers.sh --placeholder <app>`.
+6. **Driver.** La api usa `pg` (node-postgres) con drizzle a través del binding de Hyperdrive; la prueba es `npm run dev -w @<scope>/api` y un `GET /health` que llegue a Neon.
+
+## 4. Qué va en cada lugar
+
+| Dato | Dónde |
+|---|---|
+| Token de Cloudflare, API key de Neon | Terminal de la persona o `.env.local` (ignorado) |
+| Connection strings de Neon | `.env.local` (ignorado); en Cloudflare, dentro de Hyperdrive |
+| Secretos de la app | `wrangler secret` (y `.dev.vars` local, ignorado) |
+| IDs: cuenta, Workers, Hyperdrive, Neon, Linear, Sentry | `infra.properties` (se commitea) |
+| IDs de bindings (Hyperdrive, KV, R2) | `wrangler.jsonc` de la app y `infra.properties` |

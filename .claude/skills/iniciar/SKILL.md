@@ -9,6 +9,8 @@ Conducís el arranque del proyecto de a un paso por vez. El protocolo completo e
 
 En el bloque 6 (Cloudflare y Neon), si la persona pide que lo hagas vos, seguí `playbook/setup/CLOUDFLARE_AUTOMATIZADO.md`: ella carga el token en su terminal y vos creás y configurás con Wrangler y la API, de a un paso y verificando cada uno. Nunca le pidas el token en el chat.
 
+Antes de usar Wrangler o el CLI de Neon, leé `playbook/setup/WRANGLER_Y_NEON.md`. Los scripts de `playbook/setup/scripts/` hacen cada paso de ese modo (ver su README). Todos los IDs que se van obteniendo van a `infra.properties` en la raíz del repo (sección 2.3 de `ARRANQUE_GUIADO.md`): crealo desde `playbook/setup/infra.properties.example` al empezar y buscá ahí primero cuando la persona pida un ID.
+
 En cada arranque:
 
 1. Corré `bash playbook/setup/detectar-estado.sh` desde la raíz del repo.

@@ -4,6 +4,10 @@ Esta guía es para el **modo automatizado** del bloque 6 del arranque guiado. La
 
 Si la persona prefiere hacerlo a mano en el panel, la referencia es [`CLOUDFLARE_WORKERS_BUILDS.md`](CLOUDFLARE_WORKERS_BUILDS.md). Las dos llegan a la misma configuración.
 
+> **Comandos:** qué hace cada comando de Wrangler y del CLI de Neon, cuándo usarlo y las trampas conocidas están en [`WRANGLER_Y_NEON.md`](WRANGLER_Y_NEON.md). Leela antes de empezar.
+
+> **Scripts:** cada paso de esta guía tiene su script en [`scripts/`](scripts/README.md) (`cf-check.sh`, `cf-workers.sh`, `cf-builds.sh`, `neon-hyperdrive.sh`, `cf-secrets.sh`). Leen la cuenta de [`infra.properties`](infra.properties.example), preguntan antes de crear y anotan cada ID que obtienen. Lo que sigue explica qué hacen por dentro y sirve si hay que hacerlo a mano.
+
 > Documentación de Cloudflare consultada en diciembre de 2026: Builds API reference, Workers Builds configuration, Version URLs (`preview_urls`), Hyperdrive con Neon, comandos de Wrangler (`secret bulk`) y Custom Domains. Lo que no se pudo comprobar está marcado **(verificar)**.
 
 ## 1. Qué es de la persona y qué hace el agente
@@ -26,7 +30,9 @@ Reglas que no cambian en modo automatizado:
 
 **Los Workers no se mueven entre cuentas.** Si se crean en la cuenta equivocada, hay que borrarlos y crearlos de nuevo en la correcta, con sus secretos, Hyperdrive y conexiones. Por eso el paso 6.0 es decidir la cuenta **antes** de crear nada. La recomendación es **una cuenta por cliente o por producto**, así se puede entregar o dar acceso sin mezclar proyectos.
 
-El agente anota el nombre de la cuenta y su `account_id` (es público) en “Datos del proyecto” de `SETUP_STATUS.md`.
+El agente anota el nombre de la cuenta y su `account_id` (no es secreto) en `infra.properties` como `cloudflare.account_name` y `cloudflare.account_id`.
+
+**Fijá la cuenta en cada `wrangler.jsonc`** con `"account_id": "<account id>"`. En un proyecto real, `wrangler login` veía dos cuentas (la personal y la del proyecto) y un Hyperdrive quedó creado en la personal. Con `account_id` en cada `wrangler.jsonc` y `CLOUDFLARE_ACCOUNT_ID` exportada, ningún comando puede caer en otra cuenta. `scripts/cf-check.sh` lo comprueba.
 
 ## 3. Autenticación: el token
 
@@ -95,6 +101,8 @@ cd apps/site && npx wrangler deploy && cd ../..
 ```
 
 Verificación: `npx wrangler deployments list` desde cada app responde, y la URL `*.workers.dev` que imprime el deploy abre la app.
+
+**Placeholder:** si una app todavía no tiene código, se puede crear su Worker con un “Hello world” (`workers_dev: false`, `preview_urls: false`) para reservar el nombre y conectarlo a Builds; el primer build real lo reemplaza. Es `scripts/cf-workers.sh --placeholder <app>`.
 
 ## 5. Preview URLs, por configuración
 
@@ -225,7 +233,7 @@ npx wrangler hyperdrive create <producto>-db-dev --connection-string="$DATABASE_
 npx wrangler hyperdrive create <producto>-db-prod --connection-string="$DATABASE_URL_PROD"
 ```
 
-Hyperdrive prueba la conexión antes de crearse, así que si el comando termina bien, la base responde. El comando imprime el `id`, que va en `apps/api/wrangler.jsonc` (el id no es secreto):
+Usá la URL **directa, sin pooler** de Neon (la que el CLI de Neon guarda como `DATABASE_URL_UNPOOLED`): el pooling lo hace Hyperdrive. Hyperdrive prueba la conexión antes de crearse, así que si el comando termina bien, la base responde. El comando imprime el `id`, que va en `apps/api/wrangler.jsonc` (el id no es secreto):
 
 ```jsonc
 {

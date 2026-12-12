@@ -9,6 +9,8 @@
 
 ## Datos del proyecto
 
+> Resumen. Todos los IDs (cuenta de Cloudflare, Workers, Hyperdrive, Neon, Linear, Sentry) están en `infra.properties`, en la raíz del repo.
+
 | Dato | Valor |
 |---|---|
 | Organización de GitHub | |

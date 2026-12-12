@@ -31,7 +31,7 @@ Web y, si hay, app móvil o de escritorio con la tecnología elegida y su ADR.
 ## 5. Datos
 - Base: Neon, con los esquemas principales y qué guarda cada uno.
 - Tablas con datos de usuario y su política de RLS (guidelines, sección 7).
-- Archivos en R2: qué buckets y para qué.
+- Archivos en R2: qué buckets y para qué. En la base va solo la ruta del archivo y sus metadatos, nunca el archivo (ver `PLANTILLAS.md`, “archivos en R2, datos en Neon”).
 
 ## 6. Autenticación y permisos
 Proveedor elegido (guidelines, sección 5), roles y qué puede hacer cada uno.
