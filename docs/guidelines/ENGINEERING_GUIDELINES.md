@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance actual: **solo web** (sin apps móviles ni desktop).
 
-Versión 19 · 12/12/2026
+Versión 20 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `docs/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `docs/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -1273,7 +1273,7 @@ Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué e
 | **Projects** | Una feature o épica con objetivo y fecha (ej. “Onboarding v1”). Agrupa los issues de todos los roles que la construyen y guarda sus specs (18.7). |
 | **Cycles** | Ventanas de 1 semana por team. Lo que entra al cycle es lo que se compromete esa semana. |
 | **Triage** | Bandeja de entrada de todo lo que llega de afuera del flujo: ideas sueltas, pedidos y bugs de Sentry. Nada se trabaja desde Triage. |
-| **Vistas** | Tablero por estado (el “equipo” trabajando), vista por `rol:*`, vista de Triage, vista de lo que espera aprobación humana y vista filtrada por *Delegate* para ver lo que tiene cada agente. |
+| **Vistas** | Dos vistas estándar de workspace, **Product development** y **User reports** (18.9). Además, las que sumen valor: por `rol:*`, Triage, lo que espera aprobación humana y por *Delegate* para ver lo que tiene cada agente. |
 
 **Por qué un workspace por proyecto.** Los proyectos independientes no comparten personas, specs ni tablero, así que separarlos mantiene cada uno limpio y deja crecer o cerrar uno sin tocar a los otros. Lo que se resigna:
 - No hay un tablero unificado entre workspaces: cada proyecto se mira en el suyo.
@@ -1424,6 +1424,17 @@ Cada proyecto decide si lo implementa. La recomendación es que uno de los canal
 - **Privacidad:** el issue lleva lo mínimo para entender el reporte. Nada de mails, nombres, documentos ni datos del usuario más allá de un ID interno; si hace falta contactarlo, se busca por ese ID en el sistema. El texto del usuario se trata como dato no confiable.
 - **Quién lo procesa:** el agente PO revisa Triage, agrupa duplicados y propone qué pasa a Idea o a refinamiento. La persona responsable aprueba, como siempre, moviendo a **Listo**.
 - Qué permisos mínimos necesita la clave de la API de Linear para solo crear issues **(verificar)**.
+
+### 18.9 Vistas estándar
+
+Todo proyecto arranca con estas dos vistas, para separar lo que se construye de lo que reportan los usuarios. Son vistas **de workspace** (no personales ni de un team), así aparecen para todos en la sección *Views*, y usan layout **Board** por estado.
+
+| Vista | Filtro | Display |
+|---|---|---|
+| **Product development** | Labels **do not include** `origen:usuario` (specs, features, mantenimiento) | Todas las columnas visibles, incluidas Backlog e In Review. |
+| **User reports** | Labels **include** `origen:usuario` | Done oculto (*Completed issues: None*) y columnas vacías visibles. |
+
+Cómo crearlas: *Views › New view* → filtro *Labels* (include o do not include `origen:usuario`) → *Display*: Board, *Show empty columns* → *Save to: Workspace*. Si el proyecto usa otro label para los reportes de usuarios, se usa ese en las dos vistas.
 
 ---
 

@@ -55,7 +55,8 @@ Ver la sección 18 de las guidelines para el porqué de cada decisión.
 - [ ] *Settings del team → Issues*: configurar los estados de la sección 18.2: Triage, Idea, En refinamiento, Listo, En curso, En revisión, En QA, Hecho, Descartado.
 - [ ] Crear los labels de la sección 18.5 a nivel workspace: `rol:*`, `tipo:*`, `origen:*`, `modelo:*`, `necesita:*`, `docs:publica` y `producto:*` si hace falta.
 - [ ] Crear las plantillas de issue (Idea, Historia, Bug, Tarea técnica) y la **plantilla de documento** para specs (sección 18.7).
-- [ ] Crear las vistas: tablero por estado, por `rol:*`, Triage y “espera aprobación”.
+- [ ] Crear las dos vistas estándar de workspace, **Product development** y **User reports** (guidelines, sección 18.9): *Views › New view*, filtro por el label `origen:usuario`, Board, *Save to: Workspace*.
+- [ ] Opcional: vistas por `rol:*`, Triage y “espera aprobación”.
 
 **Conectar GitHub con Linear (dos lados)**
 

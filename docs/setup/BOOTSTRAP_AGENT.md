@@ -62,6 +62,7 @@ Guardá las respuestas (sin datos personales innecesarios) en `project:` del est
 - [manual] Cargar los estados de la sección 18.2 de las guidelines en *Settings del team → Issues*. Dale la lista exacta para copiar.
 - [manual] Conectar el MCP de Linear: `claude mcp add --transport http linear-server https://mcp.linear.app/mcp` y `/mcp` para autenticarse.
 - [auto] Crear los labels de la sección 18.5 con el MCP de Linear.
+- [manual] Crear las dos vistas estándar de workspace, Product development y User reports (sección 18.9). Guiar a la persona paso a paso; si el MCP de Linear permite crear vistas de workspace, hacerlo así **(verificar)**.
 - [manual] Crear las plantillas de issue y la de spec (sección 18.7). Pasale el texto listo para pegar.
 - [manual] Conectar GitHub con Linear siguiendo `PRIMEROS_PASOS.md`, paso 2, “Conectar GitHub con Linear”, en su orden: activar la integración en Linear; en GitHub, darle a la app de Linear acceso a `<repo>` (*Configure → Repository access*); configurar las automatizaciones (PR abierto → En revisión, merge a `develop` → En QA, con reglas por rama destino). No se usan issues de GitHub: Linear es la fuente única.
 
