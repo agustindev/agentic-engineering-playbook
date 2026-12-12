@@ -6,12 +6,15 @@
 
 ![Costo mensual por cantidad de usuarios](../assets/costos-por-volumen.svg)
 
-## 1. Desarrollo y staging: 0 USD
+## 1. Fases: dev cuesta 0, prod suma de a poco
 
-- Subdominios gratis de Cloudflare (`*.workers.dev` y `*.pages.dev`) y un preview por cada rama.
-- Neon Free permite varios proyectos: staging va como una base aparte, también gratis.
-- Sentry, Linear y GitHub arrancan en sus planes gratis.
-- **El primer gasto suele ser el dominio propio:** unos 10 USD por año en Cloudflare Registrar (a precio de costo, según la extensión **(verificar)**), o sea, alrededor de 1 USD por mes.
+| Fase | Qué se suma | Costo fijo |
+|---|---|---|
+| **Dev** (incluye staging y previews) | Nada: subdominios gratis `*.workers.dev` y `*.pages.dev`, Neon Free, y Sentry, Linear y GitHub en sus planes gratis | **0, siempre.** Sin backups ni planes pagos. |
+| **Prod fase 1:** salir a producción | Dominio propio | Unos 10 USD por año en Cloudflare Registrar (a precio de costo, según la extensión **(verificar)**), alrededor de 1 USD por mes |
+| **Prod fase 2:** el producto ya creció | Backups diarios de la base (Workers Paid, sección 6) | 5 USD por mes |
+
+Lo demás no es fijo: es uso, y aparece solo cuando un límite real se pasa (secciones 3 y 4). Workers Paid es por cuenta, así que dev no suma nada aunque prod lo tenga. Si prod pasa a Neon Launch, dev queda en una organización de Neon aparte, en Free, para seguir en 0 **(verificar)**.
 
 ## 2. Qué cobra cada servicio (arquitectura base)
 
@@ -31,8 +34,8 @@
 
 ## 3. Cuándo se empieza a pagar (triggers, en orden)
 
-1. **Dominio propio:** unos 10 USD/año. Es opcional mientras se usan los subdominios gratis.
-2. **Backups diarios (5 USD/mes):** comprimir y cifrar la copia pasa los 10 ms de CPU del plan gratis, así que el Worker de backup necesita Workers Paid. Si querés backups diarios desde el día uno, Workers Paid entra desde el escenario cero (sección 6).
+1. **Dominio propio (prod fase 1):** unos 10 USD/año, al salir a producción. Antes se usan los subdominios gratis.
+2. **Backups diarios (prod fase 2, 5 USD/mes):** comprimir y cifrar la copia pasa los 10 ms de CPU del plan gratis, así que el Worker de backup necesita Workers Paid. Se activa cuando el producto ya creció, no en el arranque ni en dev (sección 6).
 3. **Neon por uso:** al pasar 1 GB de base o 100 CU-hora en el mes. Pasa a Launch, sin mínimo: se paga solo lo usado.
 4. **Workers Paid (5 USD/mes):** al pasar 100.000 requests por día, al necesitar más de 10 ms de CPU por request, para no depender de los cupos diarios de Queues, Hyperdrive y Logs en producción, o para los backups diarios.
 5. **R2:** al pasar 10 GB guardados; después por GB-mes, sin costo por descarga.
@@ -41,9 +44,9 @@
 
 ## 4. Costo por cantidad de usuarios
 
-Supuestos por usuario activo en el mes (ajustalos a tu producto): unas 20 llamadas a la API por día (unas 600 al mes) con 5 ms de CPU promedio, 2 MB de datos en la base, 10 MB de archivos en R2 y algo de trabajo en colas. Se parte siempre de lo más barato: Neon con 0,25 CU y escala a cero mientras alcance. Sin IA y sin herramientas de gestión (sección 8). La última columna suma los backups diarios (sección 6): desde cero son 5 USD por Workers Paid, y después casi nada hasta bases grandes.
+Supuestos por usuario activo en el mes (ajustalos a tu producto): unas 20 llamadas a la API por día (unas 600 al mes) con 5 ms de CPU promedio, 2 MB de datos en la base, 10 MB de archivos en R2 y algo de trabajo en colas. Se parte siempre de lo más barato: Neon con 0,25 CU y escala a cero mientras alcance. Sin IA y sin herramientas de gestión (sección 8). Es el costo de prod; dev sigue en 0. La última columna es prod fase 2, con backups diarios (sección 6): 5 USD de Workers Paid mientras no lo pida el uso, y después casi nada hasta bases grandes.
 
-| Usuarios activos | Cloudflare | Neon | Total aprox. (USD/mes) | Con backups diarios |
+| Usuarios activos | Cloudflare | Neon | Total aprox. (USD/mes) | Prod fase 2, con backups diarios |
 |---:|---:|---:|---:|---:|
 | 10 | 0 | 0 | **0** | 5 |
 | 50 | 0 | 0 | **0** | 5 |
@@ -55,7 +58,7 @@ Supuestos por usuario activo en el mes (ajustalos a tu producto): unas 20 llamad
 | 100.000 | ~80 | 225 a 395 | **300 a 470** | 305 a 475 |
 | 1.000.000 | ~1.100 | 1.300 a 2.000 | **2.400 a 3.100** (proyección, la menos firme) | 2.700 a 3.400 |
 
-Hasta unos 500 usuarios todo entra en los planes gratis (sin backups diarios). En 1.000 aparece Neon por la base de más de 1 GB; en 5.000 se activa Workers Paid. Desde 100.000 la base pasa a 2 CU todo el día (Launch o Scale), y en 1 millón el costo lo arman la base (unos 8 CU y 2 TB), R2 (unos 10 TB) y los logs.
+Hasta unos 500 usuarios todo entra en los planes gratis, más el dominio de la fase 1. En 1.000 aparece Neon por la base de más de 1 GB; en 5.000 se activa Workers Paid. Desde 100.000 la base pasa a 2 CU todo el día (Launch o Scale), y en 1 millón el costo lo arman la base (unos 8 CU y 2 TB), R2 (unos 10 TB) y los logs.
 
 ## 5. Neon según las horas de uso intenso por día
 
@@ -73,9 +76,9 @@ Con 0,25 CU, las 100 CU-hora gratis rinden 400 horas reales: hasta unas 12 horas
 
 ## 6. Backups de la base
 
-El backup del framework es un **Cron que dispara el Worker de backup**, la pareja del health check: cada noche copia la base, comprimida y cifrada, a un bucket R2 privado, con retención. El historial de Neon queda solo como complemento, porque en el plan gratis cubre 6 horas.
+El backup del framework es un **Cron que dispara el Worker de backup**, la pareja del health check. Se activa en **prod fase 2**, cuando el producto ya creció; dev no tiene backup y sigue en 0. Una vez activo, cada noche copia la base, comprimida y cifrada, a un bucket R2 privado, con retención. El historial de Neon queda solo como complemento, porque en el plan gratis cubre 6 horas.
 
-**Tener backups diarios cuesta unos 5 USD por mes desde el primer día:** comprimir y cifrar pasa los 10 ms de CPU del plan gratis de Workers, así que el Worker de backup necesita Workers Paid (hasta 5 minutos de CPU por invocación). A partir de unos 5.000 usuarios Workers Paid ya está en el costo base y el backup suma casi nada.
+**Los backups diarios cuestan unos 5 USD por mes:** comprimir y cifrar pasa los 10 ms de CPU del plan gratis de Workers, así que el Worker de backup necesita Workers Paid (hasta 5 minutos de CPU por invocación). A partir de unos 5.000 usuarios Workers Paid ya está en el costo base y el backup suma casi nada.
 
 | Capa | Para qué | Free | Launch | Scale | Precio |
 |---|---|---|---|---|---|
@@ -92,9 +95,9 @@ Precios, ventanas y límites leídos en las páginas oficiales de Neon el 12/12/
 4. Copia **completa** cada semana o cada mes, e **incremental** cada noche (las filas con `updated_at` posterior a la última copia; las bajas se ven con borrado lógico).
 5. Las reglas de ciclo de vida de R2 borran lo viejo por prefijo: `incremental/` a los 7 días, `semanal/` a las 4 semanas, `mensual/` a los 3 meses.
 
-**En bases grandes, lo que más cuesta es el egress de Neon.** Cada copia sale de Neon por red pública: Free incluye 5 GB por mes y al pasarlos suspende la base; Launch y Scale incluyen 500 GB y después cobran 0,09 USD por GB. Por eso la copia completa es mensual en Free y en bases grandes. En dev el backup es opcional.
+**En bases grandes, lo que más cuesta es el egress de Neon.** Cada copia sale de Neon por red pública: Free incluye 5 GB por mes y al pasarlos suspende la base; Launch y Scale incluyen 500 GB y después cobran 0,09 USD por GB. Por eso la copia completa es mensual en Free y en bases grandes.
 
-Costo del backup con esos supuestos (la copia comprimida ocupa un tercio de la base y cambia un 2 % por día; medí los tuyos):
+Costo del backup en prod fase 2, con esos supuestos (la copia comprimida ocupa un tercio de la base y cambia un 2 % por día; medí los tuyos):
 
 | Usuarios | Base | Copia completa | USD por mes |
 |---|---|---|---|

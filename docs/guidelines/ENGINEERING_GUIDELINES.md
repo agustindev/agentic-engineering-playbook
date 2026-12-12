@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `docs/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `docs/architecture/PLANTILLAS.md`) y queda en un ADR.
 
-Versión 26 · 12/12/2026
+Versión 27 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `docs/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `docs/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -87,6 +87,8 @@ Dos entornos, **dev** y **prod**. Nada en el medio. Detalle en la sección 8.
 | Base | Neon `<app>-dev` | Neon `<app>-prod` |
 | Storage | Bucket R2 `<app>-dev` | Bucket R2 `<app>-prod` |
 | Colas | `<cola>-dev` | `<cola>` |
+
+Hasta comprar el dominio (prod fase 1), los dos entornos usan los subdominios gratis `*.pages.dev` y `*.workers.dev`. Dev cuesta 0 siempre.
 | Secretos y claves de firma | Propios de dev | Propios de prod |
 | Desarrollo local | `wrangler dev` + `vite dev` contra un branch personal de Neon creado desde **dev** (sección 15) | — |
 
@@ -149,7 +151,8 @@ Gestor de paquetes: **pnpm workspaces**. Cada Worker en `apps/*` tiene su `wrang
 
 - **Workers gratis:** 100.000 requests/día, 10 ms de CPU por request (esperar a la base o a una API no cuenta). Si se pasa, el request falla.
 - **Sentry:** plan gratis para arrancar; el volumen de eventos, trazas y replays define el plan.
-- **Workers pago (5 USD/mes):** 10 M requests incluidos, más CPU, Queues y más Cron Triggers. Pasar apenas haya usuarios reales.
+- **Workers pago (5 USD/mes):** 10 M requests incluidos, más CPU, Queues y más Cron Triggers. Se activa en prod fase 2 para los backups diarios (3.8), o antes si el uso lo pide.
+- **Fases de costo:** dev cuesta 0 siempre; prod fase 1 suma el dominio; prod fase 2 suma los backups diarios. Detalle en `docs/architecture/COSTOS.md`.
 - **Neon:** arranca gratis; plan Launch por uso.
 - **R2:** 10 GB gratis, sin costo de salida.
 - **Pages:** 500 builds/mes en el plan gratis.
@@ -326,7 +329,8 @@ app.get("/files/:id", async (c) => {
 
 Patrón: **Cron Trigger → Worker de backup → R2**, la pareja del health check (3.10). Es scheduler + fan-out (3.2) y consumidor idempotente (3.3) aplicados a la base. El historial de Neon no alcanza como backup: en el plan gratis cubre 6 horas.
 
-- **Dónde vive:** `apps/backup/`, un Worker con su Cron Trigger (`scheduled`) y su consumidor de cola (`queue`). Bucket R2 privado `<app>-backups` por entorno; en dev es opcional.
+- **Cuándo se activa:** en **prod fase 2**, cuando el producto ya creció. Solo en prod: dev no tiene backup y sigue en 0.
+- **Dónde vive:** `apps/backup/`, un Worker con su Cron Trigger (`scheduled`) y su consumidor de cola (`queue`). Bucket R2 privado `<app>-backups` de prod.
 - **Requiere Workers Paid (5 USD/mes):** comprimir y cifrar pasa los 10 ms de CPU del plan gratis. En Paid cada invocación puede usar hasta 5 minutos de CPU (`cpu_ms` en `wrangler.jsonc`) y hasta 15 minutos de reloj **(verificar el límite de CPU para consumidores de cola)**.
 - **Disparo:** el Cron corre de noche, crea una rama de Neon del momento (API de Neon, clave en `wrangler secret`) para que todas las tablas salgan del mismo instante, y encola un mensaje por tabla y bloque con el `run_id` del día.
 - **Trabajo:** el consumidor lee el bloque desde esa rama, lo comprime (gzip), lo **cifra** (AES-GCM con Web Crypto, clave en secretos) y lo sube a R2. El esquema no se copia: sale de las migraciones del repo.
@@ -361,7 +365,7 @@ Buena práctica para saber que la infraestructura responde, gratis y dentro de C
 - **Cada servicio expone `GET /health`**, sin auth y sin datos sensibles. Prueba sus dependencias con lo mínimo: un `SELECT 1` a la base vía Hyperdrive, una llamada liviana a cada API externa que usa y la hora en que procesó por última vez su cola o su cron. Responde `200` si todo está bien y `503` con el detalle si algo falla.
 - **Un Worker de health check con Cron Trigger** (`/apps/crons`) llama a esos endpoints cada pocos minutos y reporta cada falla a **Sentry**, que ya alerta y crea el issue en Linear (sección 11.4).
 - Cada llamada tiene un timeout corto (unos 5 segundos) y se reporta recién después de dos fallas seguidas, para no generar ruido. El reporte lleva el entorno y el servicio.
-- **También vigila el backup:** lee el último manifiesto de `<app>-backups` y reporta si tiene más de 26 horas (3.8).
+- **También vigila el backup** (desde prod fase 2): lee el último manifiesto de `<app>-backups` y reporta si tiene más de 26 horas (3.8).
 - Entra en el plan gratis de Workers: esperar respuestas no consume CPU.
 - No se suma ninguna otra herramienta de monitoreo.
 

@@ -26,7 +26,7 @@ Abrís Claude Code (u otro agente) en una carpeta nueva con este playbook y peg�
 3. **GitHub.** Organización, repo, `main` y `develop` protegidas, Environments `dev` y `prod`.
 4. **Linear.** Workspace, estados, labels, vistas estándar, project Operación y mantenimiento, conexión con GitHub.
 5. **Sentry.** Proyectos y la alerta que manda cada error nuevo a Linear.
-6. **Cloudflare y Neon.** Dominio y DNS, Pages, Workers y lo que lleve el producto, dominios de dev y prod, bases y Hyperdrive, secretos, y el health check con el backup diario de la base a R2 (necesita Workers Paid, unos 5 USD por mes).
+6. **Cloudflare y Neon.** Dominio y DNS, Pages, Workers y lo que lleve el producto, dominios de dev y prod, bases y Hyperdrive, secretos, y el health check. Dev cuesta 0; al salir a producción se suma el dominio, y cuando el producto crece, el backup diario de la base a R2 (unos 5 USD por mes). Ver [costos por fase](docs/architecture/COSTOS.md).
 7. **CI.** Workflows, hooks locales y Playwright como checks obligatorios.
 8. **Feedback desde la app** (opcional).
 9. **Notion** para la documentación pública, si hace falta.
@@ -71,7 +71,7 @@ Cuánto cuesta en cada etapa, de cero a volumen grande: [`COSTOS.md`](docs/archi
 
 Los diagramas están en inglés, con los nombres de los estados tal como se ven en Linear.
 
-**La infraestructura** (el diagrama del principio). Todo corre sobre Cloudflare: dominio y DNS, la web en Pages, la API en Workers, colas, crons, archivos, la conexión a la base, y la pareja de Workers con Cron: el health check, que vigila que todo responda, y el backup, que cada noche copia la base cifrada a R2. En la entrada, la seguridad perimetral. Fuera de Cloudflare quedan Neon (Postgres y Neon Auth), Sentry, y las notificaciones y el proveedor de IA si el producto los usa. Abajo, la cadena de entrega: issue en Linear, Claude Code abre el PR, y GitHub despliega en Cloudflare y aplica las migraciones en Neon. Dev y prod son dos copias completas y separadas.
+**La infraestructura** (el diagrama del principio). Todo corre sobre Cloudflare: dominio y DNS, la web en Pages, la API en Workers, colas, crons, archivos, la conexión a la base, y la pareja de Workers con Cron: el health check, que vigila que todo responda, y el backup, que desde prod fase 2 copia cada noche la base cifrada a R2. En la entrada, la seguridad perimetral. Fuera de Cloudflare quedan Neon (Postgres y Neon Auth), Sentry, y las notificaciones y el proveedor de IA si el producto los usa. Abajo, la cadena de entrega: issue en Linear, Claude Code abre el PR, y GitHub despliega en Cloudflare y aplica las migraciones en Neon. Dev y prod son dos copias completas y separadas.
 
 **El flujo completo.** Organizado por los estados del issue en Linear: qué pasa en cada uno y quién lo hace.
 

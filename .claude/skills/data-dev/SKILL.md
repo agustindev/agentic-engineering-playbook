@@ -18,7 +18,7 @@ Leé el diseño técnico, `docs/architecture/` y las secciones 3.4, 7 y 8.2.
 - Índices para cada consulta frecuente; HNSW para pgvector.
 - Seeds deterministas en `packages/db/seeds`.
 - Diccionario y diagrama ER generados.
-- Backups con el patrón de la sección 3.8: cada tabla con `updated_at` y borrado lógico para los incrementales, y la restauración probada una vez por mes con `pnpm db:restore`.
+- Backups (prod fase 2) con el patrón de la sección 3.8: cada tabla con `updated_at` y borrado lógico para los incrementales, y la restauración probada una vez por mes con `pnpm db:restore`.
 
 ## Definición de terminado
 - [ ] Migración aplica limpia en un branch efímero.
