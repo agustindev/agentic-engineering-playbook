@@ -175,8 +175,8 @@ Se repite **una vez por cada Worker** de la tabla de la sección 4. Así se conf
 3. **Project name:** `<producto>-<parte>` (ej. `medcenter-site`). Si el panel no te deja elegirlo, lo renombrás después (paso 3.3).
 4. Comandos (la configuración que funciona en el monorepo, probada en un proyecto real):
    - **Build command:** `cd ../.. && npm ci && npm run build -w @<scope>/site`. El build corre en la carpeta de la app, pero el lockfile y los workspaces están en la raíz: por eso sube dos niveles, instala ahí y construye solo esta app. Con pnpm: `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @<scope>/site build`.
-   - **Deploy command:** `npx wrangler deploy`.
-   - **Preview command** (para ramas que no son la de producción): `npx wrangler versions upload`. Sube una versión con su URL de preview sin desplegarla a producción.
+   - **Deploy command:** `npx wrangler deploy`. Si el panel trae otro valor por defecto, como `npx wrangler preview`, corregilo.
+   - **Deploy command de las ramas que no son la de producción** (*non-production branch deploy command*): `npx wrangler versions upload`. Sube una versión con su link de preview sin desplegarla a producción. El build command de esas ramas es el mismo de producción.
 5. **Advanced settings → Path** (directorio raíz): `apps/site`, **sin barra al principio**. Es donde está el `wrangler.jsonc` de esa app y donde corren el deploy y el preview.
 6. **API token:** dejá que Cloudflare cree uno nuevo en este paso. No pegues ningún token.
 7. **Variables:** vacías por ahora. Las de la app se cargan después (paso 3.5).
@@ -186,9 +186,18 @@ Se repite **una vez por cada Worker** de la tabla de la sección 4. Así se conf
 
 ### 3.2 Ramas y previews
 
-En **Settings → Build → Branch control**:
-- **Production branch:** `main`. Un push a `main` despliega a producción.
-- **Enable Preview Builds:** activado. Cada push a otra rama, y cada PR, genera un build de preview con su URL, que aparece como check en GitHub (verificado).
+Una **preview** es una versión de la app construida desde una rama que no es `main`, con su propio link, para probarla sin tocar producción. El estándar del playbook es tener preview en cada rama.
+
+Todo lo del build está en el Worker, en **Settings → Build**: *Build configuration* tiene los comandos y *Branch control* las ramas. Las Preview URLs están aparte.
+
+1. **Settings → Build → Branch control:**
+   - **Production branch:** `main`. Un push a `main` despliega a producción con el deploy command (`npx wrangler deploy`).
+   - **Builds para ramas que no son la de producción:** activados. Cada push a otra rama, y cada PR, corre el build y el deploy command de esas ramas (`npx wrangler versions upload`), y el resultado aparece como check en GitHub.
+2. **Settings → Build → Build configuration:** el build command es el mismo para producción y para las otras ramas; los deploy commands son los del paso 3.1.
+3. **Settings → Domains & Routes → Preview URLs → Enable.** Por defecto dice “Preview URLs are disabled”: sin esto las versiones de las ramas se suben pero no tienen link.
+4. **Probalo:** pusheá una rama de prueba con un cambio chico en la app. En **Deployments** aparece la versión con su link de preview; abrilo y comprobá que muestra el cambio y que producción sigue igual. Después borrá la rama.
+
+> **No toques “Disable builds”** en Settings → Build: apaga todos los deploys del Worker, también los de producción.
 
 Para que el preview tenga URL propia, el Worker tiene que estar en el modelo de Worker Previews. Los Workers nuevos ya vienen así. Un Worker viejo se pasa una sola vez y el cambio no se puede deshacer (verificado).
 
@@ -218,7 +227,8 @@ Si un push trae 3.000 archivos o más, o 20 commits o más, Cloudflare ignora la
 ### 3.6 Comprobar
 
 - [ ] El primer build terminó en verde y la URL `*.workers.dev` (o el dominio) muestra la app.
-- [ ] Un PR con un cambio en `apps/site` genera un preview solo del site, con su check en GitHub.
+- [ ] Preview URLs activas en Settings → Domains & Routes.
+- [ ] Un PR con un cambio en `apps/site` genera un preview solo del site, con su check en GitHub y su link en Deployments.
 - [ ] Un push a `main` que solo toca `apps/backoffice` no construye el site.
 
 ## 4. Tabla de Workers a crear

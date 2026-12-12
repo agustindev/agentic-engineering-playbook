@@ -181,7 +181,8 @@ Ver las secciones 1, 8 y 9 de las guidelines.
 - Nombre del Worker igual al `name` del `wrangler.jsonc` de la app (`<producto>-<app>`).
 - Root directory: `apps/<app>`, sin barra al principio.
 - Build command: `cd ../.. && npm ci && npm run build -w @<scope>/<app>` (con pnpm: `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @<scope>/<app> build`). El `cd ../..` hace falta porque el lockfile está en la raíz: sin eso el build no instala las dependencias del workspace.
-- Deploy command: `npx wrangler deploy`. Preview command (ramas que no son la de producción): `npx wrangler versions upload`.
+- Production branch `main` con deploy command `npx wrangler deploy`. Builds de las otras ramas activados en *Branch control*, con el mismo build command y deploy `npx wrangler versions upload`.
+- Preview URLs activadas en *Settings → Domains & Routes* (por defecto vienen apagadas). No toques “Disable builds”: apaga todos los deploys.
 - Build watch paths: `apps/<app>/**` (y `packages/**` si usa paquetes compartidos).
 - Sin Cloudflare Access: la autenticación la hace la app con Neon Auth.
 - Si el primer build no dispara, primer deploy a mano desde `apps/<app>` con `npx wrangler deploy` (después de `wrangler login`) y se prueba de nuevo con un push.

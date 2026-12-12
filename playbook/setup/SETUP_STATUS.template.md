@@ -65,6 +65,10 @@ Estados: `pendiente` · `en curso` · `esperando a la persona` · `hecho` · `he
 | 6.2 | `wrangler.jsonc` por app | agente | pendiente | | |
 | 6.3 | Un Worker por app en Cloudflare | los dos | pendiente | | |
 | 6.4 | Cada Worker conectado a GitHub con Workers Builds | persona | pendiente | | |
+| 6.4.1 | Build de producción de cada Worker | persona | pendiente | | |
+| 6.4.2 | Builds de las ramas que no son `main` | persona | pendiente | | |
+| 6.4.3 | Preview URLs activas | persona | pendiente | | |
+| 6.4.4 | Prueba de preview con una rama | los dos | pendiente | | |
 | 6.5 | Sacar la plataforma anterior (si se migra, por ejemplo Vercel) | persona | pendiente | | |
 | 6.6 | Dominio y DNS | persona | pendiente | | |
 | 6.7 | Custom domains por entorno | los dos | pendiente | | |
