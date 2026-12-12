@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance actual: **solo web** (sin apps móviles ni desktop).
 
-Versión 20 · 12/12/2026
+Versión 21 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `docs/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `docs/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -478,7 +478,7 @@ export const requireRole = (...roles: string[]) =>
 11. **Errores sin detalles internos.** El detalle va a logs.
 12. **Logs estructurados** con `request_id` y `user_id`, sin tokens ni datos sensibles.
 13. **Tamaños máximos** de body y archivos.
-14. **Dependencias** auditadas (Dependabot + `pnpm audit` en CI).
+14. **Dependencias** auditadas (Dependabot + `pnpm audit` en CI). Cuando la auditoría marca algo, se actualizan solo los paquetes marcados, nunca un `audit fix` masivo, y la decisión queda en un ADR.
 
 ---
 
@@ -731,7 +731,7 @@ jobs:
 3. El token de Cloudflare del CI tiene **permisos mínimos** (Workers, Pages, R2, Queues, Hyperdrive de esa cuenta) y no es un token personal.
 4. GitHub Environment `prod`: aprobación requerida y solo despliega desde `main`.
 5. Los Workers en runtime usan el rol `app_user` (vía Hyperdrive), nunca `app_owner`.
-6. **Rotación:** claves de JWT por `kid` (publicar la nueva en JWKS, firmar con la nueva, retirar la vieja); API keys de terceros al menos una vez al año o ante cualquier sospecha.
+6. **Rotación:** claves de JWT por `kid` (publicar la nueva en JWKS, firmar con la nueva, retirar la vieja); API keys de terceros al menos una vez al año o ante cualquier sospecha. Una clave o token que quedó escrito en un chat, un issue o un log se rota en el momento.
 7. `.dev.vars.example` en el repo con los nombres (sin valores).
 8. Secret scanning + push protection activados en GitHub.
 
@@ -1270,7 +1270,7 @@ Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué e
 | **Workspace** | **Uno por proyecto independiente** (un producto propio, un cliente, un emprendimiento aparte). Cada uno arranca en el plan Free y se factura por separado. |
 | **Teams** | Uno solo por workspace. Los roles **no** son teams: se marcan con labels `rol:*`, porque un issue pertenece a un solo team. |
 | **Repos** | Un workspace puede conectar varios repos y organizaciones de GitHub (por ejemplo front y back separados). |
-| **Projects** | Una feature o épica con objetivo y fecha (ej. “Onboarding v1”). Agrupa los issues de todos los roles que la construyen y guarda sus specs (18.7). |
+| **Projects** | Una feature o épica con objetivo y fecha (ej. “Onboarding v1”). Agrupa los issues de todos los roles que la construyen y guarda sus specs (18.7). Además, un project fijo **Operación y mantenimiento** para CI, infraestructura, deuda técnica y el issue semanal de arreglos rápidos. |
 | **Cycles** | Ventanas de 1 semana por team. Lo que entra al cycle es lo que se compromete esa semana. |
 | **Triage** | Bandeja de entrada de todo lo que llega de afuera del flujo: ideas sueltas, pedidos y bugs de Sentry. Nada se trabaja desde Triage. |
 | **Vistas** | Dos vistas estándar de workspace, **Product development** y **User reports** (18.9). Además, las que sumen valor: por `rol:*`, Triage, lo que espera aprobación humana y por *Delegate* para ver lo que tiene cada agente. |
@@ -1329,11 +1329,11 @@ Linear guarda la fecha de cada cambio de estado, así que el tiempo real se pued
 
 Los arreglos rápidos sin issue llevan el mismo dato al final de su línea en el issue semanal. **Reporte mensual:** un agente busca con el MCP de Linear los comentarios `⏱ Tiempo` del mes (y las líneas del issue semanal), los suma por proyecto y por rol, y publica el total como documento de Linear “Reporte de horas – AAAA-MM”.
 
-**Arreglos rápidos sin issue.** Si se pide un ajuste o arreglo rápido directo al agente, sin issue, al terminar se anota en un único issue semanal de Linear de ajustes rápidos: una línea por cambio con su commit, agrupadas por tema.
+**Arreglos rápidos sin issue.** Si se pide un ajuste o arreglo rápido directo al agente, sin issue, al terminar se anota en un único issue semanal de ajustes rápidos, en el project Operación y mantenimiento: una línea por cambio con su commit, agrupadas por tema.
 
 Cómo trabaja el agente con Linear:
 - **Local (default):** Claude Code corriendo en la máquina propia, con el servidor MCP de Linear conectado, lee el issue, cambia estados y comenta. Lo que hace queda a nombre de la cuenta con la que se conectó el MCP; por eso el comentario de cierre siempre dice el rol.
-- **En la nube (opcional):** Linear tiene un agente de código propio que puede tomar un issue, implementarlo y abrir el PR; corre en la nube de Linear, consume créditos de IA y lo habilita un admin. También se pueden instalar agentes de terceros desde su directorio de integraciones; los agentes no ocupan asientos pagos, pero cada proveedor cobra lo suyo.
+- **En la nube (desactivado por defecto):** Linear tiene un agente de código propio y agentes de terceros que pueden tomar un issue y abrir el PR, pero consumen créditos de IA aparte. Por defecto se dejan apagados, igual que las automatizaciones de Linear que gastan créditos: el trabajo lo hacen los agentes locales y los estados los mueve solo la integración con GitHub. Se habilitan únicamente si la persona responsable lo decide.
 
 ### 18.4 Bugs: de Sentry a Linear
 
@@ -1357,6 +1357,8 @@ Labels (de workspace, para compartirlas entre teams):
 - `rol:` po, ux, arquitecto, front, back, datos, qa, seguridad, devops, review.
 - `tipo:` feature, bug, deuda, chore, idea.
 - `origen:` sentry, usuario, interno.
+- `area:` una por módulo o app del producto (ej. `area:pagos`), definida en la arquitectura de cada proyecto.
+- `entorno:` dev, prod (sobre todo en bugs).
 - `modelo:` maximo, estandar, liviano (solo cuando se sale del default de la sección 17).
 - `necesita:` aprobacion, seguridad, arquitectura.
 - `docs:publica` cuando el cambio necesita actualizar la documentación pública en Notion (sección 12.1).

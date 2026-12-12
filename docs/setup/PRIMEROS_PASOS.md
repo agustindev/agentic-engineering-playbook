@@ -53,10 +53,15 @@ Ver la sección 18 de las guidelines para el porqué de cada decisión.
 - [ ] Crear un **workspace por proyecto independiente**, con el mail de la organización. El plan Free alcanza para arrancar (miembros ilimitados, 2 teams, hasta 250 issues). La facturación es por workspace.
 - [ ] Crear **un solo team** dentro del workspace y activar **Triage** en el team.
 - [ ] *Settings del team → Issues*: configurar los estados de la sección 18.2: Triage, Idea, En refinamiento, Listo, En curso, En revisión, En QA, Hecho, Descartado.
-- [ ] Crear los labels de la sección 18.5 a nivel workspace: `rol:*`, `tipo:*`, `origen:*`, `modelo:*`, `necesita:*`, `docs:publica` y `producto:*` si hace falta.
+- [ ] Crear los labels de la sección 18.5 a nivel workspace: `rol:*`, `tipo:*`, `origen:*`, `area:*`, `entorno:*`, `modelo:*`, `necesita:*`, `docs:publica` y `producto:*` si hace falta.
+- [ ] Crear el project fijo **Operación y mantenimiento** (CI, infraestructura, deuda y el issue semanal de arreglos rápidos).
 - [ ] Crear las plantillas de issue (Idea, Historia, Bug, Tarea técnica) y la **plantilla de documento** para specs (sección 18.7).
 - [ ] Crear las dos vistas estándar de workspace, **Product development** y **User reports** (guidelines, sección 18.9): *Views › New view*, filtro por el label `origen:usuario`, Board, *Save to: Workspace*.
 - [ ] Opcional: vistas por `rol:*`, Triage y “espera aprobación”.
+- [ ] Dejar **apagados** el agente de código de Linear y las automatizaciones que consumen créditos de IA (sección 18.3): los estados los mueve solo la integración con GitHub.
+- [ ] Notificaciones de Linear al mínimo (*Settings › Notifications*): solo lo asignado, las menciones y lo que espera aprobación.
+- [ ] Al instalar apps en GitHub (Linear, Sentry, CI), dar acceso solo a los repos del proyecto y no aceptar permisos de más.
+- [ ] Si se migra desde otra herramienta (por ejemplo Jira): importar lo que siga vivo, revocar los tokens e integraciones viejos y archivar el proyecto anterior.
 
 **Conectar GitHub con Linear (dos lados)**
 

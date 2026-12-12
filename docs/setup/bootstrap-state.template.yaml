@@ -29,6 +29,8 @@ steps:
     statuses_ok: false
     labels_ok: false
     standard_views: false        # Product development y User reports (18.9)
+    ops_project: false           # Operación y mantenimiento
+    linear_ai_off: false         # agente de código y automatizaciones con créditos apagados
     templates_ok: false
     github_integration: false
     github_app_repo_access: false   # la app de Linear ve <repo> en GitHub
