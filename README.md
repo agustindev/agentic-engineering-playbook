@@ -1,24 +1,18 @@
 # Agentic Engineering Playbook
 
-> **Qué es:** un manual listo para armar una plataforma completa con un equipo de agentes de IA (o personas), siempre de la misma forma. Se copia a la raíz de un repo y cubre las tres cosas que hacen falta para llegar a producción:
->
-> - **Qué construir y con qué.** Define la infraestructura (Cloudflare + Neon), la seguridad perimetral, los proveedores opcionales y los costos por volumen de usuarios.
-> - **Para qué plataformas.** No es solo web: con plantillas de arquitectura para web institucional, back office, backend/API, app mobile (Android e iOS) y escritorio (Windows, macOS y Linux), y la arquitectura de cada producto se elige al arrancar.
-> - **Cómo se trabaja.** Lleva el proceso completo de desarrollo: relevamiento del negocio, arquitectura, configuración de las herramientas, y después cada funcionalidad de punta a punta, del issue en Linear al código en producción, con roles, code review, tests, monitoreo y feedback.
->
-> Es más que un framework: es el manual de cómo se arma, se opera y se paga la plataforma, que cualquier agente puede seguir desde un proyecto vacío.
+Un manual listo para que un equipo de agentes de IA, con una persona a cargo, arme y opere una plataforma completa: web, backend y, si el producto lo pide, app mobile y escritorio.
+
+Lo copiás a la raíz de un repo vacío y trae resuelto lo que en cada proyecto se vuelve a decidir desde cero:
+
+- **La infraestructura.** Una sola, definida de antemano, segura desde el primer día, que arranca gratis y se paga por uso.
+- **El proceso.** Primero el problema de negocio y la arquitectura; después, cada funcionalidad del issue al código en producción, con roles, revisión y pruebas.
+- **El arranque.** Un agente te lleva de las cuentas vacías a la primera funcionalidad lista para desarrollar.
+
+Así cada proyecto se construye igual, cualquier agente sabe cómo trabajar en él y nada se improvisa.
 
 ![Infraestructura en Cloudflare](docs/assets/infraestructura-v3.svg)
 
-Todo corre sobre Cloudflare: dominio y DNS, la web en Pages, la API en Workers, colas, crons, archivos, conexión a la base un Worker de health check y, en la entrada, la seguridad perimetral (DDoS, WAF, rate limiting, Turnstile). Fuera de Cloudflare quedan Neon (Postgres y Neon Auth), Sentry, y las notificaciones y el proveedor de IA si el producto los usa. Abajo, la cadena de entrega: issue en Linear, Claude Code abre el PR, y GitHub despliega en Cloudflare y aplica las migraciones en Neon. Dev y prod son dos copias completas y separadas.
-
-**En este README:** [Para qué sirve](#para-qué-sirve) · [Cómo arrancar](#cómo-arrancar-un-proyecto-paso-a-paso) · [Stack y procesos](#stack-y-procesos) · [Diagramas](#cómo-funciona-en-diagramas) · [Dónde está cada cosa](#dónde-está-cada-cosa)
-
-## Para qué sirve
-- Arrancar un proyecto nuevo guiado por un agente, paso a paso: desde los documentos de negocio hasta tener todo configurado y la primera funcionalidad lista para desarrollar.
-- Da a cualquier agente el contexto completo de cómo se construye: reglas, patrones y convenciones.
-- Define un equipo de 10 roles, cada uno con su skill (PO, UX/UI, arquitecto, devs front/back/datos, QA, seguridad, DevOps, code reviewer).
-- Fija el flujo de trabajo de punta a punta: historia → diseño → código → code review por alguien distinto al autor → dev → prod.
+**En este README:** [Cómo arrancar](#cómo-arrancar-un-proyecto-paso-a-paso) · [Stack y procesos](#stack-y-procesos) · [Diagramas](#cómo-funciona-en-diagramas) · [Dónde está cada cosa](#dónde-está-cada-cosa)
 
 ## Cómo arrancar un proyecto, paso a paso
 
@@ -76,6 +70,8 @@ Cuánto cuesta en cada etapa, de cero a volumen grande: [`COSTOS.md`](docs/archi
 ## Cómo funciona, en diagramas
 
 Los diagramas están en inglés, con los nombres de los estados tal como se ven en Linear.
+
+**La infraestructura** (el diagrama del principio). Todo corre sobre Cloudflare: dominio y DNS, la web en Pages, la API en Workers, colas, crons, archivos, la conexión a la base, un Worker de health check y, en la entrada, la seguridad perimetral. Fuera de Cloudflare quedan Neon (Postgres y Neon Auth), Sentry, y las notificaciones y el proveedor de IA si el producto los usa. Abajo, la cadena de entrega: issue en Linear, Claude Code abre el PR, y GitHub despliega en Cloudflare y aplica las migraciones en Neon. Dev y prod son dos copias completas y separadas.
 
 **El flujo completo.** Organizado por los estados del issue en Linear: qué pasa en cada uno y quién lo hace.
 
