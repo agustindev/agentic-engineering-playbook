@@ -14,6 +14,8 @@ Pedido ──► Spec (doc de Linear) ──► Issues en Linear ──► Rama 
 
 ¿Querés que lo haga un agente? Pegale el prompt de [`BOOTSTRAP_AGENT.md`](BOOTSTRAP_AGENT.md): sigue estos mismos pasos, hace lo que puede por CLI y MCP, y te guía en lo manual.
 
+¿Vas a desplegar varias apps del repo (site, backoffice, api) como Workers de Cloudflare? El paso a paso del panel y lo que va en el repo está en [`MONOREPO_CLOUDFLARE.md`](MONOREPO_CLOUDFLARE.md). Seguilo en el paso de Cloudflare, una vez por cada Worker.
+
 > **Regla: no se desarrolla sin relevamiento y arquitectura acordada.** El orden es siempre el mismo: cuentas creadas, problema de negocio relevado, arquitectura elegida y aprobada, y recién después configuración y desarrollo.
 
 Cómo leerla:
