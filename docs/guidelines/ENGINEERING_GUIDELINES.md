@@ -1416,7 +1416,7 @@ Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué e
 | **Projects** | Una feature o épica con objetivo y fecha (ej. “Onboarding v1”). Agrupa los issues de todos los roles que la construyen y guarda sus specs (18.7). Además, un project fijo **Operación y mantenimiento** para CI, infraestructura, deuda técnica y el issue semanal de arreglos rápidos. |
 | **Cycles** | Ventanas de 1 semana por team. Lo que entra al cycle es lo que se compromete esa semana. |
 | **Triage** | Bandeja de entrada de todo lo que llega de afuera del flujo: ideas sueltas, pedidos y bugs de Sentry. Nada se trabaja desde Triage. |
-| **Vistas** | Dos vistas estándar de workspace, **Product development** y **User reports** (18.9). Además, las que sumen valor: por `rol:*`, Triage, lo que espera aprobación humana y por *Delegate* para ver lo que tiene cada agente. |
+| **Vistas** | Tres vistas estándar de workspace, **Product development**, **User reports** e **Incidentes** (18.9). Además, las que sumen valor: por `rol:*`, Triage, lo que espera aprobación humana y por *Delegate* para ver lo que tiene cada agente. |
 
 **Por qué un workspace por proyecto.** Los proyectos independientes no comparten personas, specs ni tablero, así que separarlos mantiene cada uno limpio y deja crecer o cerrar uno sin tocar a los otros. Lo que se resigna:
 - No hay un tablero unificado entre workspaces: cada proyecto se mira en el suyo.
@@ -1487,7 +1487,7 @@ Cómo trabaja el agente con Linear:
 - Los issues vinculados muestran el ícono de Sentry en las listas y tableros, con link al error.
 
 El flujo:
-1. **Alerta → issue (verificado).** Una regla de alerta de Sentry con la acción *Linear* crea el issue sola, con team, label, prioridad y asignado elegidos en la regla. La configuración recomendada es **una sola alerta por organización**, “Todo error nuevo → Linear”: se dispara con cada issue nuevo y con cada regresión, de **todos** los proyectos y de cualquier prioridad, con labels `tipo:bug` y `origen:sentry`. Linear es la herramienta central donde se decide qué se arregla; las alertas de alta prioridad, además, avisan por mail (sección 11.4). Crear una alerta sobre todos los proyectos requiere ser Owner o Manager de la organización de Sentry; si no, se conecta cada proyecto. Detalle en `docs/setup/PRIMEROS_PASOS.md`, paso 5.
+1. **Alerta → issue (verificado).** Una regla de alerta de Sentry con la acción *Linear* crea el issue sola, con team, label, prioridad y asignado elegidos en la regla. La configuración recomendada es **una sola alerta por organización**, “Todo error nuevo → Linear”: se dispara con cada issue nuevo y con cada regresión, de **todos** los proyectos y de cualquier prioridad, con el label `origen:sentry` (la acción deja elegir uno solo; verificado en diciembre de 2026). Todo lo que crea Sentry es un **incidente**: el label `origen:sentry` lo manda a la vista **Incidentes** y lo saca de Product development (18.9). Linear es la herramienta central donde se decide qué se arregla; las alertas de alta prioridad, además, avisan por mail (sección 11.4). Crear una alerta sobre todos los proyectos requiere ser Owner o Manager de la organización de Sentry; si no, se conecta cada proyecto. Detalle en `docs/setup/PRIMEROS_PASOS.md`, paso 5.
 2. **Triage humano.** La persona responsable mira Triage y decide: descartar, dejarlo para después o pedir el arreglo.
 3. **Análisis y arreglo (beta, verificado).** Con el *Sentry Agent for Linear* instalado, se asigna el issue a Sentry o se comenta `@sentry` y Sentry corre su análisis de causa raíz (Seer) y puede proponer el arreglo. Con la ejecución automática **apagada**, el agente pide confirmación con botones antes de correr: ese es el clic de aprobación. Hay un interruptor para que abra el PR solo cuando el arreglo está listo.
 4. **El arreglo pasa por el flujo normal.** El PR de Sentry, o el de un agente `rol:back` / `rol:front` que tomó el análisis, va a **En revisión** y sigue code review, CI y QA como cualquier cambio. Nada llega a prod sin el merge humano a `main`.
@@ -1572,14 +1572,21 @@ Cada proyecto decide si lo implementa. La recomendación es que uno de los canal
 
 ### 18.9 Vistas estándar
 
-Todo proyecto arranca con estas dos vistas, para separar lo que se construye de lo que reportan los usuarios. Son vistas **de workspace** (no personales ni de un team), así aparecen para todos en la sección *Views*, y usan layout **Board** por estado.
+Todo proyecto arranca con tres vistas, para separar lo que se construye de lo que reportan los usuarios y de lo que se rompe en producción. Son vistas **de workspace** (no personales ni de un team), así aparecen para todos en la sección *Views*, y usan layout **Board** por estado.
 
 | Vista | Filtro | Display |
 |---|---|---|
-| **Product development** | Labels **do not include** `origen:usuario` (specs, features, mantenimiento) | Todas las columnas visibles, incluidas Backlog e In Review. |
+| **Product development** | Labels **do not include** `origen:usuario` ni `origen:sentry` (specs, features, mantenimiento) | Todas las columnas visibles, incluidas Backlog e In Review. |
 | **User reports** | Labels **include** `origen:usuario` | Done oculto (*Completed issues: None*) y columnas vacías visibles. |
+| **Incidentes** | Labels **include** `origen:sentry` | Done oculto (*Completed issues: None*) y columnas vacías visibles. |
 
-Cómo crearlas: *Views › New view* → filtro *Labels* (include o do not include `origen:usuario`) → *Display*: Board, *Show empty columns* → *Save to: Workspace*. Si el proyecto usa otro label para los reportes de usuarios, se usa ese en las dos vistas.
+**Incidentes.** Es la corrección de lo que se rompe: la estabilidad del producto en producción, separada del desarrollo de producto.
+- **Qué entra:** todo lo que crea Sentry (sección 18.4), es decir errores nuevos y regresiones de cualquier proyecto: excepciones, respuestas 500, timeouts de la base, fallas del health check y de los crons. Si un error de producción se detecta por otro lado, se vincula a su issue de Sentry o lleva el mismo label.
+- **Cómo se etiqueta:** la alerta “Todo error nuevo → Linear” pone `origen:sentry` al crear el issue. La acción de Linear en Sentry deja elegir un solo label: si hay que elegir, va `origen:sentry`, porque es el que separa la vista. No hace falta etiquetar a mano.
+- **No se mezcla:** un incidente no aparece en Product development, aunque su arreglo pase por el mismo flujo (PR, code review, CI, QA). Si el análisis muestra que hace falta una feature o un cambio de diseño, se abre un issue aparte en Product development y se vinculan.
+- **Lo que reportan los usuarios** sigue en User reports, aunque sea un bug: Incidentes es solo lo que detecta el monitoreo.
+
+Cómo crearlas: *Views › New view* → filtro *Labels* (include o do not include `origen:usuario` y `origen:sentry`, según la tabla) → *Display*: Board, *Show empty columns* → *Save to: Workspace*. Si el proyecto usa otros labels para los reportes de usuarios o para lo que llega de Sentry (por ejemplo `reporte-usuario` e `incidente`), se usan esos en las tres vistas, y la alerta de Sentry pone el de incidentes.
 
 ---
 
