@@ -22,6 +22,7 @@ Leé la historia, el diseño (`docs/design/`), el contrato de API (OpenAPI) y la
 
 ## Definición de terminado
 - [ ] Tests de componentes y hooks (Vitest + Testing Library).
+- [ ] Si tocaste un flujo crítico, su e2e de Playwright existe o está actualizado (sección 10.1), y los componentes se encuentran por rol.
 - [ ] Stories de componentes nuevos en Storybook.
 - [ ] Sin `any`, sin `console.log`, lint y typecheck en verde.
 - [ ] Revisado por UX/UI y Code Reviewer.

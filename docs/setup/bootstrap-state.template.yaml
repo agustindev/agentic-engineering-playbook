@@ -8,12 +8,17 @@ project:
   name: ""
   description: ""
   components: []          # ej. [web, api, worker-colas, app-ios, extension]
+  platforms: []           # ej. [web, android-nativo, react-native, electron]
+  cloudflare_pieces: []   # ej. [pages, workers, queues, crons, r2, hyperdrive, ai-gateway]
   domain: ""
   independent: true       # true = workspace de Linear y org de GitHub propios
   org_email_domain: ""    # solo el dominio, ej. empresa.com
 
 steps:
-  "0_preguntas":       { status: pending, notes: "" }
+  "0_proyecto":
+    status: pending
+    business_docs_received: false   # se piden siempre; pueden no existir
+    initial_docs_approved: false    # business, architecture y ADR 0001
   "1_github":
     status: pending
     org: ""
@@ -53,6 +58,9 @@ steps:
     worker_secrets_loaded: false   # true/false, nunca valores
     workers_builds_connected: false
     pages_connected: false
+    domain_active: false
+    custom_domains: false
+    uptime_health_checks: false    # pago: plan Pro o superior
     health_check_ok: false
   "5_github_actions":
     status: pending
@@ -61,6 +69,7 @@ steps:
     env_secrets_loaded: false
     local_hooks: false        # husky + lint-staged instalados y probados
     claude_hooks: false       # hooks Stop y PreToolUse de .claude/settings.json probados
+    e2e_playwright: false     # apps/e2e, smoke del login y e2e.yml obligatorio
   "6_feedback_app":    { status: pending, enabled: null, e2e_ok: false }
   "7_notion":
     status: pending
@@ -70,6 +79,9 @@ steps:
     indexed: false
   "8_docs_base":       { status: pending, linear_bootstrap_issue: "" }
   "9_e2e":             { status: pending, notes: "" }
+  "10_ready":
+    status: pending
+    first_feature_issue: ""   # ID del primer issue de funcionalidad, en Listo
 
 pending_verify: []        # puntos (verificar) que siguen abiertos
 log: []                   # una línea por paso: fecha, paso, resultado

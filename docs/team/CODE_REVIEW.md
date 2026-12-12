@@ -38,6 +38,7 @@
 
 **Tests y docs**
 - [ ] Tests: caso feliz, input inválido, sin auth, recurso ajeno.
+- [ ] Si toca un flujo crítico, trae o actualiza su e2e de Playwright (sección 10.1).
 - [ ] OpenAPI, TSDoc, README/AGENTS.md y ADR actualizados.
 
 **Operación**

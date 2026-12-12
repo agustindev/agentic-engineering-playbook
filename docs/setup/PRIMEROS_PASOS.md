@@ -1,6 +1,6 @@
 # Primeros pasos: dejar un proyecto listo para trabajar
 
-Esta guía se sigue **una vez por proyecto nuevo**, antes de pedir el primer spec. Deja todas las herramientas del playbook creadas y conectadas entre sí, para que lo que pasa en una aparezca solo en las otras:
+Esta guía se sigue **una vez por proyecto nuevo**, antes de pedir el primer spec. Empieza por entender el producto y escribir sus documentos iniciales, deja todas las herramientas del playbook creadas y conectadas entre sí, y termina cuando el proyecto está **listo para desarrollar funcionalidades** (paso 10). Así se conectan las herramientas:
 
 ```
 Pedido ──► Spec (doc de Linear) ──► Issues en Linear ──► Rama + PR en GitHub ──► CI (Actions)
@@ -29,6 +29,10 @@ Las rutas de menú se revisaron en la documentación de cada proveedor en diciem
 - [ ] Definir si es un **proyecto independiente** (producto propio, cliente, emprendimiento aparte). Si lo es, tiene su propio workspace de Linear, su propia organización de GitHub, su organización o proyecto de Sentry y su espacio en Notion.
 - [ ] Crear o elegir el **mail de la organización** (dominio de la empresa) con el que se van a crear las cuentas. Ninguna herramienta del proyecto debe quedar a nombre de una cuenta personal.
 - [ ] Tener a mano un gestor de contraseñas para guardar las claves que se generan en el camino.
+- [ ] Juntar los **documentos de negocio y producto** que haya, aunque estén en borrador: la problemática, qué se quiere atacar y para quién, la definición de producto, el pitch o la presentación.
+- [ ] Decidir las **plataformas**: web, app móvil (Android nativo con Android Studio, iOS nativo o React Native para las dos), app de escritorio (Electron), extensión. El playbook define en detalle solo la web; lo demás se decide acá y queda en un ADR.
+- [ ] Decidir qué **piezas de Cloudflare** lleva el producto: Pages si tiene web; Workers, auth y Neon si tiene API o usuarios; Queues, Cron Triggers, R2, AI Gateway o Durable Objects según lo que haga (tabla del paso 0 de [`BOOTSTRAP_AGENT.md`](BOOTSTRAP_AGENT.md)).
+- [ ] Escribir los **documentos iniciales**, que después van evolucionando: `docs/business/README.md` (problema, usuarios, propuesta, alcance, métricas), `docs/architecture/README.md` (diseño inicial, partiendo del diagrama `docs/assets/infraestructura.svg`) y `docs/adr/0001-stack-inicial.md`. Lo que no se sabe queda como pendiente.
 
 ## 1. GitHub
 
@@ -123,11 +127,15 @@ Ver las secciones 1, 8 y 9 de las guidelines.
 - [ ] Copiar el connection string de `app_user` **sin connection pooling** (directo), porque Hyperdrive hace el pooling (verificado en la documentación de Cloudflare).
 
 **Cloudflare**
-- [ ] Crear la cuenta con el mail de la organización y agregar el dominio.
+- [ ] Crear la cuenta con el mail de la organización.
+- [ ] Dominio: comprarlo en Cloudflare Registrar, o agregar el que ya existe y cambiar sus nameservers por los que indica Cloudflare. Esperar a que la zona quede activa.
+- [ ] Dominios por entorno (guidelines, sección 1.2): `<dominio>` y `dev.<dominio>` en Pages; `api`, `api-dev`, `auth` y `auth-dev` como custom domains de los Workers.
+- [ ] Crear solo las piezas que se eligieron en el paso 0.
 - [ ] Hyperdrive, uno por entorno, desde *Hyperdrive → Create Configuration* o con `npx wrangler hyperdrive create <app>-db-dev --connection-string="..."` (verificado). Poner el ID en el `wrangler.jsonc` de cada Worker, en `env.dev` y `env.prod`.
 - [ ] Crear por entorno los buckets de R2, las colas y lo que pida la arquitectura del producto.
 - [ ] Cargar los secretos de cada Worker con `wrangler secret put <NOMBRE> --env dev` y `--env prod`: claves de auth, DSN de Sentry, clave de la API de Linear si hay feedback desde la app.
 - [ ] Conectar cada Worker a **Workers Builds** y cada frontend a **Pages** con el repo de GitHub, el directorio raíz y las rutas a vigilar (sección 8.5).
+- [ ] Uptime: activar los **Health Checks** de Cloudflare sobre `/health` de cada API y el frontend de prod, con aviso por mail (sección 11.5). Requieren plan Pro o superior de la zona; si todavía no se paga, queda anotado como pendiente.
 
 **Cómo comprobar**
 - [ ] Un push a `develop` despliega en dev solo lo que cambió.
@@ -138,6 +146,7 @@ Ver las secciones 1, 8 y 9 de las guidelines.
 - [ ] Agregar los workflows de la sección 8.5: lint, typecheck, tests, documentación y migraciones de Neon.
 - [ ] Cargar los secretos en GitHub por Environment (`dev` y `prod`): connection string de `app_owner` y token de Cloudflare con permisos mínimos. El token es de la organización, no personal.
 - [ ] Marcar los checks como obligatorios en la branch protection del paso 1.
+- [ ] **Playwright** (sección 10.1): crear `apps/e2e/` con `pnpm create playwright`, un primer test `@smoke` del login, y el workflow `e2e.yml` de la sección 8.5, marcado como obligatorio en `develop` y `main`. Cargar la contraseña del usuario de prueba de dev como secreto del Environment `dev`.
 
 **Antes del CI: control local en cada commit (sección 14.7)**
 - [ ] En la raíz del monorepo: `pnpm add -D husky lint-staged`, y en el `package.json` raíz agregar el script `"prepare": "husky"` y el bloque `lint-staged` de la sección 14.7.
@@ -149,6 +158,7 @@ Ver las secciones 1, 8 y 9 de las guidelines.
 - [ ] Hooks de git: romper a propósito un tipo en un archivo y hacer `git commit`: el commit se rechaza. Arreglarlo y commitear: pasa. Romper un test y hacer `git push`: el push se rechaza.
 - [ ] Hooks de Claude Code: pedirle a Claude que haga `git commit --no-verify`: el comando queda bloqueado. Dejar un test roto y pedirle que termine: no termina hasta arreglarlo.
 - [ ] Un PR con un test roto no se puede mergear.
+- [ ] Un PR que rompe el login falla en el smoke de Playwright.
 - [ ] Un merge a `main` pide aprobación en el Environment `prod` antes de migrar.
 
 ## 6. Feedback desde la app hacia Linear (opcional)
@@ -180,8 +190,7 @@ Ver la sección 12.1 de las guidelines.
 
 - [ ] Abrir el repo en Claude Code. Los skills de `.claude/skills/` (uno por rol) y `AGENTS.md` se leen desde el repo.
 - [ ] Confirmar que están conectados el MCP de Linear (paso 2) y, si se usa, el de Notion (paso 7).
-- [ ] Completar `docs/architecture/README.md` (Arquitecto) y `docs/business/README.md` (Product Owner) con lo estable del producto: las dos plantillas vienen con el playbook.
-- [ ] Confirmar que existe `docs/adr/` con la plantilla `0000-plantilla.md` (viene con el playbook) y escribir el primer ADR, `0001-stack-inicial.md`, con las decisiones del stack y los enlaces a Linear. Desde ahí, todo cambio de definición de producto o de arquitectura deja su ADR en el mismo PR (guidelines, sección 12.2).
+- [ ] Actualizar los documentos del paso 0 con lo que quedó configurado (dominios, proyectos de Sentry y Linear) y sumar a `0001-stack-inicial.md` los enlaces a Linear. Desde ahí, todo cambio de definición de producto o de arquitectura deja su ADR en el mismo PR (guidelines, sección 12.2).
 
 **Cómo comprobar**
 - [ ] Pedirle a Claude que resuma el flujo de trabajo: tiene que citar `AGENTS.md`, `TEAM.md` y la sección 18.
@@ -201,4 +210,16 @@ Con todo lo anterior listo, se prueba el circuito completo una vez:
 - [ ] **Error de prueba:** un error forzado llega de Sentry a Linear, y al completarlo en Linear se resuelve en Sentry.
 - [ ] **Docs:** si el cambio es visible para el usuario, su página de Notion está actualizada.
 
-Si todo esto funcionó, el proyecto está listo para trabajar con el playbook.
+## 10. Listo para desarrollar (Definition of Ready)
+
+- [ ] Documentos de negocio, producto y arquitectura escritos y aprobados, y el ADR `0001` en el repo.
+- [ ] Repo protegido, Environments `dev` y `prod`, y Claude con acceso solo a sus repos.
+- [ ] Cloudflare con el dominio activo, y dev y prod respondiendo en sus dominios.
+- [ ] Neon y Hyperdrive listos; los secretos cargados, ninguno en el repo.
+- [ ] CI, hooks locales y Playwright en verde, como checks obligatorios.
+- [ ] Sentry enviando a Linear y el uptime de Cloudflare activo (o anotado como pendiente).
+- [ ] Linear con team, estados, labels, vistas estándar y el project Operación y mantenimiento.
+- [ ] Notion conectado, si hay documentación pública.
+- [ ] **Primera funcionalidad lista:** su issue tiene spec aprobado y está en **Listo**.
+
+Con esto, el proyecto está listo para desarrollar funcionalidades con el playbook.

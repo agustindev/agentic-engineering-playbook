@@ -2,8 +2,12 @@
 
 > **Qué es:** un manual listo para copiar a la raíz de un repo, para que un equipo de agentes de IA (o personas) construya productos web siempre de la misma forma.
 
+![Infraestructura en Cloudflare](docs/assets/infraestructura.svg)
+
+Todo corre sobre Cloudflare: dominio y DNS, la web en Pages, la API en Workers, y colas, crons, archivos y conexión a la base. Fuera de Cloudflare quedan la base (Neon), Sentry, GitHub y el proveedor de IA si hay. Dev y prod son dos copias completas y separadas.
+
 **Para qué sirve**
-- Dárselo a un agente para que levante un proyecto nuevo desde cero con todo el stack conectado, guiándote solo en lo que es manual.
+- Arrancar un proyecto nuevo guiado por un agente, paso a paso: desde los documentos de negocio hasta tener todo configurado y la primera funcionalidad lista para desarrollar.
 - Da a cualquier agente el contexto completo de cómo se construye: reglas, patrones y convenciones.
 - Define un equipo de 10 roles, cada uno con su skill (PO, UX/UI, arquitecto, devs front/back/datos, QA, seguridad, DevOps, code reviewer).
 - Fija el flujo de trabajo de punta a punta: historia → diseño → código → code review por alguien distinto al autor → dev → prod.
@@ -13,14 +17,15 @@
 - Backend: Cloudflare Workers con Hono, Cron Triggers, Queues, R2 y Durable Objects.
 - Datos: Neon Postgres (pgvector + RLS) vía Hyperdrive.
 - Auth: JWT verificado con `jose` (Better Auth, Neon Auth o Clerk).
-- Tooling: monorepo pnpm + Turborepo, GitHub Actions, Sentry, IA vía AI Gateway.
+- Tooling: monorepo pnpm + Turborepo, GitHub Actions, Playwright para pruebas end to end, Sentry, IA vía AI Gateway.
+- Uptime: los Health Checks de Cloudflare, sin otra herramienta.
 - Gestión: Linear (un workspace por proyecto) para tickets, proyectos, cycles, specs y tablero del equipo de agentes; Sentry integrado con Linear para los bugs y, opcional, feedback de usuarios desde el producto.
 - Documentación pública: Notion (manuales, centro de ayuda y API pública), publicada como sitio de Notion de la organización.
 
 **Procesos que resuelve**
 - Entornos dev y prod separados, deploy automático desde GitHub y manejo de secretos.
 - Seguridad de APIs, autenticación y datos (RLS).
-- Testing obligatorio, documentación automática y observabilidad con Sentry.
+- Testing obligatorio, con Playwright en cada PR y después de cada deploy a dev, documentación automática y observabilidad con Sentry.
 - Documentación en dos lugares: la interna en el repo (ADRs, READMEs, OpenAPI) y la pública en Notion, con quién la actualiza y cuándo.
 - Specs en Linear y decisiones en el código: cada cambio de definición de producto o de arquitectura deja su ADR en el repo, enlazado al spec.
 - Nada roto llega al repo: lint, typecheck y tests corren en la máquina antes de cada commit y push (hooks de git y de Claude Code), y de nuevo en CI.
@@ -61,8 +66,8 @@ Los diagramas están en inglés, con los nombres de los estados tal como se ven 
 │  ├─ guidelines/ENGINEERING_GUIDELINES.md  → stack, patrones, seguridad, despliegue, testing, convenciones
 │  ├─ team/TEAM.md                   → roles, responsabilidades y flujo de trabajo del equipo
 │  ├─ team/CODE_REVIEW.md            → proceso de code review entre roles
-│  ├─ setup/PRIMEROS_PASOS.md        → cómo dejar todas las herramientas creadas y conectadas (personas)
-│  ├─ setup/BOOTSTRAP_AGENT.md       → runbook para que un agente levante el proyecto desde cero
+│  ├─ setup/PRIMEROS_PASOS.md        → arranque de un proyecto con checklist, para hacerlo a mano
+│  ├─ setup/BOOTSTRAP_AGENT.md       → arranque guiado: el agente te lleva paso a paso hasta dejar todo listo
 │  ├─ setup/bootstrap-state.template.yaml → estado del bootstrap, para retomar
 │  ├─ architecture/README.md         → plantilla de la arquitectura del producto
 │  ├─ business/README.md             → plantilla de la definición de negocio y producto
@@ -74,12 +79,23 @@ Los diagramas están en inglés, con los nombres de los estados tal como se ven 
 └─ .github/pull_request_template.md  → plantilla de PR
 ```
 
-## Cómo se usa
+## Cómo arrancar un proyecto, paso a paso
 
-0. Levantar el proyecto y conectar todas las herramientas:
-   - **Con un agente:** abrir Claude Code (u otro) en el repo y pegar el prompt de [`docs/setup/BOOTSTRAP_AGENT.md`](docs/setup/BOOTSTRAP_AGENT.md). El agente hace lo que puede por CLI y MCP, te guía en lo manual y guarda el avance para poder retomar.
-   - **A mano:** seguir [`docs/setup/PRIMEROS_PASOS.md`](docs/setup/PRIMEROS_PASOS.md), en orden y con checklist.
-1. Copiar el kit a la raíz del repo nuevo.
-2. Completar `docs/architecture/` y `docs/business/` del producto; los specs de cada feature van en Linear.
-3. Cada tarea la toma el rol que corresponde (ver `docs/team/TEAM.md`), cargando su skill.
-4. Todo cambio pasa por el flujo de code review (`docs/team/CODE_REVIEW.md`) antes de mergear.
+Abrís Claude Code (u otro agente) en una carpeta nueva con este playbook y pegás el prompt de [`docs/setup/BOOTSTRAP_AGENT.md`](docs/setup/BOOTSTRAP_AGENT.md). El agente te lleva por estos pasos en orden: hace lo que puede por CLI y MCP, te dice exactamente qué tocar en lo manual, verifica cada paso antes de seguir y guarda el avance para retomar. Si preferís hacerlo a mano, la misma lista con checklist está en [`docs/setup/PRIMEROS_PASOS.md`](docs/setup/PRIMEROS_PASOS.md).
+
+0. **Entender el proyecto.** Te pide los documentos de negocio y producto que tengas (problemática, qué se quiere atacar, definición de producto, pitch), pregunta lo que falte, incluidas las plataformas (web, Android nativo o React Native, Electron) y las piezas de Cloudflare que lleva. Escribe los documentos iniciales de negocio, arquitectura y el primer ADR, y vos los aprobás.
+1. **GitHub.** Organización, repo, `main` y `develop` protegidas, Environments `dev` y `prod`.
+2. **Linear.** Workspace, estados, labels, vistas estándar, project Operación y mantenimiento, conexión con GitHub.
+3. **Sentry.** Proyectos y la alerta que manda cada error nuevo a Linear.
+4. **Cloudflare y Neon.** Dominio y DNS, Pages, Workers y lo que lleve el producto, dominios de dev y prod, bases y Hyperdrive, secretos y uptime.
+5. **CI.** Workflows, hooks locales y Playwright como checks obligatorios.
+6. **Feedback desde la app** (opcional).
+7. **Notion** para la documentación pública, si hace falta.
+8. **Agentes.** Claude Code con sus skills y los documentos iniciales actualizados con lo configurado.
+9. **Ciclo de prueba.** Una feature chica recorre todo el flujo hasta prod, más un error de prueba de Sentry a Linear.
+10. **Listo para desarrollar.** Se revisa la *Definition of Ready* y la primera funcionalidad queda con su spec aprobado en Listo.
+
+**Después del arranque**
+- Cada tarea la toma el rol que corresponde (ver `docs/team/TEAM.md`), cargando su skill.
+- Todo cambio pasa por el flujo de code review (`docs/team/CODE_REVIEW.md`) antes de mergear.
+- Los documentos de `docs/business/` y `docs/architecture/` evolucionan con el producto; los specs de cada feature van en Linear y las decisiones, en `docs/adr/`.

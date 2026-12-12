@@ -3,9 +3,9 @@
 > Metodología de desarrollo y baseline técnico **genérico y reutilizable** para productos web (frontend + backend) sobre Cloudflare + Neon.
 > Define **infraestructura, patrones de diseño, frontend, autenticación, seguridad, entornos y despliegue**. No define la arquitectura de ningún producto: eso va en un documento aparte de **Arquitectura del producto**, que se apoya en este.
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
-> Alcance actual: **solo web** (sin apps móviles ni desktop).
+> Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 0 de `docs/setup/BOOTSTRAP_AGENT.md`) y queda en un ADR.
 
-Versión 21 · 12/12/2026
+Versión 22 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `docs/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `docs/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -57,6 +57,8 @@ Versión 21 · 12/12/2026
 | Observabilidad | Sentry + Workers Logs | Errores, performance, crash-free por release, alertas. Logs estructurados (JSON). |
 | IA | Proveedor a definir por proyecto, vía Cloudflare AI Gateway | Caché, logs, costos y límites de las llamadas a modelos. |
 | Mails | A definir por proyecto (ej. Resend) | |
+
+El diagrama de cómo se conectan estas piezas está en `docs/assets/infraestructura.svg` (también arriba en el README).
 
 ### 1.2 Entornos
 
@@ -643,6 +645,7 @@ wrangler queues create resumenes     && wrangler queues create resumenes-dlq
 | Build y deploy de cada Worker | Cloudflare **Workers Builds** (integración Git) | En push a `develop` / `main`, solo si cambian sus rutas |
 | Build y deploy de cada frontend | Cloudflare **Pages** (integración Git) | En push a `develop` / `main`, solo si cambian sus rutas; preview en cada PR |
 | Previews de PR | Cloudflare Pages | Automático |
+| Pruebas end to end (Playwright) | GitHub Actions | `@smoke` en cada PR contra el preview; suite completa después de cada deploy a dev y en el PR `develop → main` (sección 10.1) |
 
 **Configuración de cada Worker en Workers Builds:**
 - Repo y **directorio raíz** (`apps/api-tareas`).
@@ -692,6 +695,35 @@ jobs:
       - run: pnpm --filter db migrate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL_MIGRATIONS }}
+```
+
+```yaml
+# .github/workflows/e2e.yml — Playwright (sección 10.1)
+name: e2e
+on:
+  pull_request:            # a develop: @smoke contra el preview; a main: suite completa contra dev
+  push:
+    branches: [develop]    # suite completa después del deploy a dev
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter e2e exec playwright install --with-deps chromium
+      # Un paso previo deja E2E_BASE_URL en $GITHUB_ENV: el preview del PR, o dev.<dominio>
+      # una vez que terminaron los checks de Cloudflare de ese commit (sección 10.1).
+      - run: pnpm --filter e2e ${{ github.base_ref == 'develop' && 'test:smoke' || 'test' }}
+        env:
+          E2E_USER_EMAIL: ${{ vars.E2E_USER_EMAIL }}
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: playwright-report, path: apps/e2e/playwright-report, retention-days: 7 }
 ```
 
 **Alternativa: todo desde GitHub Actions** (cuando se necesita orden estricto migración → deploy, o pasos que Cloudflare no cubre). Mismo flujo, con `wrangler deploy --env <dev|prod>` y `wrangler pages deploy` dentro de un job, filtrando por carpetas cambiadas (`dorny/paths-filter` o Turborepo). Consume minutos de Actions.
@@ -763,7 +795,56 @@ wrangler secret list --env prod --config apps/auth/wrangler.jsonc
 - **Fixtures y seeds** en `/packages/db/seeds`, nunca datos reales.
 - **Mocks solo en los bordes** (APIs externas, LLMs, mails). La base y los Workers se prueban reales.
 - **Bug → test primero:** todo bug arreglado agrega el test que lo reproduce.
-- En CI: `turbo run test` solo sobre lo afectado; e2e en cada PR contra el preview y antes del deploy a prod.
+- En CI: `turbo run test` solo sobre lo afectado; los e2e corren como dice la sección 10.1.
+
+### 10.1 Pruebas end to end con Playwright
+
+**Playwright** (`@playwright/test`) es la herramienta estándar de pruebas end to end. No se suma otra (Cypress, Selenium) sin un ADR.
+
+**Cuándo se escribe un e2e**
+- Por cada flujo crítico del producto: login, alta, edición y borrado del recurso principal, pagos y subida de archivos si los hay, y lo que el spec marque como crítico.
+- Cuando un criterio de aceptación solo se puede comprobar en el navegador, de punta a punta.
+- Cuando un bug se vio en pantalla: el arreglo trae el e2e que lo reproduce.
+- Lo que se puede probar con tests unitarios o de integración (tabla de arriba) no se prueba con e2e: son pocos, más lentos y más caros de mantener.
+
+**Dónde viven**
+```
+apps/e2e/
+├─ playwright.config.ts   → baseURL desde E2E_BASE_URL, navegadores, reintentos y reportes
+├─ tests/<feature>/*.spec.ts
+├─ fixtures/              → login guardado (storageState) y datos de prueba
+└─ package.json           → scripts test y test:smoke
+```
+- Es un paquete más del monorepo, así Turborepo lo corre como cualquier otro.
+- Los tests marcados `@smoke` son el set rápido: los flujos críticos, en pocos minutos.
+- Los usuarios de prueba existen solo en dev y los crean los seeds (`/packages/db/seeds`). Su contraseña es un secreto del Environment `dev` de GitHub.
+
+**Cómo corren**
+
+| Cuándo | Qué corre | Contra qué | Si falla |
+|---|---|---|---|
+| En local, antes del PR, si se tocó un flujo crítico | Los tests de ese flujo | `pnpm dev` | No se abre el PR |
+| En cada PR a `develop` | `@smoke`, solo Chromium | Preview de Pages del PR | Check obligatorio: no se mergea |
+| Después de cada deploy a dev | La suite completa | `dev.<dominio>` | Bug en Triage (`tipo:bug`, `origen:interno`, `entorno:dev`) |
+| En el PR `develop → main` | La suite completa | `dev.<dominio>` | Check obligatorio: no pasa a prod |
+| En prod | Nunca | — | Prod lo cuidan Sentry y el monitoreo de uptime de Cloudflare (sección 11.5) |
+
+- Workers Builds y Pages publican el estado de cada build como check del commit en GitHub (verificado). Después de un push a `develop`, el workflow espera a que esos checks terminen y recién ahí corre contra dev.
+- La URL del preview la publica Cloudflare en el PR. Cómo leerla desde Actions **(verificar)**; si no se puede, el smoke del PR levanta la app en el runner con el `webServer` de Playwright.
+
+**Que sea rápido**
+- En los PR solo Chromium; otros navegadores, en la suite completa y si el producto lo pide.
+- Tests en paralelo (`fullyParallel`), y repartidos en shards si la suite pasa de 10 minutos.
+- Un reintento en CI, con trace en el primer reintento para ver qué pasó.
+- Nada de esperas fijas (`waitForTimeout`): se espera lo que ve el usuario.
+- Selectores por rol y texto (`getByRole`, `getByLabel`); `data-testid` solo cuando no hay otra forma.
+- Cada test crea sus propios datos y no depende de otro.
+
+**Reglas**
+- Un test inestable se arregla o se borra con su issue en Linear. Nunca se saltea ni se desactiva para poner el CI en verde.
+- El reporte y los traces de los fallos quedan como artefactos del workflow durante 7 días.
+- Nunca se corre contra prod ni con datos reales.
+- QA escribe y mantiene los e2e (nivel Liviano) y decide cuáles son `@smoke` (nivel Estándar). El dev de frontend deja los componentes accesibles para que se encuentren por rol. En **En QA**, QA corre la suite contra dev además de verificar los criterios.
 
 ---
 
@@ -835,6 +916,7 @@ Sentry.init({
 | Cron fallido o no ejecutado | Cron Monitor en estado `error` o `missed` | Mail (alta prioridad) |
 | Mensajes en DLQ | Cualquier mensaje en una dead letter queue | Mail |
 | Latencia | p95 de un endpoint > umbral | Mail |
+| Caída (uptime) | Falla el Health Check de Cloudflare sobre `/health` o el frontend | Mail (alta prioridad), desde las notificaciones de Cloudflare |
 
 - Las alertas de dev se silencian: solo prod notifica.
 - Todo error de prod llega como issue a Linear, se arregla con un PR (con test) y se marca resuelto en el release que lo corrige. Al completar el issue en Linear, el error se resuelve solo en Sentry.
@@ -844,7 +926,7 @@ Sentry.init({
 - Logs estructurados JSON (`level`, `msg`, `request_id`, `user_id`, `route`, `duration_ms`), sin datos sensibles.
 - Workers Logs activado en prod con retención acorde al plan; `wrangler tail` para depurar en vivo.
 - Métricas base: requests, errores, CPU y duración por Worker (panel de Workers), profundidad de colas, uso de Neon y R2.
-- Uptime monitor sobre `/health` de cada API y sobre el frontend.
+- Uptime: **Health Checks de Cloudflare** sobre `/health` de cada API y sobre el frontend de prod, con aviso por mail. Es el de Cloudflare porque todo el stack corre ahí; no se suma otra herramienta de uptime. Health Checks está en los planes Pro o superiores de la zona (verificado), así que activarlo es una decisión paga. Que funcione sobre un dominio servido por Workers o Pages **(verificar)**.
 
 ---
 
@@ -989,7 +1071,7 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 │  ├─ hooks/                 → scripts de esos hooks
 │  └─ skills/<rol>/SKILL.md  → un skill por rol del equipo
 ├─ .github/
-│  ├─ workflows/             → ci.yml, migrate.yml, docs.yml
+│  ├─ workflows/             → ci.yml, migrate.yml, e2e.yml, docs.yml
 │  ├─ CODEOWNERS
 │  └─ pull_request_template.md
 ├─ apps/                     → todo lo que se despliega
@@ -998,6 +1080,7 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 │  ├─ auth/                  → Worker de autenticación
 │  ├─ api-<recurso>/         → un Worker por recurso
 │  ├─ crons/  consumers/  webhooks/  realtime/
+│  ├─ e2e/                   → pruebas end to end con Playwright (sección 10.1)
 │  └─ <servicio>-py/         → servicio en otra tecnología (ej. Python), con su propio manifiesto
 ├─ packages/                 → código compartido, no se despliega solo
 │  ├─ core/  db/  auth-guard/  queue/  storage/  ai/  shared/  ui/
@@ -1200,7 +1283,7 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 13. Todo Worker nuevo declara `env.dev` y `env.prod` completos.
 14. Nunca desplegar a prod a mano: prod solo por merge a `main`.
 15. En el front: organizar por feature, componentes de presentación sin fetch, datos del servidor con TanStack Query, JWT solo en memoria.
-16. Todo cambio sale con tests (sección 10): caso feliz, input inválido, sin auth y recurso ajeno como mínimo.
+16. Todo cambio sale con tests (sección 10): caso feliz, input inválido, sin auth y recurso ajeno como mínimo. Un flujo crítico nuevo o cambiado sale con su e2e de Playwright (sección 10.1).
 17. Todo Worker y el frontend se inicializan con Sentry, con `environment` y `release`; nunca se envían datos personales.
 18. Todo cambio sale documentado: rutas en OpenAPI vía zod, TSDoc en funciones públicas, README/AGENTS.md actualizados y ADR si hubo una decisión de producto o de arquitectura (regla 27).
 19. Toda llamada a un modelo de IA pasa por `/packages/ai` y AI Gateway, registra su uso y respeta la cuota; lo que no es interactivo va por cola.
