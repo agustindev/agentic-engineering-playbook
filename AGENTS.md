@@ -1,0 +1,36 @@
+# AGENTS.md
+
+Leé esto antes de tocar el repo.
+
+## Fuente de verdad
+
+1. `docs/guidelines/ENGINEERING_GUIDELINES.md` → cómo se construye (genérico, no se cambia sin un ADR aprobado).
+2. `docs/architecture/` → cómo está compuesto este producto.
+3. `docs/business/` → qué hace el producto y por qué.
+4. `docs/adr/` → decisiones tomadas.
+
+Si algo no está en estos documentos, se propone y se espera aprobación. No se inventan piezas de infraestructura.
+
+## Equipo y skills
+
+Todo trabajo lo hace un rol, con su skill cargado. Ver `docs/team/TEAM.md`.
+
+| Rol | Skill |
+|---|---|
+| Product Owner | `.claude/skills/product-owner` |
+| Diseñador UX/UI | `.claude/skills/ux-ui-designer` |
+| Arquitecto | `.claude/skills/architect` |
+| Dev Frontend | `.claude/skills/frontend-dev` |
+| Dev Backend | `.claude/skills/backend-dev` |
+| Dev de Datos | `.claude/skills/data-dev` |
+| QA | `.claude/skills/qa` |
+| Revisor de Seguridad | `.claude/skills/security-reviewer` |
+| DevOps | `.claude/skills/devops` |
+| Code Reviewer | `.claude/skills/code-reviewer` |
+
+## Reglas de oro
+
+- Nada se mergea sin: tests, documentación actualizada, CI en verde y **code review de un rol distinto al autor**.
+- Nunca se despliega a prod a mano: prod solo por merge a `main`.
+- Nunca secretos en el código, logs ni respuestas.
+- Comandos estándar en todas las apps: `pnpm dev`, `build`, `test`, `lint`, `typecheck`.

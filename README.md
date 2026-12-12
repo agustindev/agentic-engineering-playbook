@@ -1,0 +1,47 @@
+# Agentic Engineering Playbook
+
+> **Qué es:** un manual listo para copiar a la raíz de un repo, para que un equipo de agentes de IA (o personas) construya productos web siempre de la misma forma.
+
+**Para qué sirve**
+- Da a cualquier agente el contexto completo de cómo se construye: reglas, patrones y convenciones.
+- Define un equipo de 10 roles, cada uno con su skill (PO, UX/UI, arquitecto, devs front/back/datos, QA, seguridad, DevOps, code reviewer).
+- Fija el flujo de trabajo de punta a punta: historia → diseño → código → code review por alguien distinto al autor → dev → prod.
+
+**Stack que asume**
+- Frontend: React o Vue (Vite + TypeScript) en Cloudflare Pages.
+- Backend: Cloudflare Workers con Hono, Cron Triggers, Queues, R2 y Durable Objects.
+- Datos: Neon Postgres (pgvector + RLS) vía Hyperdrive.
+- Auth: JWT verificado con `jose` (Better Auth, Neon Auth o Clerk).
+- Tooling: monorepo pnpm + Turborepo, GitHub Actions, Sentry, IA vía AI Gateway.
+
+**Procesos que resuelve**
+- Entornos dev y prod separados, deploy automático desde GitHub y manejo de secretos.
+- Seguridad de APIs, autenticación y datos (RLS).
+- Testing obligatorio, documentación automática y observabilidad con Sentry.
+- Code review con revisores obligatorios según lo que toca cada PR.
+
+> **Si tu stack es otro**, este playbook no aplica tal cual: hay que adaptar las guidelines (`docs/guidelines/`) y los skills antes de usarlo.
+
+## Contenido
+
+```
+/
+├─ AGENTS.md                         → punto de entrada para cualquier agente: reglas, equipo, flujo
+├─ README.md                         → este archivo
+├─ docs/
+│  ├─ guidelines/ENGINEERING_GUIDELINES.md  → stack, patrones, seguridad, despliegue, testing, convenciones
+│  ├─ team/TEAM.md                   → roles, responsabilidades y flujo de trabajo del equipo
+│  ├─ team/CODE_REVIEW.md            → proceso de code review entre roles
+│  ├─ architecture/                  → (por proyecto) arquitectura del producto
+│  ├─ business/                      → (por proyecto) definiciones de negocio y producto
+│  └─ adr/                           → decisiones de arquitectura
+├─ .claude/skills/<rol>/SKILL.md     → un skill por rol del equipo
+└─ .github/pull_request_template.md  → plantilla de PR
+```
+
+## Cómo se usa
+
+1. Copiar el kit a la raíz del repo nuevo.
+2. Completar `docs/architecture/` y `docs/business/` del producto.
+3. Cada tarea la toma el rol que corresponde (ver `docs/team/TEAM.md`), cargando su skill.
+4. Todo cambio pasa por el flujo de code review (`docs/team/CODE_REVIEW.md`) antes de mergear.
