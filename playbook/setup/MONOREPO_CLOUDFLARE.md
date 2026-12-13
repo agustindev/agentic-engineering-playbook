@@ -8,7 +8,7 @@ Esta guía explica cómo desplegar **varias apps de un mismo repositorio** como 
 Cómo leerla:
 - Lo marcado **(verificar)** no se pudo confirmar en la documentación de Cloudflare: revisalo en pantalla antes de darlo por hecho.
 - Las rutas de menú se revisaron en la documentación de Cloudflare en diciembre de 2026 y pueden cambiar.
-- El ejemplo usa el producto Med Center (repo `medcenter`). Reemplazá `medcenter` por el nombre de tu producto.
+- Los ejemplos usan `<producto>` (nombre corto del producto, en minúsculas), `<scope>` (scope de los paquetes npm) y `<dominio>`: reemplazalos por los tuyos.
 
 ## 1. El modelo
 
@@ -16,11 +16,11 @@ Cada pieza desplegable es **un Worker propio**, todos conectados al **mismo repo
 
 | Carpeta | Qué es | Worker en Cloudflare |
 |---|---|---|
-| `apps/site` | Web pública (institucional, landing) | `medcenter-site` |
-| `apps/backoffice` | Web de gestión, para el equipo | `medcenter-backoffice` |
-| `apps/web` | App para usuarios finales, si el producto la tiene | `medcenter-web` |
-| `apps/api` | Una sola API con Hono, un router por recurso en `src/routes/<recurso>.ts` | `medcenter-api` |
-| `apps/api/src/workers/<tipo>/` | Workers auxiliares: crons, consumidores de colas, webhooks, health, backup. Cada uno con su `wrangler.<tipo>.jsonc` | `medcenter-<tipo>` (ej. `medcenter-cron`) |
+| `apps/site` | Web pública (institucional, landing) | `<producto>-site` |
+| `apps/backoffice` | Web de gestión, para el equipo | `<producto>-backoffice` |
+| `apps/web` | App para usuarios finales, si el producto la tiene | `<producto>-web` |
+| `apps/api` | Una sola API con Hono, un router por recurso en `src/routes/<recurso>.ts` | `<producto>-api` |
+| `apps/api/src/workers/<tipo>/` | Workers auxiliares: crons, consumidores de colas, webhooks, health, backup. Cada uno con su `wrangler.<tipo>.jsonc` | `<producto>-<tipo>` (ej. `<producto>-cron`) |
 
 **Convención de nombres:** `<producto>-<parte>`. Si el proyecto tiene entorno de dev separado, el Worker de dev es `<producto>-<parte>-dev` (sección 5).
 
@@ -37,17 +37,17 @@ Cada pieza desplegable es **un Worker propio**, todos conectados al **mismo repo
 ├─ apps/
 │  ├─ site/
 │  │  ├─ package.json      → scripts build, deploy, preview
-│  │  ├─ wrangler.jsonc    → name "medcenter-site", solo estáticos
+│  │  ├─ wrangler.jsonc    → name "<producto>-site", solo estáticos
 │  │  └─ src/ ...
 │  ├─ backoffice/
 │  │  ├─ package.json
-│  │  ├─ wrangler.jsonc    → name "medcenter-backoffice", SPA
+│  │  ├─ wrangler.jsonc    → name "<producto>-backoffice", SPA
 │  │  └─ src/ ...
 │  └─ api/
 │     ├─ package.json
-│     ├─ wrangler.jsonc    → name "medcenter-api", Hono
-│     ├─ wrangler.cron.jsonc     → name "medcenter-cron"
-│     ├─ wrangler.consumer.jsonc → name "medcenter-consumer" (si hay colas)
+│     ├─ wrangler.jsonc    → name "<producto>-api", Hono
+│     ├─ wrangler.cron.jsonc     → name "<producto>-cron"
+│     ├─ wrangler.consumer.jsonc → name "<producto>-consumer" (si hay colas)
 │     └─ src/
 │        ├─ index.ts             → app Hono, monta los routers
 │        ├─ routes/<recurso>.ts  → un router por recurso
@@ -62,7 +62,7 @@ Cada pieza desplegable es **un Worker propio**, todos conectados al **mismo repo
 ```jsonc
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "medcenter-site",            // igual al nombre del Worker en Cloudflare
+  "name": "<producto>-site",            // igual al nombre del Worker en Cloudflare
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",              // salida del build (Vite, Astro, etc.)
@@ -78,7 +78,7 @@ Un Worker que solo sirve estáticos no lleva `main` ni `binding` de assets (veri
 ```jsonc
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "medcenter-backoffice",
+  "name": "<producto>-backoffice",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
@@ -94,12 +94,12 @@ Lo mismo sirve para `apps/web`. Si la SPA necesita código de servidor propio, s
 ```jsonc
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "medcenter-api",
+  "name": "<producto>-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  "routes": [{ "pattern": "api.medcenter.com", "custom_domain": true }],
+  "routes": [{ "pattern": "api.<dominio>", "custom_domain": true }],
   "vars": { "APP_ENV": "prod" }
   // bindings: hyperdrive, r2_buckets, queues.producers, etc. (guidelines, sección 8.3)
 }
@@ -126,7 +126,7 @@ Cada uno tiene su archivo de config en la raíz de `apps/api` y su propio Worker
 // apps/api/wrangler.cron.jsonc
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "medcenter-cron",
+  "name": "<producto>-cron",
   "main": "src/workers/cron/index.ts",
   "compatibility_date": "2026-12-01",
   "triggers": { "crons": ["*/15 * * * *"] }
@@ -141,7 +141,7 @@ Se despliega con `npx wrangler deploy -c wrangler.cron.jsonc` desde `apps/api`. 
 
 ```jsonc
 {
-  "name": "@medcenter/site",
+  "name": "@<scope>/site",
   "private": true,
   "scripts": {
     "dev": "vite",
@@ -170,13 +170,13 @@ En `apps/api` se agregan los de cada Worker auxiliar, por ejemplo `"deploy:cron"
 
 > **Para configurar sin pensar, usá la ficha [`CLOUDFLARE_WORKERS_BUILDS.md`](CLOUDFLARE_WORKERS_BUILDS.md)**: campo por campo, dónde está, valor exacto, checklist y errores típicos. Esta sección explica el porqué.
 
-Se repite **una vez por cada Worker** de la tabla de la sección 4. Así se configuró `medcenter-site` en diciembre de 2026.
+Se repite **una vez por cada Worker** de la tabla de la sección 4.
 
 ### 3.1 Crear el Worker desde el repo
 
 1. En el panel: **Workers & Pages** → **Create application** → **Continue with GitHub** (importar un repositorio). No uses la opción de Pages: aparece como heredada.
-2. Elegí la cuenta de GitHub y el repo (ej. `agustindev/medcenter`). Si el repo no aparece, autorizá la app de GitHub de Cloudflare para ese repo.
-3. **Project name:** `<producto>-<parte>` (ej. `medcenter-site`). Si el panel no te deja elegirlo, lo renombrás después (paso 3.3).
+2. Elegí la cuenta de GitHub y el repo (ej. `<org>/<repo>`). Si el repo no aparece, autorizá la app de GitHub de Cloudflare para ese repo.
+3. **Project name:** `<producto>-<parte>` (ej. `<producto>-site`). Si el panel no te deja elegirlo, lo renombrás después (paso 3.3).
 4. Comandos (la configuración que funciona en el monorepo, probada en un proyecto real):
    - **Build command:** `cd ../.. && npm ci && npm run build -w @<scope>/site`. El build corre en la carpeta de la app, pero el lockfile y los workspaces están en la raíz: por eso sube dos niveles, instala ahí y construye solo esta app. Con pnpm: `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @<scope>/site build`.
    - **Deploy command:** `npx wrangler deploy`. Si el panel trae otro valor por defecto, como `npx wrangler preview`, corregilo.
@@ -225,7 +225,7 @@ Si un push trae 3.000 archivos o más, o 20 commits o más, Cloudflare ignora la
 
 - **Variables y secretos de la app:** **Settings → Variables and Secrets**, o `npx wrangler secret put <NOMBRE>` desde la carpeta de la app. Las variables no secretas pueden ir en `vars` del `wrangler.jsonc`. Ojo: un deploy reemplaza las variables cargadas en el panel por las del `wrangler.jsonc`, salvo que el archivo tenga `"keep_vars": true` (verificar).
 - **Variables del build** (por ejemplo `VITE_API_URL`): **Settings → Build → Variables and secrets**. Son distintas de las de la app (verificar el nombre exacto del menú).
-- **Dominio:** **Settings → Domains & Routes → Add → Custom domain** (ej. `medcenter.com` para el site, `admin.medcenter.com` para el backoffice), o como `routes` con `custom_domain: true` en el `wrangler.jsonc` (sección 2.4).
+- **Dominio:** **Settings → Domains & Routes → Add → Custom domain** (ej. `<dominio>` para el site, `admin.<dominio>` para el backoffice), o como `routes` con `custom_domain: true` en el `wrangler.jsonc` (sección 2.4).
 - **Acceso:** el site es público, no lleva Cloudflare Access. El backoffice es de uso interno: conviene protegerlo con Cloudflare Access o con el login de la app (decisión de cada producto).
 
 ### 3.6 Comprobar
@@ -253,8 +253,8 @@ Si el build no tiene nada que compilar (una API sin paso de build), el build com
 
 El playbook usa `develop` → dev y `main` → prod (guidelines, sección 1.2). Con Workers Builds se arma con los entornos de Wrangler (verificado):
 
-1. En el `wrangler.jsonc` de la app, la config de arriba es prod y se agrega `"env": { "dev": { ... } }` con sus propios dominios y bindings. Wrangler le pone al Worker de dev el nombre `<name>-dev` (ej. `medcenter-site-dev`).
-2. Desplegá el entorno dev una vez a mano (`npx wrangler deploy --env dev`) para que exista el Worker `medcenter-site-dev`.
+1. En el `wrangler.jsonc` de la app, la config de arriba es prod y se agrega `"env": { "dev": { ... } }` con sus propios dominios y bindings. Wrangler le pone al Worker de dev el nombre `<name>-dev` (ej. `<producto>-site-dev`).
+2. Desplegá el entorno dev una vez a mano (`npx wrangler deploy --env dev`) para que exista el Worker `<producto>-site-dev`.
 3. Conectá el repo **también** a ese Worker (parte B completa), con:
    - Production branch: `develop`.
    - Deploy: `npx wrangler deploy --env dev`.

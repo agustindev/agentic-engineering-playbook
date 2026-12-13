@@ -463,6 +463,8 @@ export function TareasPage() {
 - **Neon Auth** (Better Auth gestionado por Neon) es el estándar: se activa en el proyecto de Neon de cada entorno y da una URL de auth por entorno (`<NEON_AUTH_URL>`). Usuarios y sesiones quedan en Neon.
 - Alternativas: Better Auth propio en un Worker (`apps/api/src/workers/auth`, en `auth.<dominio>` y `auth-dev.<dominio>`), o Clerk.
 - Métodos: email + contraseña, magic link y/o OAuth; MFA cuando se necesite.
+- **Activarlo no alcanza.** En cada proyecto (dev y prod) hay que revisar la configuración de Neon Auth, porque los valores por defecto no sirven para una app real: el método de login puede venir apagado, la lista de dominios de confianza viene vacía (Better Auth rechaza el login con `INVALID_ORIGIN`) y `localhost` puede venir permitido también en prod. Qué se configura y con qué comandos: `playbook/setup/WRANGLER_Y_NEON.md`, sección 2.1.
+- **La URL de Neon Auth es pública**, no un secreto: va en `vars` del `wrangler.jsonc` (sección 8.3) y en `infra.properties`. Se lee sin credenciales de la base con `neon api /projects/<proyecto>/branches/<rama>/auth` (campos `base_url` y `jwks_url`); `neon env pull` de prod no se usa para esto, porque escribe las credenciales de prod en la máquina.
 
 ### 5.2 Flujo de login
 
@@ -476,24 +478,33 @@ export function TareasPage() {
 7. Logout → se revoca la sesión y se borra la cookie
 ```
 
-- **JWT de acceso:** firmado con clave asimétrica (EdDSA/RS256), claims mínimos: `sub`, `workspace_id`, `role`, `exp`, `iss`, `aud`.
+- **JWT de acceso:** firmado con clave asimétrica (EdDSA/RS256), claims mínimos: `sub`, `workspace_id`, `role`, `exp`, `iss`, `aud`. El de Neon Auth trae `sub`, `email` y `name`, pero **no** el rol ni el workspace de la app: esos salen de la base (sección 5.5).
 - **JWKS** en `<NEON_AUTH_URL>/.well-known/jwks.json`, rotación por `kid`. Claves distintas en dev y prod. Con Neon Auth el JWT es EdDSA, dura 15 minutos y su `iss` y `aud` son el origen de `<NEON_AUTH_URL>` (verificado en la documentación de Neon). Si el JWT no trae `workspace_id` y `role`, la API los busca en la base.
+- **Cookies mientras no hay dominio propio.** `workers.dev` está en la Public Suffix List: `<producto>-backoffice.<sub>.workers.dev` y la URL de Neon Auth (o la de la API) son **sitios distintos** para el navegador, y algunos (Safari) bloquean esa cookie de sesión por ser de terceros. Con el dominio propio (`<dominio>`, `api.<dominio>`) el problema desaparece. Si el producto necesita login antes de tener dominio, una salida es que la API reenvíe a endpoints fijos de Neon Auth (`/v1/auth/*`), y se decide con un ADR.
 
 ### 5.3 Verificación en los Workers
 
 - Todos los Workers usan `/packages/auth-guard`, verificación local con **`jose`** (`createRemoteJWKSet` + `jwtVerify`): firma, `exp`, `iss`, `aud`.
+- **El JWKS se crea una vez, a nivel de módulo**, no dentro del middleware: `createRemoteJWKSet` cachea las claves entre requests del mismo isolate, y si se crea en cada request las vuelve a bajar en cada llamada.
 
 ```ts
 // packages/auth-guard/index.ts
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 import { createMiddleware } from "hono/factory";
+
+// Un JWKS por URL, a nivel de módulo: las claves quedan cacheadas entre requests.
+const jwksPorUrl = new Map<string, JWTVerifyGetKey>();
+function jwks(url: string) {
+  let set = jwksPorUrl.get(url);
+  if (!set) jwksPorUrl.set(url, (set = createRemoteJWKSet(new URL(url))));
+  return set;
+}
 
 export const requireAuth = createMiddleware(async (c, next) => {
   const token = c.req.header("Authorization")?.replace(/^Bearer /, "");
   if (!token) return c.json({ error: { code: "unauthorized" } }, 401);
-  const JWKS = createRemoteJWKSet(new URL(c.env.AUTH_JWKS_URL));
   try {
-    const { payload } = await jwtVerify(token, JWKS, { issuer: c.env.AUTH_ISSUER, audience: c.env.AUTH_AUDIENCE });
+    const { payload } = await jwtVerify(token, jwks(c.env.AUTH_JWKS_URL), { issuer: c.env.AUTH_ISSUER, audience: c.env.AUTH_AUDIENCE });
     c.set("user", { id: payload.sub!, workspaceId: payload.workspace_id as string, role: payload.role as string });
   } catch {
     return c.json({ error: { code: "unauthorized" } }, 401);
@@ -501,6 +512,8 @@ export const requireAuth = createMiddleware(async (c, next) => {
   await next();
 });
 
+// Solo si el JWT trae el rol de la app (Clerk o Better Auth propio con claims a medida).
+// Con Neon Auth no lo trae: se usa requirePermission (sección 5.5).
 export const requireRole = (...roles: string[]) =>
   createMiddleware(async (c, next) => {
     if (!roles.includes(c.get("user").role)) return c.json({ error: { code: "forbidden" } }, 403);
@@ -513,18 +526,47 @@ export const requireRole = (...roles: string[]) =>
 - Worker → Worker por **Service Bindings**, propagando el usuario cuando se actúa en su nombre.
 - Jobs de sistema usan un rol de servicio explícito y documentado.
 
+### 5.5 Roles y permisos (patrón)
+
+Cuando el JWT no trae el rol de la app (Neon Auth) o un rol por usuario no alcanza, la autorización es **RBAC en la base**:
+
+- **Tablas en `public`:** `roles`, `permissions`, `role_permissions` y `user_roles`. `user_roles.user_id` es el `sub` del JWT, **sin FK**: el rol `app_user` no lee el esquema de Neon Auth (`neon_auth`).
+- **Permisos por acción**, con clave `<recurso>:<acción>` (`tareas:read`, `tareas:write`). Los que chequea el código viven en un **catálogo en código** (la fuente de verdad) y se copian a la base para asignarlos a roles. Un permiso comodín `*` lo tiene un rol de sistema `admin`, creado por una migración de datos.
+- **`requirePermission(...)`** en cada ruta: carga una vez por request los permisos del usuario (unión de los de todos sus roles) y responde 403 si falta alguno. Va después de `requireAuth` y de la conexión a la base.
+- **Reglas contra escalar privilegios**, en el código y con tests:
+  - Nadie da ni saca permisos que no tiene (al editar un rol o al asignar roles).
+  - Nadie cambia sus propios roles.
+  - Los roles de sistema no se borran ni cambian sus permisos.
+  - Los permisos del catálogo no se borran.
+- **Primer admin:** una variable temporal (ej. `BOOTSTRAP_ADMIN_USER_IDS`) le da `*` a los ids listados. Con ella se asigna el rol `admin` por la API y después se vacía.
+- **Los roles de negocio son datos**, no código: se crean desde el backoffice cuando el relevamiento los define.
+- Un solo router administra todo (`/v1/access-control`: roles, permisos, permisos de cada rol, roles de cada usuario) y `/v1/auth/me` devuelve los roles y permisos efectivos, para que el frontend arme sus menús.
+
+```ts
+// packages/auth-guard/permissions.ts
+export const requirePermission = (...requeridos: string[]) =>
+  createMiddleware(async (c, next) => {
+    // Cacheado en el contexto: una sola consulta por request.
+    const acceso = c.get("access") ?? (await accesoDe(c.get("db"), c.get("user").id));
+    c.set("access", acceso);
+    const tiene = (p: string) => acceso.permissions.includes("*") || acceso.permissions.includes(p);
+    if (!requeridos.every(tiene)) return c.json({ error: { code: "forbidden" } }, 403);
+    await next();
+  });
+```
+
 ---
 
 ## 6. Seguridad de las APIs
 
 1. **Autenticación obligatoria** por defecto (`requireAuth` en `*`). Rutas públicas marcadas explícitamente.
-2. **Autorización en dos niveles:** por rol (`requireRole`) y por recurso (filtro por usuario/workspace + RLS).
+2. **Autorización en dos niveles:** por permiso (`requirePermission`, sección 5.5; o `requireRole` si el JWT trae el rol) y por recurso (filtro por usuario/workspace + RLS).
 3. **404 en vez de 403** para recursos de otro usuario.
 4. **Validación de entrada** con zod. Rechazar campos desconocidos.
 5. **IDs no adivinables** (UUID v7).
 6. **CORS** con allowlist de orígenes por entorno. Nunca `*` con credenciales. Dev no acepta orígenes de prod ni al revés.
 7. **Rate limiting** por usuario/IP, más estricto en login y endpoints costosos.
-8. **CSRF:** la API usa Bearer, no cookies. El Worker de auth valida origen.
+8. **CSRF:** la API usa Bearer, no cookies. El Worker de auth valida origen. Con Neon Auth, el origen lo valida Neon Auth contra sus dominios de confianza: también cuando la API le reenvía el login (sección 5.2), por eso el reenvío pasa el header `Origin` del navegador.
 9. **Headers de seguridad** en los frontends y en la API.
 10. **Secretos** solo en `wrangler secret` (sección 9).
 11. **Errores sin detalles internos.** El detalle va a logs.
@@ -874,10 +916,10 @@ wrangler secret list                            --config apps/api/wrangler.auth.
 | Capa | Qué se prueba | Herramienta |
 |---|---|---|
 | `/packages/core` | Reglas de negocio, casos borde, errores | Vitest (unit) |
-| Workers (controllers) | Rutas, validación, auth (401/403/404), contrato de respuesta | Vitest + `@cloudflare/vitest-pool-workers` (corre en el runtime real de Workers) |
-| Colas y crons | Que el cron encola lo correcto; consumidor idempotente, ack/retry | Vitest + pool de Workers |
+| Workers (controllers) | Rutas, validación, auth (401/403/404), contrato de respuesta | Vitest + `@cloudflare/vitest-plugin` (corre en el runtime real de Workers) |
+| Colas y crons | Que el cron encola lo correcto; consumidor idempotente, ack/retry | Vitest + plugin de Workers |
 | Base de datos y RLS | Migraciones aplican limpio; **un usuario no ve ni modifica datos de otro workspace**; sin contexto no hay filas | Vitest contra un branch efímero de Neon por PR |
-| Storage | URLs firmadas solo para archivos propios; 404 para ajenos | Vitest + pool de Workers |
+| Storage | URLs firmadas solo para archivos propios; 404 para ajenos | Vitest + plugin de Workers |
 | Frontend | Componentes de presentación, hooks/composables, formularios | Vitest + Testing Library |
 | End to end | Flujos críticos: login, alta/edición/borrado del recurso principal, subida de archivo | Playwright contra dev (o preview del PR) |
 
@@ -887,6 +929,14 @@ wrangler secret list                            --config apps/api/wrangler.auth.
 - **Mocks solo en los bordes** (APIs externas, LLMs, mails). La base y los Workers se prueban reales.
 - **Bug → test primero:** todo bug arreglado agrega el test que lo reproduce.
 - En CI: `turbo run test` solo sobre lo afectado; los e2e corren como dice la sección 10.1.
+
+**Cómo se arman los tests de un Worker:**
+- `@cloudflare/vitest-plugin` (plugin `cloudflareTest()` en `vitest.config.ts`, con el `wrangler.jsonc` de la app). Reemplaza a `@cloudflare/vitest-pool-workers`, que está deprecado. Soporta Vitest 4 y 5.
+- **Hyperdrive en los tests:** el plugin toma la conexión de `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING>` (la misma variable que `wrangler dev`). `vitest.config.ts` la setea con la URL de la base de test.
+- **Base de test real, en una rama efímera de Neon:** un script (`test:db`) crea la rama desde la de dev, nunca desde prod, con `neon branches create --parent <dev> --expires-at <ahora + 1 h>`; el `globalSetup` de Vitest aplica las migraciones; al terminar, el script borra la rama. Si el proceso se corta, la rama vence sola. En CI, la URL llega como `TEST_DATABASE_URL`.
+- Sin base de test, `test` corre igual: los tests de base se saltean con aviso (`describe.runIf(hayBase)`), no fallan.
+- Los tests que comparten la base corren un archivo a la vez (`fileParallelism: false`) y limpian sus datos en `beforeEach`. Contra Neon, cada request abre su conexión desde la máquina: subir el `testTimeout` cuando hay base.
+- **JWT de prueba:** se firman con una clave Ed25519 generada en el test (`jose`), y el JWKS se mockea con un spy sobre `fetch`. Así se prueban sin token, token vencido, `iss` o `aud` ajenos y usuarios con distintos permisos, sin llamar a Neon Auth.
 
 ### 10.1 Pruebas end to end con Playwright
 
@@ -1353,9 +1403,15 @@ export type Db = NodePgDatabase<typeof schema>;
 /** Abre una conexión. En un Worker: connectDb(env.HYPERDRIVE.connectionString). */
 export async function connectDb(connectionString: string) {
   const client = new Client({ connectionString });
+  // En Workers, pg-cloudflare emite `error` al cerrar el socket con una lectura pendiente. Sin listener,
+  // queda como error no manejado en cada request: después de close() se ignora; antes, se loguea.
+  let cerrando = false;
+  client.on("error", (error) => {
+    if (!cerrando) console.error(JSON.stringify({ level: "error", msg: "db_connection_error", error: error.message }));
+  });
   await client.connect();
   const db: Db = drizzle({ client, schema });
-  return { db, close: () => client.end() };
+  return { db, close: () => { cerrando = true; return client.end(); } };
 }
 ```
 
