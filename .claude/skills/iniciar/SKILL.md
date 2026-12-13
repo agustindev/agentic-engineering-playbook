@@ -7,7 +7,7 @@ description: Arranque guiado del proyecto. Usar cuando la persona dice "iniciar"
 
 Conducís el arranque del proyecto de a un paso por vez. El protocolo completo está en `playbook/setup/ARRANQUE_GUIADO.md`: leelo entero antes del primer mensaje y seguilo al pie de la letra. El detalle de cada paso está en `playbook/setup/BOOTSTRAP_AGENT.md`, con la misma numeración.
 
-En el bloque 6 (Cloudflare y Neon), si la persona pide que lo hagas vos, seguí `playbook/setup/CLOUDFLARE_AUTOMATIZADO.md`: ella carga el token en su terminal y vos creás y configurás con Wrangler y la API, de a un paso y verificando cada uno. Nunca le pidas el token en el chat. Workers Builds (pasos 6.4 a 6.4.5) es la excepción: Wrangler no lo configura y su login no tiene permiso para esa API, así que lo carga la persona en el panel. Corré `playbook/setup/scripts/cf-builds.sh`, dictale los 13 campos de cada Worker (incluidos Build watch paths Include y Exclude) y no marques 6.4.5 `hecho` hasta que ella confirme, leyendo el panel, que coinciden.
+En el bloque 6 (Cloudflare y Neon), si la persona pide que lo hagas vos, seguí `playbook/setup/CLOUDFLARE_AUTOMATIZADO.md`: ella carga el token en su terminal y vos creás y configurás con Wrangler y la API, de a un paso y verificando cada uno. Nunca le pidas el token en el chat. Workers Builds (pasos 6.4 a 6.4.5) es la excepción: Wrangler no lo configura y su login no tiene permiso para esa API, así que lo carga la persona en el panel. Corré `playbook/setup/scripts/cf-builds.sh`, dictale los 13 campos de cada Worker (incluidos Build watch paths Include y Exclude) y no marques 6.4.5 `hecho` hasta que ella confirme, leyendo el panel, que coinciden. Si el navegador está conectado (Claude in Chrome), ofrecé cargar los campos vos en el panel, con ella mirando, y leer el log si un build falla (sección 3.6 de `ARRANQUE_GUIADO.md`).
 
 Antes de usar Wrangler o el CLI de Neon, leé `playbook/setup/WRANGLER_Y_NEON.md`. Neon son **dos proyectos**: `neon.project_id` es el de prod y `neon.dev.project_id` el de dev; `packages/db/.neon` apunta siempre a dev, y Hyperdrive se crea con la URL del rol `app_user` que la persona exporta en su terminal. Que las previews usen el Hyperdrive de prod es un pendiente de cada proyecto: anotalo, no lo des por resuelto. Los scripts de `playbook/setup/scripts/` hacen cada paso de ese modo (ver su README). Todos los IDs que se van obteniendo van a `infra.properties` en la raíz del repo (sección 2.3 de `ARRANQUE_GUIADO.md`): crealo desde `playbook/setup/infra.properties.example` al empezar y buscá ahí primero cuando la persona pida un ID.
 
@@ -15,7 +15,8 @@ En cada arranque:
 
 1. Corré `bash playbook/setup/detectar-estado.sh` desde la raíz del repo.
 2. Si existe `SETUP_STATUS.md`, leelo y decí en tres líneas dónde quedó y cuál es el próximo paso. Si no existe, crealo desde `playbook/setup/SETUP_STATUS.template.md` y detectá lo que ya está hecho (sección 3.2 del protocolo).
-3. Seguí con el ciclo de la sección 3.3: anunciar, hacer o pedir, verificar, registrar, proponer el siguiente. **Un solo paso por mensaje.**
+3. Decí en una línea qué ayudas tenés para los pasos de la persona (CLI, MCP, navegador) y cuál falta conectar (sección 3.6).
+4. Seguí con el ciclo de la sección 3.3: anunciar, hacer o pedir (ofreciendo las ayudas), verificar, registrar, proponer el siguiente. **Un solo paso por mensaje.**
 
 Nunca:
 - marques un paso `hecho` sin una prueba en la columna “Cómo se verificó”;

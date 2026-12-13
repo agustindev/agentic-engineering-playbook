@@ -182,10 +182,10 @@ El `/health` de la api (guidelines, sección 3.10) es lo que verifican el CI y `
    gh secret set DATABASE_URL_MIGRATIONS --env dev
    gh secret set DATABASE_URL_MIGRATIONS --env prod
    ```
-6. [manual] *Settings → General → Pull Requests*: dejar activado **Allow merge commits**. Si se puede, apagar squash y rebase para que nadie los elija por error.
+6. [auto, con el OK de la persona] Solo merge commit: `gh api -X PATCH repos/<org>/<repo> -F allow_merge_commit=true -F allow_squash_merge=false -F allow_rebase_merge=false`. Funciona en cualquier plan, también en Free. Sin esto, alguien elige squash por error y `main` deja de compartir historia con `develop` (pasó en un proyecto real con la primera versión).
 7. Reglas de rama, según el plan:
    - **GitHub Team, o repo público:** regla en `main` con PR obligatorio y checks obligatorios `checks`, `release-checks` y `solo-desde-develop`; regla en `develop` que impida borrarla y el force push. En `prod`, además, aprobación requerida.
-   - **Plan Free con repo privado:** no hay reglas de rama ni aprobadores de Environment (la API responde 403). Los checks avisan en rojo pero no bloquean, y nada impide un push directo a `main`: el acuerdo es no hacerlo. La aprobación de prod es que la persona mergea el PR.
+   - **Plan Free con repo privado:** no hay reglas de rama ni aprobadores de Environment (la API responde 403; el panel deja crear la regla, pero avisa que no se aplica hasta pasar a Team). Los checks avisan en rojo pero no bloquean. Lo que frena un push o un commit directo a `main` por error es local: los hooks `pre-commit` y `pre-push` de `.husky/` y el `permissions.deny` de `.claude/settings.json` para los agentes (guidelines, sección 14.7). No frenan a quien lo haga a propósito. La aprobación de prod es que la persona mergea el PR.
 
 **Chequeo [auto]:** `gh api repos/<org>/<repo> --jq .default_branch` dice `develop`; `gh api repos/<org>/<repo>/environments --jq '.environments[].name'` lista `dev` y `prod`; `gh api repos/<org>/<repo>/environments/prod/secrets --jq '.secrets[].name'` lista `DATABASE_URL_MIGRATIONS`.
 
@@ -242,7 +242,7 @@ Cada Worker se conecta al repo con la ficha [`CLOUDFLARE_WORKERS_BUILDS.md`](CLO
 
 El agente marca cada línea en `SETUP_STATUS.md` con cómo lo comprobó.
 
-- [ ] Solo existen `develop` y `main`; `develop` es la rama por defecto; el repo permite merge commits.
+- [ ] Solo existen `develop` y `main`; `develop` es la rama por defecto; el repo permite solo merge commits (`gh api repos/<org>/<repo> --jq '[.allow_merge_commit, .allow_squash_merge, .allow_rebase_merge]'` dice `[true,false,false]`).
 - [ ] Environments `dev` y `prod` con `DATABASE_URL_MIGRATIONS`; `prod` solo acepta `main`.
 - [ ] Cada Worker: producción `npx wrangler deploy` en `main`, Preview command `npm run upload:preview` en las otras ramas, Preview URLs activadas.
 - [ ] Cada `wrangler.jsonc` tiene `previews` (vacío en los frontends) y `preview_urls: true`.
@@ -264,5 +264,6 @@ El agente marca cada línea en `SETUP_STATUS.md` con cómo lo comprobó.
 | `release-checks` espera 10 minutos y falla con “corre X, no Y” | El deploy a dev de la release no terminó o falló | Mirar el build en Workers Builds; corregir en `develop` y volver a correr `npm run release` |
 | `release` no crea el tag (“ya existe”) | Se mergeó a `main` sin `npm run release` | `npm run release` en `develop` y otro PR |
 | `migrate-prod` falla por el secreto | Falta `DATABASE_URL_MIGRATIONS` en el Environment `prod`, o `prod` no acepta `main` | Sección 4, pasos 4 y 5 |
-| `npm run release` lista commits que ya estaban en prod | El PR anterior se mergeó con squash o rebase y `main` dejó de compartir historia con `develop` | Mergear siempre con merge commit (sección 4). Para arreglarlo una vez: `git merge origin/main` en `develop` y push |
+| `npm run release` lista commits que ya estaban en prod | El PR anterior se mergeó con squash o rebase y `main` dejó de compartir historia con `develop` | Solo merge commit en el repo (sección 4, paso 6). `release.mjs` ya cuenta desde la última versión con tag, así que la próxima versión sale bien. Para que el PR `develop → main` no tenga conflictos, una sola vez: comprobar que `git diff origin/main <commit chore(release) de esa versión>` sale vacío y unir main sin cambiar archivos, `git merge -s ours origin/main` en `develop`, y push |
+| Todos los builds de Workers Builds fallan con `husky: not found` | El script `prepare` es `husky` y Workers Builds instala desde `apps/<app>`, donde husky no está | `"prepare": "husky \|\| true"` en el `package.json` raíz (guidelines, sección 14.7) |
 | Los checks fallan pero el PR se puede mergear igual | Plan Free con repo privado: no hay reglas de rama | Es así; no se mergea en rojo. Para que bloquee: GitHub Team o repo público |

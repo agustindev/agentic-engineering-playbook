@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/PLANTILLAS.md`) y queda en un ADR.
 
-Versión 32 · 12/12/2026
+Versión 33 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -1341,6 +1341,7 @@ Para no commitear código roto hay **dos controles**: uno local, en la máquina 
 | Antes de cada push (`pre-push`) | Tests de los paquetes afectados | Husky + `turbo run test --filter=...[origin/develop]` |
 | Antes de que un agente dé por terminado un cambio | Lint, typecheck y tests de lo afectado; si fallan, el agente sigue hasta arreglarlo | Hook `Stop` de Claude Code |
 | Cuando un agente intenta saltear los hooks | Bloquea `--no-verify`, `git commit -n` y `HUSKY=0` | Hook `PreToolUse` de Claude Code |
+| Al commitear en `main` o pushear a `main` | Lo rechaza: `main` solo cambia por el PR `develop → main` | Husky (`pre-commit` y `pre-push`) + `permissions.deny` de `.claude/settings.json` para `git push … main` |
 | En cada PR | Todo de nuevo, completo | GitHub Actions (checks obligatorios) |
 
 **Archivos que vienen con el playbook**
@@ -1352,14 +1353,15 @@ Para no commitear código roto hay **dos controles**: uno local, en la máquina 
 **Configuración en el `package.json` raíz**
 ```json
 {
-  "scripts": { "prepare": "husky" },
+  "scripts": { "prepare": "husky || true" },
   "lint-staged": {
     "*.{ts,tsx,vue,js,mjs,cjs}": ["eslint --fix", "prettier --write"],
     "*.{json,md,yml,yaml,css}": ["prettier --write"]
   }
 }
 ```
-- Se instala con `pnpm add -D husky lint-staged` en la raíz. El script `prepare` instala los hooks solo en cada `pnpm install`, así que nadie tiene que acordarse.
+- Se instala con `pnpm add -D husky lint-staged` en la raíz. El script `prepare` instala los hooks solo en cada `pnpm install`, así que nadie tiene que acordarse. El `|| true` es obligatorio: Workers Builds instala desde `apps/<app>`, donde husky no está, y sin él el install corta con `husky: not found` y fallan los builds de todas las apps.
+- Comprobar que quedaron instalados: `git config core.hooksPath` dice `.husky/_`. Si no dice nada, los hooks no corren aunque `.husky/` exista.
 - Local y CI usan la **misma forma** de correr solo lo afectado: el filtro de Turborepo `--filter=...[<rama base>]` (sección 8.5). En local la base es `origin/develop` (lo que todavía no se subió); en CI es el commit anterior del push o la rama destino del PR.
 - Alternativa equivalente: **lefthook**, si el proyecto prefiere un solo archivo de configuración. Se elige uno, no los dos.
 
