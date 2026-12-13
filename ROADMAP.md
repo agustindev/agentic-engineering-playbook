@@ -51,7 +51,7 @@ Vienen de la sección 19 de [`ENGINEERING_GUIDELINES.md`](playbook/guidelines/EN
 |---|---|
 | **Modo sin Linear**, con GitHub Issues y Projects | Linear es hoy obligatorio en el arranque completo. Con GitHub Issues, quien ya vive en GitHub arranca con una cuenta menos. Hay que mapear estados, labels, specs, aprobaciones y registro de tiempo. |
 | **Más soporte para otros agentes** (Codex, Cursor y otros) | Los skills y hooks de `.claude/` son de Claude Code. Llevar los roles y el bloqueo de `--no-verify` a otros agentes abre el playbook a más gente. |
-| **README y documentos completos en inglés** | Hoy solo la primera parte está en [`README.en.md`](README.en.md). El agente habla en tu idioma, pero quien lee los documentos para decidir si lo usa necesita entenderlos. |
+| **README y documentos completos en inglés** | Hoy la portada ([`README.md`](README.md)) está en inglés y el resto, en español. El agente habla en tu idioma, pero quien lee los documentos para decidir si lo usa necesita entenderlos. |
 | **Mobile y escritorio en detalle** | Las plantillas de arquitectura los nombran, pero el detalle técnico es para web. Falta stack, CI/CD y publicación en tiendas. |
 | **Proyecto de ejemplo público y desplegado** | Ver un producto real hecho con el playbook (repo, Linear de ejemplo, dev y prod andando) convence más que cualquier README. |
 | **Video o GIF de una sesión de “iniciar”** | Muestra en un minuto cómo trabaja el agente: un paso por vez, qué hace él y qué hacés vos. |
