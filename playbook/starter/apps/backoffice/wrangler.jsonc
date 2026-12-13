@@ -1,0 +1,21 @@
+// Web de gestión: Worker con archivos estáticos, sin script (guidelines, sección 8.4).
+// Workers Builds: directorio raíz apps/backoffice, build "npm run build", deploy "npx wrangler deploy",
+// preview builds en las otras ramas con "npm run upload:preview": Worker Previews; en develop, el Preview "dev".
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "starter-backoffice",
+  // Cuenta de Cloudflare del proyecto (cloudflare.account_id de infra.properties). Descomentar en el paso de Cloudflare.
+  // "account_id": "<ACCOUNT_ID>",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // SPA: toda ruta que no es un archivo sirve index.html y la resuelve Vue Router.
+    "not_found_handling": "single-page-application"
+  },
+  // Hasta tener dominio propio queda en starter-backoffice.<subdominio>.workers.dev.
+  "workers_dev": true,
+  // preview_urls: los Previews tienen URL en workers.dev; el de develop se llama "dev" (dev-starter-backoffice.<subdominio>.workers.dev).
+  "preview_urls": true,
+  // Worker Previews: sin bindings ni variables propias (solo archivos estáticos), por eso el bloque va vacío.
+  "previews": {}
+}

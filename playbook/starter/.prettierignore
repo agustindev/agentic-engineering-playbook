@@ -1,0 +1,10 @@
+node_modules
+dist
+.turbo
+.wrangler
+package-lock.json
+packages/db/migrations
+# Los .vue los ordena eslint-plugin-vue (npm run lint): Prettier no los toca, para que no se peleen.
+*.vue
+# Los wrangler.jsonc quedan como están escritos: muchos comentarios y un binding por línea.
+*.jsonc
