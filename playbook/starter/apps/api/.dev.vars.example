@@ -1,0 +1,6 @@
+# Variables locales de `npm run dev:api`. Copiar a .dev.vars (no se versiona). Ninguna es secreta.
+# NEON_AUTH_URL no hace falta: `npm run dev:api` la toma de packages/db/.env.local (NEON_AUTH_BASE_URL).
+# Orígenes del backoffice en local (Vite).
+CORS_ORIGINS=http://localhost:5174
+# Ids de usuario de Neon Auth (sub del JWT) con todos los permisos, separados por coma.
+BOOTSTRAP_ADMIN_USER_IDS=
