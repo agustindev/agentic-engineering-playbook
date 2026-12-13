@@ -41,6 +41,14 @@ const apps = Object.entries(props)
   .map(([k, v]) => [k.match(new RegExp(`^worker\\.([\\w-]+)\\.${key}$`))?.[1], v.replace(/\/+$/, '')])
   .filter(([app, url]) => app && url)
 if (!apps.some(([app]) => app === 'api')) fail(`infra.properties no tiene worker.api.${key}.`)
+// Una URL con placeholders (`<producto>`, `<subdominio>`…) todavía no se completó: no tiene sentido esperar.
+const pendientes = apps.filter(([, url]) => url.includes('<') || url.includes('>'))
+if (pendientes.length) {
+  fail(
+    `infra.properties tiene URLs sin completar: ${pendientes.map(([app]) => `worker.${app}.${key}`).join(', ')}. ` +
+      'Reemplazá los <…> por los valores reales.',
+  )
+}
 
 const get = async (url) => {
   try {

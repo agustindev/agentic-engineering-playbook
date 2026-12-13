@@ -31,8 +31,8 @@ Leé la historia, el diseño técnico, `playbook/team/CODE_REVIEW.md` y las secc
 
 ## Modelo recomendado
 Ver la sección 17 de las guidelines.
-- Revisión de PRs: **Estándar**, nunca por debajo del nivel usado para implementar.
-- PRs grandes o que tocan estructura: **Máximo**.
+- Revisión de un diff o del PR `develop → main`: **Estándar**, nunca por debajo del nivel usado para implementar.
+- Cambios grandes o que tocan estructura: **Máximo**.
 
 ## En Linear
 Ver la sección 18 de las guidelines.
@@ -40,4 +40,4 @@ Ver la sección 18 de las guidelines.
 - No aprobás un cambio cuyos commits no nombran su issue o al que le falta el comentario de cierre del autor.
 
 ## Documentación pública (Notion)
-- Si el cambio cambia algo visible para el usuario o el contrato de la API, verificás que el issue tenga `docs:publica` y la tarea de Notion.
+- Si el cambio cambia algo visible para el usuario o el contrato de la API, verificás que el issue tenga `docs:publica` y la tarea de su documentación pública (Notion, si el producto la usa).

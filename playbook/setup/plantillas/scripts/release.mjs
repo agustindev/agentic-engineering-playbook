@@ -30,7 +30,10 @@ const CHANGELOG = `${root}/CHANGELOG.md`
 const PACKAGE = `${root}/package.json`
 const LOCKFILE = `${root}/package-lock.json`
 const HEADER =
-  '# Changelog\n\nCada versión es un pase a prod (PR `develop → main`, guidelines, sección 8.7). Lo escribe `npm run release`.\n'
+  '# Changelog\n\nCada versión es un pase a prod (PR `develop → main`, guidelines, sección 8.7). Lo escribe `npm run release` (o `pnpm release`).\n'
+
+// El comando para correr esto en el proyecto, según el gestor (lo decide el lockfile, como los workflows).
+const RELEASE_CMD = existsSync(`${root}/pnpm-lock.yaml`) ? 'pnpm release' : 'npm run release'
 
 const parse = (v) => v.replace(/^v/, '').split('.').map(Number)
 const greater = (a, b) => {
@@ -91,16 +94,16 @@ if (process.argv.includes('--notes')) {
 if (process.argv.includes('--check')) {
   const version = currentVersion()
   const tag = lastTag()
-  if (!version) fail('package.json no tiene "version": corré `npm run release` en develop.')
+  if (!version) fail(`package.json no tiene "version": corré \`${RELEASE_CMD}\` en develop.`)
   if (tag && !greater(version, tag)) {
-    fail(`la versión ${version} no es mayor que la última (${tag}). Corré \`npm run release\` en develop.`)
+    fail(`la versión ${version} no es mayor que la última (${tag}). Corré \`${RELEASE_CMD}\` en develop.`)
   }
-  if (!changelogSection(version)) fail(`CHANGELOG.md no tiene la sección "## v${version}". Corré \`npm run release\`.`)
+  if (!changelogSection(version)) fail(`CHANGELOG.md no tiene la sección "## v${version}". Corré \`${RELEASE_CMD}\` en develop.`)
   console.log(`release: v${version} (última: ${tag ?? 'ninguna'}) ✔`)
   process.exit(0)
 }
 
-// ── npm run release ──
+// ── npm run release (o pnpm release) ──
 
 if (git('rev-parse', '--abbrev-ref', 'HEAD') !== 'develop') fail('se corre en la rama develop.')
 if (git('status', '--porcelain')) fail('hay cambios sin commitear.')
@@ -176,7 +179,7 @@ const issues = team
 const d = new Date()
 const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const entry = `## v${version} (${today})\n\n${sections}`
-// Las secciones de versiones que nunca salieron (un `npm run release` anterior sin mergear) se reemplazan.
+// Las secciones de versiones que nunca salieron (un release anterior sin mergear) se reemplazan.
 const released = changelogSections().filter((s) => tag && s.version && !greater(s.version, tag))
 writeFileSync(CHANGELOG, `${HEADER}\n${[entry, ...released.map((s) => s.text)].join('\n\n')}\n`)
 

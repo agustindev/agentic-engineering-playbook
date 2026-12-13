@@ -1,6 +1,6 @@
 # Equipo
 
-Equipo de agentes (o personas) con roles fijos. Cada rol tiene un skill en `.claude/skills/<rol>/SKILL.md` que define qué hace, qué entrega y qué no hace.
+Equipo de agentes (o personas) con roles fijos. El caso ideal es la empresa de una persona: una sola persona decide y aprueba (mueve a Listo, descarta, pasa a prod) y los agentes cubren todos los roles. Con más personas el proceso no cambia: cada una trabaja con sus agentes y la regla de que nadie revisa lo propio se cumple entre roles, no entre personas. Cada rol es un skill de Claude Code en `.claude/skills/<rol>/SKILL.md`, que define qué hace, qué entrega y qué no hace. Un rol se toma cargando su skill en la sesión; la misma sesión cambia de rol cargando otro. Las revisiones que pueden ir en paralelo (code review, seguridad, QA) se hacen con subagentes (herramienta Agent), cada uno con el skill de su revisor ([`CODE_REVIEW.md`](CODE_REVIEW.md)). Con otro agente que no carga skills, el SKILL.md se lee a mano (`AGENTS.md`, “Con otro agente”).
 
 ## Roles
 
@@ -46,17 +46,20 @@ Checks locales (hooks) + code review del diff (ver CODE_REVIEW.md) ──► Cod
 Push a develop ──► CI + deploy automático a dev ──► QA verifica criterios [En QA]
       │
       ▼
-PO acepta [Hecho] ──► npm run release ──► PR develop → main (la persona mergea) ──► prod vX.Y.Z ──► DevOps monitorea (Sentry → Linear)
+PO acepta en dev (comentario de aceptación; sigue En QA)
+      │
+      ▼
+npm run release ──► PR develop → main (la persona mergea) ──► prod vX.Y.Z [Hecho] ──► DevOps monitorea (Sentry → Linear)
 ```
 
 ## Reglas
 
 - Un rol no hace el trabajo de otro: si un dev detecta un problema de producto, lo eleva al PO; si detecta algo estructural, al Arquitecto.
 - Cada tarea es un issue de Linear con el label `rol:*` del rol que la toma, y declara qué roles la revisan.
-- Un agente solo toma issues en **Listo**; al terminar deja el comentario de cierre (commits, resumen, nivel de modelo, tiempo). Las puertas de aprobación humana están en la sección 18.6 de las guidelines.
+- Un agente solo toma issues en **Listo**; al terminar deja el comentario de cierre (commits, resumen, nivel de modelo y, si el proyecto lo registra, tiempo). **Hecho** quiere decir en prod: lo pone la integración de GitHub con Linear al mergear el PR `develop → main` (sección 18.2 de las guidelines). Las puertas de aprobación humana están en la sección 18.6 de las guidelines.
 - Los specs los escriben los agentes (PO y Arquitecto) como documentos de Linear cuando se les pide; la persona los revisa y los aprueba (sección 18.7 de las guidelines).
 - Las decisiones se registran: specs en Linear, lo estable del producto en `playbook/business/`, decisiones de producto y de arquitectura en `playbook/adr/`, siempre en el repo y en el mismo commit que las aplica.
-- La documentación pública vive en Notion (sección 12.1 de las guidelines): el PO es dueño de los manuales, el Dev Backend de la API pública y DevOps del workspace. Un cambio visible para el usuario no se marca Hecho sin su página actualizada.
+- La documentación interna vive en el repo. La pública, si el producto la tiene, va recomendada en Notion (sección 12.1 de las guidelines): el PO es dueño de los manuales, el Dev Backend de la API pública y DevOps del workspace. El PO no acepta un cambio visible para el usuario sin su página preparada; se publica cuando llega a prod.
 - Cada rol usa el modelo que le corresponde según la fase (ver sección 17 de las guidelines): nivel alto para definir, niveles más livianos para implementar piezas chicas.
 - Antes de la primera pantalla del proyecto, UX/UI y Front dejan definido el estándar de UI (`playbook/design/ESTANDAR_UI.md`) y armados sus componentes reutilizables (sección 4.6 de las guidelines). Ningún rol lo trae resuelto de otro proyecto: se decide en cada uno.
 

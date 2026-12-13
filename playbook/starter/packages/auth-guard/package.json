@@ -1,0 +1,27 @@
+{
+  "name": "@starter/auth-guard",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@starter/db": "*",
+    "jose": "^6.3.1"
+  },
+  "peerDependencies": {
+    "hono": "^5.0.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261208.1",
+    "hono": "^5.0.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

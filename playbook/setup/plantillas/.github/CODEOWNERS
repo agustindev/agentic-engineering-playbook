@@ -1,0 +1,24 @@
+# Dueños del código (guidelines, sección 8): GitHub pide su revisión en los PR que tocan cada carpeta.
+# Ejemplo para copiar a .github/CODEOWNERS y completar: reemplazá cada @<org>/<equipo> por un equipo o una
+# persona real (@usuario) y descomentá las líneas que apliquen. La última regla que coincide gana.
+# Para que la revisión sea obligatoria hace falta una regla de rama con "Require review from Code Owners"
+# (GitHub Team o repo público).
+#
+# # Por defecto, todo el repo
+# *                       @<org>/<equipo>
+#
+# # API (Workers, Hono, rutas, auth)
+# /apps/api/              @<org>/<equipo-backend>
+#
+# # Sitio público y backoffice
+# /apps/site/             @<org>/<equipo-frontend>
+# /apps/backoffice/       @<org>/<equipo-frontend>
+#
+# # Base de datos: esquema, migraciones y RLS
+# /packages/db/           @<org>/<equipo-datos>
+#
+# # CI/CD, workflows y dueños del código
+# /.github/               @<org>/<equipo-devops>
+#
+# # Decisiones de arquitectura
+# /playbook/adr/          @<org>/<equipo-arquitectura>

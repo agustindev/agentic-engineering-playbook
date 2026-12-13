@@ -21,7 +21,8 @@ cloudflare.account_id=<32 caracteres hex>
 cloudflare.workers_subdomain=<subdominio>.workers.dev
 cloudflare.zone_id=
 
-# Un bloque por app (site, backoffice, api…). url = prod: la de workers.dev o el custom domain.
+# Un bloque por app (site, backoffice, api…). El nombre del Worker lo elige el proyecto: <producto>-<app>, o solo <app>
+# si la cuenta de Cloudflare es del producto (guidelines, sección 1.2). url = prod: la de workers.dev o el custom domain.
 # dev_url = dev: el Worker Preview "dev" de la rama develop, https://dev-<worker>.<subdominio>.workers.dev.
 # scripts/verify-deploy.mjs las usa para verificar cada entorno (la api, en /health).
 # watch_paths = Build watch paths (Include) separados por coma; si queda vacío, scripts/cf-builds.sh los calcula y los anota.
@@ -49,9 +50,14 @@ hyperdrive.prod.name=<producto>-db-prod
 hyperdrive.prod.id=
 hyperdrive.prod.account_id=
 
-r2.bucket=
-queue.name=
-kv.cache.id=
+# R2, colas y KV: uno por entorno, <producto>-<recurso> en prod y <producto>-<recurso>-dev en dev (guidelines, sección 1.2).
+# Van también en el wrangler.jsonc de la app que los usa: prod en la raíz, dev en previews. Una línea por recurso.
+r2.bucket.prod=<producto>-archivos
+r2.bucket.dev=<producto>-archivos-dev
+queue.<nombre>.prod=<producto>-<nombre>
+queue.<nombre>.dev=<producto>-<nombre>-dev
+kv.cache.prod.id=
+kv.cache.dev.id=
 
 # --- Neon ---
 # Dos proyectos, uno por entorno (guidelines 8.2). neon.project_id es el de PROD; neon.dev.project_id, el de DEV.
@@ -78,6 +84,7 @@ linear.workspace=<workspace>
 linear.team=<KEY>
 
 # --- Sentry ---
+# Un proyecto por componente. El DSN no es secreto: va en vars del wrangler.jsonc (guidelines, sección 9), no acá.
 sentry.org=<org>
 sentry.project.site=
 sentry.project.backoffice=

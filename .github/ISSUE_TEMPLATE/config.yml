@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Reportar una vulnerabilidad
+    url: https://github.com/beaglecoder/agentic-engineering-playbook/security/advisories/new
+    about: En privado, con GitHub Security Advisories. Nunca en un issue público.
+  - name: Cómo contribuir
+    url: https://github.com/beaglecoder/agentic-engineering-playbook/blob/main/CONTRIBUTING.md
+    about: Cómo proponer cambios y devolver una mejora desde tu proyecto.

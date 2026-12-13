@@ -6,6 +6,28 @@
 
 ![Costo mensual por cantidad de usuarios](../assets/costos-por-volumen.svg)
 
+**En corto:** el arranque y dev cuestan **0** en infraestructura, sin dominio (todo corre en `*.workers.dev`) y con los planes gratis de GitHub, Cloudflare, Neon, Linear y Sentry. Lo que sí se paga desde el día uno es **el agente**.
+
+## 0. El costo principal: el agente (Claude Code)
+
+Con este playbook trabaja un equipo de agentes, y el agente es Claude Code. Al arrancar, es el **único costo fijo** y casi siempre el más alto, por encima de toda la infraestructura hasta varios miles de usuarios.
+
+| Cómo se paga | Orden de magnitud | Para quién |
+|---|---|---|
+| **Plan Pro de Claude** | del orden de 20 USD/mes **(verificar precio actual en claude.com/pricing)** | Probar el playbook y proyectos chicos, con sesiones cortas. Los límites de uso se sienten en el nivel Máximo. |
+| **Plan Max de Claude** | del orden de 100 a 200 USD/mes, según el nivel **(verificar precio actual en claude.com/pricing)** | Trabajo diario con varios roles y el nivel Máximo para definir y revisar. |
+| **Créditos de API** | por token: depende del modelo y del uso **(verificar precio actual en claude.com/pricing)** | Equipos que quieren pagar exactamente lo que usan o poner topes por clave. |
+
+Los límites de uso de cada plan cambian con el tiempo: revisalos antes de elegir.
+
+**Cómo bajarlo**
+- **Nivel de modelo por rol y fase** (guidelines, sección 17): el nivel Máximo solo para entender un pedido grande, arquitectura, seguridad y bugs difíciles; el resto en Estándar o Liviano. El nivel Máximo consume los límites del plan mucho más rápido.
+- **Piezas chicas:** el que planifica corta el trabajo en tareas acotadas, con contexto y archivos, para que las implemente un modelo liviano. Se escala solo si falla dos veces o aparece ambigüedad.
+- **Probar con el modo rápido** antes del arranque completo: despliega el starter en `workers.dev` sin Linear, Sentry, Neon ni dominio, y muestra cómo trabaja el agente con poco consumo.
+- **Contexto corto:** una sesión por issue, y el estado del arranque en `SETUP_STATUS.md` en lugar de en la conversación.
+
+Esto es el costo de **construir** el producto. La IA que usa el producto mismo (por ejemplo, un chat para sus usuarios) es aparte: sección 10.
+
 ## 1. Fases: dev cuesta 0, prod suma de a poco
 
 | Fase | Qué se suma | Costo fijo |
@@ -27,7 +49,7 @@ Lo demás no es fijo: es uso, y aparece solo cuando un límite real se pasa (sec
 | **R2** | 10 GB, 1 M operaciones clase A y 10 M clase B por mes; egress gratis | 0,0185 por GB-mes (las cuentas existentes siguen en 0,015 hasta el 15/03/2027); 4,50 por millón de clase A y 0,36 por millón de clase B. |
 | **Hyperdrive** | 100.000 queries/día | Sin límite con Workers Paid, sin costo extra. |
 | **Workers Logs** | 0,5 GB/día, 7 días de retención | 50 GB/mes incluidos en Workers Paid; después 0,25 por GB. |
-| **Seguridad perimetral** | DDoS sin límite, 5 reglas de WAF, reglas administradas gratuitas, 1 regla de rate limiting, Bot Fight Mode, Turnstile, Access hasta 50 usuarios | Lo avanzado (WAF completo, bots avanzado, más reglas) viene con planes de zona pagos: opcional. Access: 7 por usuario/mes después de 50. |
+| **Seguridad perimetral** | DDoS sin límite, 5 reglas de WAF, reglas administradas gratuitas, 1 regla de rate limiting, Bot Fight Mode, Turnstile | Lo avanzado (WAF completo, bots avanzado, más reglas) viene con planes de zona pagos: opcional. |
 | **Neon (Postgres + Auth)** | 100 CU-hora y 1 GB por proyecto; escala a cero; Auth hasta 60.000 MAU | Sin mínimo mensual. Launch: 0,106 por CU-hora; Scale: 0,222 por CU-hora; almacenamiento 0,35 por GB-mes. Auth sin cargo aparte (hasta 1 M MAU). |
 
 **Proveedores opcionales** ([`PROVEEDORES.md`](PROVEEDORES.md)), fuera de los totales: Resend gratis hasta 3.000 mails/mes (100/día), Pro 20/mes por 50.000; FCM sin costo; APNs requiere Apple Developer, 99 por año.
@@ -41,6 +63,19 @@ Lo demás no es fijo: es uso, y aparece solo cuando un límite real se pasa (sec
 5. **R2:** al pasar 10 GB guardados; después por GB-mes, sin costo por descarga.
 6. **Excedentes de Workers, Queues y Logs:** al pasar lo incluido en Workers Paid.
 7. **Neon Scale:** cuando la base necesita más cómputo o funciones de producción grande.
+
+### 3.1 Cuándo pasar a pago, servicio por servicio
+
+| Servicio | El plan gratis alcanza mientras… | Pasá a pago cuando… | A qué plan |
+|---|---|---|---|
+| **Claude Code** | — (no tiene plan gratis) | Desde el día uno. Subí de Pro a Max cuando los límites de uso te frenan seguido. | Pro, Max o créditos de API (sección 0) |
+| **Dominio** | Usás `*.workers.dev` en dev y en prod | Salís a producción con marca propia | Cloudflare Registrar, unos 10 USD/año según la extensión **(verificar)** |
+| **Cloudflare Workers** | Menos de 100.000 requests/día, hasta 10 ms de CPU por request, dentro de los cupos diarios de Queues (10.000 operaciones), Hyperdrive (100.000 queries) y Logs (0,5 GB) | Pasás el límite diario de requests, necesitás más CPU por request, no querés depender de los cupos diarios en prod, o activás los backups diarios | Workers Paid, 5 USD/mes por cuenta. Límites de Cron Triggers por plan **(verificar)** |
+| **R2** | Menos de 10 GB guardados y dentro de las operaciones incluidas | Pasás los 10 GB | Por uso: 0,0185 por GB-mes |
+| **Neon** | La base entra en 1 GB y usa menos de 100 CU-hora por mes, por proyecto | Pasás el storage o las horas de cómputo del plan gratis, o necesitás más de 6 horas de restauración | Launch, por uso y sin mínimo (sección 5) |
+| **Sentry** | Una sola persona mira los errores y hay menos de 5.000 errores por mes | Sumás otro usuario o pasás la cuota de errores | Team: 26/mes (anual) o 29/mes (mensual) |
+| **Linear** | Menos de 250 issues (si los archivados cuentan **(verificar)**). Los miembros no tienen límite en Free | Te acercás a los 250 issues | Basic: 10 por usuario/mes; Business: 16 (pago anual) |
+| **GitHub** | Repo público, o repo privado sin reglas de rama que bloqueen, y menos de unos 2.000 minutos de Actions por mes | Querés reglas de rama que bloqueen en un repo privado, sumás gente, o pasás los minutos de Actions | GitHub Team, precio por usuario **(verificar)**; Actions a 0,006 por minuto |
 
 ## 4. Costo por cantidad de usuarios
 

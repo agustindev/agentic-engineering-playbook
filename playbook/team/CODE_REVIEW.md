@@ -14,11 +14,21 @@
 | UI | **Diseñador UX/UI** (visual, accesibilidad y apego al estándar de UI del proyecto) |
 | Comportamiento visible para el usuario | **QA** verifica criterios de aceptación en dev |
 
+## Cómo se corre la revisión
+
+Cada revisor es un rol con su skill (`.claude/skills/<rol>/SKILL.md`). Para que la revisión sea de alguien distinto al autor y vaya rápido, el autor lanza **un subagente por revisor obligatorio**, en paralelo, con la herramienta Agent:
+
+1. Arma el diff de lo que va a pushear: `git diff origin/develop...HEAD` (y el issue con su spec).
+2. Lanza un subagente por cada revisor de la tabla de arriba: cada uno carga el SKILL.md de su rol, recibe el diff y el issue, y devuelve hallazgos `bloqueante` o `sugerencia`, o “aprobado”.
+3. Corrige los bloqueantes, vuelve a pedir la revisión de lo que cambió y deja el resultado de cada revisor en el issue.
+
+Si el agente no tiene subagentes, cada revisión se hace en una sesión aparte con el skill del revisor cargado. La persona puede pedir una revisión humana además de esta.
+
 ## Antes de pedir review (autor)
 
 - Checks locales en verde antes de commitear, sin `--no-verify` (guidelines, sección 14.7).
 - Commits que nombran su issue (`feat(api): … (ABC-123)`), en Conventional Commits: con ellos se calcula la versión.
-- En el issue: qué cambia, por qué, cómo se probó, migraciones, docs, riesgos y rollback (los puntos de la plantilla de PR).
+- En el issue: qué cambia, por qué, cómo se probó, migraciones, docs, riesgos y cómo se vuelve atrás.
 - Cambio chico y de un solo tema.
 
 ## Checklist del revisor
@@ -49,6 +59,6 @@
 
 ## Resultado
 
-- **Aprobado**: se puede mergear cuando todos los revisores obligatorios aprobaron.
+- **Aprobado**: se puede pushear a `develop` cuando todos los revisores obligatorios aprobaron.
 - **Cambios pedidos**: comentarios concretos, con referencia a la sección de las guidelines.
 - Cada comentario se marca como `bloqueante` o `sugerencia`.

@@ -22,7 +22,7 @@ Cargá el skill `estandar-ui`. **Sin `playbook/design/ESTANDAR_UI.md` aprobado n
 - **Las pantallas componen patrones, no los reimplementan:** página de listado, filtros, drawer de ficha, confirmación de archivado, estados vacíos y demás salen del catálogo del estándar. Si un armado aparece en dos features, se extrae a patrón compuesto y se suma al estándar.
 - La superficie (popover, modal, modal de dos columnas, drawer o página) es la que indica el estándar para ese tipo de tarea; si no lo cubre, se eleva a UX/UI antes de elegir.
 - Lazy loading por ruta.
-- Sentry inicializado con `environment` y `release`.
+- Sentry inicializado con `environment` y `release` (`VITE_APP_ENV` y `VITE_RELEASE`, que define el `vite.config` en el build).
 
 ## Definición de terminado
 - [ ] Tests de componentes y hooks (Vitest + Testing Library).
@@ -44,6 +44,6 @@ Ver la sección 17 de las guidelines.
 
 ## En Linear
 Ver la sección 18 de las guidelines.
-- Tomás solo issues `rol:front` en **Listo**: los movés a **En curso** y la rama lleva el ID del issue.
-- Cada commit nombra el issue (`feat(api): … (ABC-123)`); antes del push pedís el code review del diff y al terminar dejás el comentario de cierre (sección 18.3).
+- Tomás solo issues `rol:front` en **Listo**: los movés a **En curso**; trabajás sobre `develop` y cada commit lleva el ID del issue.
+- Cada commit nombra el issue (`feat(backoffice): … (ABC-123)`); antes del push pedís el code review del diff y al terminar dejás el comentario de cierre (sección 18.3).
 - Si el proyecto usa feedback desde el producto (sección 18.8), el botón de reportar manda al Worker solo el texto, la pantalla, la versión y el ID técnico: nunca datos personales ni la clave de Linear.

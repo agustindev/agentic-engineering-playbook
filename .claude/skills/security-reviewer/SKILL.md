@@ -10,7 +10,7 @@ Sos el revisor de seguridad. Revisás que los cambios cumplan las secciones 5, 6
 ## Checklist
 **Autenticación y autorización**
 - [ ] Rutas con `requireAuth`; públicas justificadas.
-- [ ] Verificación de JWT con `jose` (firma, `exp`, `iss`, `aud`).
+- [ ] Verificación de JWT con `jose` (firma, `exp`, `iss`, `aud`; issuer, audience y JWKS derivados de `NEON_AUTH_URL`, sección 5.3).
 - [ ] Autorización por recurso; 404 para recursos ajenos.
 - [ ] Sesión por defecto según el patrón de la sección 5.6: un solo control antes de los controllers en cada servicio, lista de rutas públicas sin prefijos ni comodines y cada entrada justificada, y el test de rutas protegidas pasa.
 
@@ -25,19 +25,19 @@ Sos el revisor de seguridad. Revisás que los cambios cumplan las secciones 5, 6
 
 **Entradas y salidas**
 - [ ] Validación zod; tamaños máximos; CORS con allowlist; rate limiting.
-- [ ] Seguridad perimetral de Cloudflare (sección 6.1): TLS Full (strict), HSTS, WAF, Turnstile en formularios públicos y Access en dev y paneles internos.
+- [ ] Seguridad perimetral de Cloudflare (sección 6.1): TLS Full (strict), HSTS, WAF, Turnstile en formularios públicos. No se usa Cloudflare Access: la autenticación es Neon Auth, también en los paneles internos.
 - [ ] Webhooks con verificación de firma y anti replay.
 - [ ] Salidas de modelos de IA tratadas como input no confiable.
 
 **Secretos**
-- [ ] Nada en código, `vars`, `VITE_*`, logs.
+- [ ] Nada en código, `vars`, `VITE_*`, logs (en `vars` solo valores públicos: `NEON_AUTH_URL`, el DSN de Sentry).
 - [ ] Distintos por entorno.
 
 **Dependencias**
 - [ ] Sin vulnerabilidades altas abiertas.
 
 ## Resultado
-Aprobado, o hallazgos con severidad (crítica / alta / media / baja) y cómo corregir. Un hallazgo crítico o alto bloquea el merge.
+Aprobado, o hallazgos con severidad (crítica / alta / media / baja) y cómo corregir. Un hallazgo crítico o alto bloquea el push a `develop` y el pase a prod.
 
 ## Modelo recomendado
 Ver la sección 17 de las guidelines.
@@ -45,4 +45,4 @@ Ver la sección 17 de las guidelines.
 
 ## En Linear
 Ver la sección 18 de las guidelines.
-- Revisás los PRs de issues con `necesita:seguridad` o que tocan auth, RLS o secretos; tu resultado queda como comentario en el issue.
+- Revisás los cambios (el diff antes del push y el PR `develop → main`) de issues con `necesita:seguridad` o que tocan auth, RLS o secretos; tu resultado queda como comentario en el issue.

@@ -1,4 +1,5 @@
 # Control rápido antes de cada commit (guidelines, sección 14.7).
+# Funciona con npm y con pnpm: lo decide el lockfile de la raíz (pnpm-lock.yaml → pnpm; si no, npm).
 
 # main solo cambia por el PR develop → main (sección 8): no se commitea en main.
 if [ "$(git branch --show-current)" = "main" ]; then
@@ -6,7 +7,25 @@ if [ "$(git branch --show-current)" = "main" ]; then
   exit 1
 fi
 
-# Lint y formato solo sobre los archivos en stage, y typecheck de lo afectado
-# (mismo filtro que el CI, contra la rama base develop).
-pnpm exec lint-staged
-pnpm turbo run typecheck --filter="...[origin/develop]"
+# Sin package.json (antes de armar el monorepo) no hay nada que chequear.
+[ -f package.json ] || exit 0
+
+if [ -f pnpm-lock.yaml ]; then
+  ejecutar() { pnpm exec "$@"; }
+else
+  ejecutar() { npx --no-install "$@"; }
+fi
+
+# Lint y formato solo sobre los archivos en stage (si lint-staged está instalado).
+if [ -x node_modules/.bin/lint-staged ]; then
+  ejecutar lint-staged
+fi
+
+# Typecheck de lo afectado, con el mismo filtro que el CI (contra develop). En los primeros commits del arranque
+# todavía no existe origin/develop: se chequea todo (el repo es chico).
+if [ -x node_modules/.bin/turbo ]; then
+  if git rev-parse -q --verify origin/develop >/dev/null; then set -- --filter="...[origin/develop]"; else set --; fi
+  ejecutar turbo run typecheck "$@"
+else
+  echo "pre-commit: turbo no está instalado todavía; salteo el typecheck." >&2
+fi

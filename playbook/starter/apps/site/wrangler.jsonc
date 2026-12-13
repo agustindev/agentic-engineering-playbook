@@ -1,0 +1,23 @@
+// Web institucional: Worker con archivos estáticos, sin script (guidelines, sección 8.4).
+// Workers Builds: directorio raíz apps/site, build "npm run build", deploy "npx wrangler deploy",
+// preview builds en las otras ramas con "npm run upload:preview": Worker Previews; en develop, el Preview "dev".
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "starter-site",
+  // Cuenta de Cloudflare del proyecto (cloudflare.account_id de infra.properties). Descomentar en el paso de Cloudflare.
+  // "account_id": "<ACCOUNT_ID>",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Lo que no existe sirve dist/404.html con estado 404.
+    "not_found_handling": "404-page",
+    // /pagina sirve pagina.html y /pagina.html redirige a /pagina.
+    "html_handling": "auto-trailing-slash"
+  },
+  // Hasta mover el dominio a Cloudflare, el sitio queda en starter-site.<subdominio>.workers.dev.
+  "workers_dev": true,
+  // preview_urls: los Previews tienen URL en workers.dev; el de develop se llama "dev" (dev-starter-site.<subdominio>.workers.dev).
+  "preview_urls": true,
+  // Worker Previews: sin bindings ni variables propias (solo archivos estáticos), por eso el bloque va vacío.
+  "previews": {}
+}

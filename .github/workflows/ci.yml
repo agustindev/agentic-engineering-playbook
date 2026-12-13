@@ -1,0 +1,74 @@
+# CI del repo del playbook: que lo ejecutable funcione y que los links de los docs no estén rotos.
+# Corre en cada PR y en cada push a main. No necesita secretos.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # shellcheck: bash en los scripts y hooks; sh POSIX en husky y upload-preview.sh.
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Instalar shellcheck v0.12.0
+        run: |
+          curl -sSL https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz | tar -xJ
+          sudo install shellcheck-v0.12.0/shellcheck /usr/local/bin/shellcheck
+          shellcheck --version
+      - name: Scripts bash
+        run: |
+          find playbook/setup .claude/hooks tests -name '*.sh' ! -name upload-preview.sh -print0 \
+            | xargs -0 shellcheck -S warning -x -s bash
+      - name: Scripts sh (husky y upload-preview.sh)
+        run: shellcheck -S warning -s sh .husky/pre-commit .husky/pre-push playbook/setup/plantillas/scripts/upload-preview.sh
+
+  # Lo que corre en macOS tiene que andar con el bash 3.2 que trae el sistema.
+  bash-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: /bin/bash -n de cada script
+        run: |
+          /bin/bash --version | head -n1
+          find playbook/setup .claude/hooks tests -name '*.sh' ! -name upload-preview.sh -print0 \
+            | xargs -0 -n1 /bin/bash -n
+          for f in .husky/pre-commit .husky/pre-push playbook/setup/plantillas/scripts/upload-preview.sh; do /bin/sh -n "$f"; done
+      - name: Pruebas del hook bloquear-no-verify (bash 3.2)
+        run: /bin/bash tests/hooks/bloquear-no-verify.test.sh
+
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: actionlint 1.7.12 (plantillas y este workflow)
+        run: |
+          curl -sSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz | tar -xz actionlint
+          ./actionlint -color playbook/setup/plantillas/.github/workflows/*.yml .github/workflows/*.yml
+
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: node --check de los .mjs
+        run: find . -name '*.mjs' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
+      - name: JSON válido
+        run: |
+          for f in .claude/settings.json .mcp.json; do
+            node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$f" && echo "$f OK"
+          done
+      - name: Pruebas del hook bloquear-no-verify (Linux, con node y con jq)
+        run: bash tests/hooks/bloquear-no-verify.test.sh
+      - name: Links relativos de los markdown
+        run: node tests/links.mjs

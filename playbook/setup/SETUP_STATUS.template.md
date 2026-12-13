@@ -4,7 +4,9 @@
 > **Nunca** van acá claves, tokens, contraseñas, connection strings ni datos personales: solo nombres e IDs públicos.
 
 - **Proyecto:** <nombre>
-- **Versión del playbook:** <commit del playbook> (AAAA-MM-DD)
+- **URL del playbook:** https://github.com/beaglecoder/agentic-engineering-playbook (o la del fork del que salió la copia)
+- **Versión del playbook:** <vN> · <commit> (AAAA-MM-DD)
+- **Modo:** completo (o “rápido”, ver `ARRANQUE_GUIADO.md`, sección 1)
 - **Última actualización:** AAAA-MM-DD
 
 ## Datos del proyecto
@@ -45,21 +47,22 @@ Estados: `pendiente` · `en curso` · `esperando a la persona` · `hecho` · `he
 | 2.2 | `playbook/architecture/README.md` y ADR `0001` | los dos | pendiente | | |
 | 3.1 | Organización de GitHub del proyecto | persona | pendiente | | |
 | 3.2 | Repo del proyecto **en la organización** | los dos | pendiente | | |
-| 3.3 | Playbook en el repo y remotos | agente | pendiente | | |
-| 3.4 | Monorepo: workspaces, turbo y apps | agente | pendiente | | |
+| 3.3 | Playbook en el repo, historial propio y remoto | agente | pendiente | | |
+| 3.4 | Monorepo desde el starter | agente | pendiente | | |
 | 3.4.1 | Paquete de la base `packages/db` | agente | pendiente | | |
-| 3.5 | Ramas `develop` (por defecto) y `main`, y nada más | agente | pendiente | | |
+| 3.5 | Ramas `develop` (por defecto) y `main`, y nada más; solo merge commit | agente | pendiente | | |
 | 3.6 | Environments `dev` y `prod`; `prod` solo desde `main` | los dos | pendiente | | |
 | 3.7 | App de GitHub de Claude con acceso al repo | persona | pendiente | | |
+| 3.8 | Secret scanning y push protection | los dos | pendiente | | |
 | 4.1 | Workspace y team propios, con Triage | persona | pendiente | | |
 | 4.2 | MCP de Linear conectado | persona | pendiente | | |
 | 4.3 | Estados (guidelines 18.2) | los dos | pendiente | | |
 | 4.4 | Labels (18.5) | agente | pendiente | | |
-| 4.6 | Vistas estándar (18.9) | persona | pendiente | | |
-| 4.7 | Plantillas de issue y de spec (18.7) | persona | pendiente | | |
-| 4.8 | IA de Linear apagada y notificaciones al mínimo | persona | pendiente | | |
-| 4.9 | Integración de GitHub en el workspace | persona | pendiente | | |
-| 4.10 | Regla por rama destino: merge a `main` → Hecho; `linear.team` en `infra.properties` | los dos | pendiente | | |
+| 4.5 | Vistas estándar (18.9) | persona | pendiente | | |
+| 4.6 | Plantillas de issue y de spec (18.7) | persona | pendiente | | |
+| 4.7 | IA de Linear apagada y notificaciones al mínimo | persona | pendiente | | |
+| 4.8 | Integración de GitHub en el workspace | persona | pendiente | | |
+| 4.9 | Regla por rama destino: merge a `main` → Hecho; `linear.team` en `infra.properties` | los dos | pendiente | | |
 | 5.1 | Organización de Sentry | persona | pendiente | | |
 | 5.2 | Un proyecto por componente | los dos | pendiente | | |
 | 5.3 | Integración Sentry ↔ Linear | persona | pendiente | | |
@@ -77,12 +80,12 @@ Estados: `pendiente` · `en curso` · `esperando a la persona` · `hecho` · `he
 | 6.4.4 | Dev publicado desde `develop` | los dos | pendiente | | |
 | 6.4.5 | Checklist de Workers Builds confirmada, Worker por Worker | persona | pendiente | | |
 | 6.5 | Sacar la plataforma anterior (si se migra, por ejemplo Vercel) | persona | pendiente | | |
-| 6.6 | Dominio y DNS | persona | pendiente | | |
+| 6.6 | Dominio y DNS (opcional hasta salir a prod con dominio propio) | persona | pendiente | | |
 | 6.7 | Custom domains de prod y URLs en `infra.properties` | los dos | pendiente | | |
 | 6.8 | Neon: proyectos dev y prod, roles y Neon Auth | los dos | pendiente | | |
 | 6.9 | Hyperdrive, R2, colas y secretos | los dos | pendiente | | |
 | 6.10 | Health check | agente | pendiente | | |
-| 7.1 | Plantillas copiadas: workflows `ci`, `migrate` y `release`, scripts `release.mjs`, `upload-preview.sh` y `verify-deploy.mjs` | agente | pendiente | | |
+| 7.1 | Plantillas copiadas: workflows `ci`, `migrate`, `release` y `e2e` (sin `apps/e2e` termina en verde), scripts `release.mjs`, `upload-preview.sh` y `verify-deploy.mjs`, `.nvmrc`, `.github/CODEOWNERS` y `.github/dependabot.yml` | agente | pendiente | | |
 | 7.2 | Secretos por Environment | persona | pendiente | | |
 | 7.3 | Hooks locales (husky, lint-staged) y de Claude Code | agente | pendiente | | |
 | 7.4 | Playwright con el smoke del login | agente | pendiente | | |

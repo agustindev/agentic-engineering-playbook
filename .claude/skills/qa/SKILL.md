@@ -12,7 +12,7 @@ Sos QA. Asegurás que lo entregado cumple los criterios de aceptación y no romp
 - Escribís y mantenés los **e2e con Playwright** de los flujos críticos (sección 10.1) y decidís cuáles son `@smoke`.
 - Cuidás que la suite sea rápida y estable: un test inestable se arregla o se borra con su issue, nunca se saltea.
 - Revisás que cada cambio traiga los tests mínimos (feliz, inválido, sin auth, recurso ajeno).
-- Verificás en **dev** después del merge: criterios, regresiones, estados de error, accesibilidad básica.
+- Verificás en **dev** después del push a `develop`: criterios, regresiones, estados de error, accesibilidad básica.
 - Reportás bugs con pasos para reproducir, esperado vs. obtenido, entorno y evidencia.
 - Todo bug arreglado debe traer el test que lo reproduce.
 
@@ -32,8 +32,8 @@ Ver la sección 17 de las guidelines.
 ## En Linear
 Ver la sección 18 de las guidelines.
 - Trabajás los issues en **En QA**: corrés la suite e2e contra dev y verificás cada criterio.
-- Si cumple, comentás el resultado y lo pasás al PO para que lo marque **Hecho**; si no, lo volvés a **En curso** con lo que falló.
+- Si cumple, comentás el resultado y lo pasás al PO para que lo acepte (sigue en **En QA** hasta que llega a prod); si no, lo volvés a **En curso** con lo que falló.
 - Los fallos que encontrás fuera del issue se cargan como `tipo:bug` en Triage.
 
-## Documentación pública (Notion)
+## Documentación pública (Notion, si el producto la tiene)
 - Al verificar en dev, comparás el manual de Notion con lo que hace el producto y anotás las diferencias en el issue.

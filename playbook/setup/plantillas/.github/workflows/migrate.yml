@@ -2,7 +2,8 @@
 # - Push a develop que toca migraciones → se aplican en dev (proyecto <producto>-dev).
 # - Prod (proyecto <producto>-prod) se migra en cada pase a prod, desde el workflow `release` (sección 8.7),
 #   antes de crear el tag.
-# - Manual (workflow_dispatch) → para aplicar en el entorno elegido, siempre desde CI.
+# - Manual (workflow_dispatch) → para aplicar en el entorno elegido, siempre desde CI: dev desde la rama develop y
+#   prod desde main (el Environment prod además solo acepta main).
 # La URL es la directa (sin pooler) del rol dueño del esquema (app_owner), cargada por una persona como secreto
 # DATABASE_URL_MIGRATIONS en cada Environment de GitHub. Prod nunca se migra desde una máquina.
 # Funciona con npm y con pnpm: lo decide el lockfile de la raíz.
@@ -25,19 +26,37 @@ permissions:
 jobs:
   migrate:
     runs-on: ubuntu-latest
-    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || (github.ref_name == 'main' && 'prod' || 'dev') }}
-    # Nunca dos migraciones a la vez sobre la misma base.
+    # El push solo llega desde develop: siempre es dev. A mano, el entorno elegido.
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'dev' }}
+    # Nunca dos migraciones a la vez sobre la misma base (mismo grupo que release.yml para prod).
     concurrency:
-      group: migrate-${{ github.event_name == 'workflow_dispatch' && inputs.environment || (github.ref_name == 'main' && 'prod' || 'dev') }}
+      group: migrate-${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'dev' }}
       cancel-in-progress: false
     defaults:
       run:
         working-directory: packages/db
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - name: Rama correcta para el entorno
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: .
+        env:
+          ENTORNO: ${{ inputs.environment }}
+          RAMA: ${{ github.ref_name }}
+        run: |
+          # dev se migra desde develop (lo que está en dev) y prod desde main: otra rama aplicaría migraciones
+          # que todavía no están en ese entorno.
+          if [ "$ENTORNO" = "dev" ] && [ "$RAMA" != "develop" ]; then
+            echo "::error::A dev se migra desde develop, no desde $RAMA. Corré el workflow eligiendo la rama develop."
+            exit 1
+          fi
+          if [ "$ENTORNO" = "prod" ] && [ "$RAMA" != "main" ]; then
+            echo "::error::A prod se migra desde main, no desde $RAMA."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: hashFiles('pnpm-lock.yaml') != ''
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}

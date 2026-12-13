@@ -2,7 +2,7 @@
 
 Una forma de implementar el patrón de la sección 5.6 de las guidelines: **todo exige sesión salvo lo que se declara público**. Es una referencia, no código para copiar tal cual: se adapta al stack y a la estructura del proyecto, y lo que tiene que quedar cumplido son los requisitos de 5.6.
 
-**Stack de esta referencia:** Cloudflare Workers con Hono, monorepo pnpm, Neon Auth (Better Auth) y verificación local del JWT con `jose` (`requireAuth` de la sección 5.3).
+**Stack de esta referencia:** Cloudflare Workers con Hono, monorepo (npm o pnpm), Neon Auth (Better Auth) y verificación local del JWT con `jose` (`requireAuth` de la sección 5.3).
 
 | Archivo | Qué resuelve |
 |---|---|

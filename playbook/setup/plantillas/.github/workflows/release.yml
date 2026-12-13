@@ -10,8 +10,9 @@ on:
   push:
     branches: [main]
 
+# Lo mínimo para todo el workflow; solo el job que crea el tag y el Release puede escribir.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release
@@ -30,10 +31,10 @@ jobs:
       run:
         working-directory: packages/db
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: hashFiles('pnpm-lock.yaml') != ''
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
@@ -56,13 +57,15 @@ jobs:
   release:
     needs: migrate-prod
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       version: ${{ steps.tag.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - name: Tag y Release de la versión de package.json
@@ -83,10 +86,13 @@ jobs:
     needs: release
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - name: Prod sano en la versión nueva
         # Workers Builds despliega main en paralelo: se le dan hasta 15 minutos. Si falla, vuelta atrás: sección 8.7.
-        run: node scripts/verify-deploy.mjs prod --version "${{ needs.release.outputs.version }}" --minutes 15
+        # La versión entra por env, no interpolada en el script.
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+        run: node scripts/verify-deploy.mjs prod --version "$VERSION" --minutes 15

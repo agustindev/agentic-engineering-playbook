@@ -9,7 +9,13 @@
 set -euo pipefail
 source "$(dirname "$0")/_lib.sh"
 
-need_cmd jq; need_cmd curl; need_cmd npx "Instalá Node."
+case "${1:-}" in
+  "") ;;
+  -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
+  *) die "cf-check.sh no recibe argumentos (recibió '$1')." ;;
+esac
+
+need_cmd jq; need_cmd curl; need_cmd node "Instalá Node."; need_cmd npx "Instalá Node."
 require_cf_env
 root="$(repo_root)"
 fail=0
@@ -32,8 +38,11 @@ prop_set cloudflare.account_name "$(jq -r '.result.name' <<<"$acc")"
 sub="$(cf_api GET "/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" 2>/dev/null | jq -r '.result.subdomain // empty' || true)"
 [[ -n "$sub" ]] && prop_set cloudflare.workers_subdomain "$sub.workers.dev"
 
-# 3. Wrangler usa el token (y no un login OAuth de otra cuenta).
-if (cd "$root" && npx --yes wrangler whoami 2>&1) | grep -qi "api token"; then
+# 3. Wrangler usa el token (y no un login OAuth de otra cuenta). Con el wrangler del proyecto si está instalado,
+#    desde la primera app (o la raíz).
+wdir="$root"; first_app="$(list_apps | head -n1)"; [[ -z "$first_app" ]] || wdir="$root/apps/$first_app"
+whoami_out="$(wrangler_en "$wdir" whoami 2>&1 || true)"
+if grep -qi "api token" <<<"$whoami_out"; then
   ok "wrangler whoami: autenticado con el token."
 else
   warn "wrangler whoami no dice que use el token. Revisá que CLOUDFLARE_API_TOKEN esté exportado en esta terminal."

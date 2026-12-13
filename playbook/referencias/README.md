@@ -1,6 +1,6 @@
 # Implementaciones de referencia
 
-El playbook no trae librerías ni código que un proyecto importe. Define **patrones**: qué tiene que cumplir cualquier implementación, sin importar el stack ni cómo se reparta el código en repos. Esta carpeta guarda, para algunos de esos patrones, **una forma de implementarlos** que ya funcionó en un proyecto real.
+El playbook define **patrones**: qué tiene que cumplir cualquier implementación, sin importar el stack ni cómo se reparta el código en repos. El código base que un proyecto nuevo copia es el **starter** ([`playbook/starter/`](../starter/STARTER.md)), que ya cumple estos patrones. Esta carpeta guarda, para algunos patrones, **la implementación mínima aislada**, probada en campo, para entender la forma y adaptarla a otro stack, a un proyecto que no salió del starter o a multirepo.
 
 Cómo se usan:
 
@@ -11,5 +11,5 @@ Cómo se usan:
 
 | Referencia | Patrón | Stack de la referencia |
 |---|---|---|
-| [`proteccion-por-defecto/`](proteccion-por-defecto/) | Sesión por defecto y lista de rutas públicas (guidelines, 5.6) | Workers + Hono, monorepo pnpm, Neon Auth, `jose` |
-| [`conexion-a-la-base/`](conexion-a-la-base/) | Conexión a la base con credenciales en Cloudflare (guidelines, 14.8) | Workers + Hono, Hyperdrive, Drizzle con `pg`, monorepo pnpm |
+| [`proteccion-por-defecto/`](proteccion-por-defecto/) | Sesión por defecto y lista de rutas públicas (guidelines, 5.6) | Workers + Hono, monorepo (npm o pnpm), Neon Auth, `jose` |
+| [`conexion-a-la-base/`](conexion-a-la-base/) | Conexión a la base con credenciales en Cloudflare (guidelines, 14.8) | Workers + Hono, Hyperdrive, Drizzle con `pg`, monorepo (npm o pnpm) |

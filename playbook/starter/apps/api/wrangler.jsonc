@@ -1,0 +1,77 @@
+// Worker HTTP de la API (apps/api). Los demás Workers van en wrangler.<worker>.jsonc (guidelines, sección 14.2).
+// Hyperdrive guarda en Cloudflare la credencial de Neon: acá va solo el id, que no es secreto.
+// En local, `npm run dev:api` toma la conexión de packages/db/.env.local (ver scripts/dev.mjs).
+//
+// PLACEHOLDERS: los valores entre <…> se completan en el arranque (playbook/starter/STARTER.md, "Qué completar").
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "starter-api",
+  // Cuenta de Cloudflare del proyecto (cloudflare.account_id de infra.properties). Descomentar en el paso de Cloudflare:
+  // sin account_id, si el login ve dos cuentas, Wrangler puede desplegar en la equivocada.
+  // "account_id": "<ACCOUNT_ID>",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Raíz = PROD (rama main): Hyperdrive <producto>-db-prod, que apunta a Neon <producto>-prod con el rol app_user.
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "<ID_HYPERDRIVE_PROD>" }
+  ],
+  // Variables públicas (no secretos). En local las pisa .dev.vars (ver .dev.vars.example).
+  "vars": {
+    "APP_ENV": "prod",
+    // Neon Auth del proyecto starter-prod, rama production (URL pública, no es secreto):
+    // https://<endpoint>.neonauth.<región>.neon.tech/neondb/auth
+    "NEON_AUTH_URL": "<NEON_AUTH_URL_PROD>",
+    "CORS_ORIGINS": "https://starter-backoffice.<SUBDOMINIO>.workers.dev",
+    "AUTH_ALLOW_SIGN_UP": "false",
+    // Ids de Neon Auth con todos los permisos, para dar de alta al primer admin. Vaciar después.
+    "BOOTSTRAP_ADMIN_USER_IDS": "",
+    // DSN del proyecto `api` de Sentry: es pública (solo sirve para mandar eventos), no es un secreto. Vacía, Sentry no manda nada.
+    "SENTRY_DSN": ""
+  },
+  // El id de la versión es el release de Sentry (src/index.ts) y aparece en /health.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  // Rate limit de login y contraseñas (src/lib/rate-limit.ts): 10 intentos por minuto por IP y ruta.
+  // namespace_id es un entero propio de la cuenta, distinto en prod (1001) y dev (1002) para que no compartan contadores.
+  "ratelimits": [
+    { "name": "AUTH_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
+  ],
+  // /health prueba los otros dos Workers por service binding (no por URL: un Worker no puede pedirle a otro
+  // de la misma cuenta por workers.dev). Así un solo monitor de uptime sobre /health cubre las tres apps.
+  "services": [
+    { "binding": "SITE", "service": "starter-site" },
+    { "binding": "BACKOFFICE", "service": "starter-backoffice" }
+  ],
+  // previews = DEV: Worker Previews del mismo Worker. Workers Builds corre en las otras ramas `npm run upload:preview`
+  // (scripts/upload-preview.sh): en develop publica el Preview "dev" (dev-starter-api.<subdominio>.workers.dev) y en
+  // las demás ramas uno con el nombre de la rama. Los Previews no heredan nada de la raíz: hyperdrive, ratelimits,
+  // services, version_metadata y vars se repiten acá con su valor de dev.
+  "previews": {
+    "hyperdrive": [
+      { "binding": "HYPERDRIVE", "id": "<ID_HYPERDRIVE_DEV>" }
+    ],
+    "ratelimits": [
+      { "name": "AUTH_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
+    ],
+    // Un service binding desde un Preview apunta a la versión desplegada (prod) del otro Worker, no a su Preview.
+    "services": [
+      { "binding": "SITE", "service": "starter-site" },
+      { "binding": "BACKOFFICE", "service": "starter-backoffice" }
+    ],
+    "vars": {
+      "APP_ENV": "dev",
+      // Neon Auth del proyecto starter-dev (URL pública, no es secreto).
+      "NEON_AUTH_URL": "<NEON_AUTH_URL_DEV>",
+      "CORS_ORIGINS": "https://dev-starter-backoffice.<SUBDOMINIO>.workers.dev",
+      "AUTH_ALLOW_SIGN_UP": "false",
+      "BOOTSTRAP_ADMIN_USER_IDS": "",
+      // Mismo proyecto de Sentry; los eventos llegan con environment "dev".
+      "SENTRY_DSN": ""
+    },
+    "version_metadata": { "binding": "CF_VERSION_METADATA" },
+    "observability": { "enabled": true }
+  },
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "preview_urls": true
+}
