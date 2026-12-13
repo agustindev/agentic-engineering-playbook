@@ -198,6 +198,7 @@ La tabla con todos los campos está en [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md
 - [ ] Cargar los secretos en GitHub por Environment (`dev` y `prod`): connection string de `app_owner` y token de Cloudflare con permisos mínimos. El token es de la organización, no personal.
 - [ ] Marcar los checks como obligatorios en la branch protection del paso 3.
 - [ ] **Playwright** (sección 10.1): crear `apps/e2e/` con `pnpm create playwright`, un primer test `@smoke` del login, y el workflow `e2e.yml` de la sección 8.5, marcado como obligatorio en `develop` y `main`. Cargar la contraseña del usuario de prueba de dev como secreto del Environment `dev`.
+- [ ] **Versiones** (sección 8.7, guía `playbook/setup/VERSIONES.md`): copiar `playbook/setup/plantillas/release.mjs` a `tools/release.mjs`, agregar el script `"release": "node tools/release.mjs"` al `package.json` raíz, el job `version-nueva` a `ci.yml` (obligatorio en `main`) y el workflow `release.yml` de la sección 8.5. En *Settings → General → Pull Requests*, habilitar merge commits (para el PR `develop → main`). Sumar `version` a `GET /health`.
 
 **Antes del CI: control local en cada commit (sección 14.7)**
 - [ ] En la raíz del monorepo: `pnpm add -D husky lint-staged`, y en el `package.json` raíz agregar el script `"prepare": "husky"` y el bloque `lint-staged` de la sección 14.7.
@@ -211,6 +212,7 @@ La tabla con todos los campos está en [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md
 - [ ] Un PR con un test roto no se puede mergear.
 - [ ] Un PR que rompe el login falla en el smoke de Playwright.
 - [ ] Un merge a `main` pide aprobación en el Environment `prod` antes de migrar.
+- [ ] Un PR a `main` sin `pnpm release` falla en `version-nueva`. El primer pase a prod deja el tag `v1.0.0` y su Release, y `GET /health` de prod dice `"app":"1.0.0"`.
 
 ## 8. Feedback desde la app hacia Linear (opcional)
 

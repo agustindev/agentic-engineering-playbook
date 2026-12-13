@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/PLANTILLAS.md`) y queda en un ADR.
 
-Versión 31 · 12/12/2026
+Versión 32 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -374,6 +374,7 @@ Buena práctica para saber que la infraestructura responde, gratis y dentro de C
   - El SQL vive en `packages/db`: `ping(db)` hace el `select 1`. El handler no importa `drizzle-orm`.
   - Cada dependencia pasa por un `check()` con timeout de 5 segundos que nunca tira: devuelve `{ ok, ms }`, manda el error al log y no a la respuesta.
   - La respuesta dice el entorno: `{ "ok": true, "env": "prod", "checks": { "db": { "ok": true, "ms": 12 } } }`, con `env` de la variable `APP_ENV` (`prod`, `dev`, `local` o `test`). Así se ve contra qué base corre cada deploy: una preview que dice `prod` está mal configurada.
+  - También dice la versión: `"version": { "app": "1.4.0", "id": "<id de la versión del Worker>", "tag": "…", "created": "…" }`. `app` es la versión del producto, del `package.json` de la raíz (sección 8.7); `id`, `tag` y `created` salen del binding `version_metadata` del Worker (`CF_VERSION_METADATA`), y el `id` es el que usa `wrangler rollback`. Así se sabe qué versión corre en cada entorno.
   - Tests: sin base, `503` con `checks.db.ok: false`; con la rama efímera de Neon, `200` (sección 10).
 - **Un Worker de health check con Cron Trigger** (`apps/api/src/workers/crons`) llama a esos endpoints cada pocos minutos y reporta cada falla a **Sentry**, que ya alerta y crea el issue en Linear (sección 11.4).
 - Cada llamada tiene un timeout corto (unos 5 segundos) y se reporta recién después de dos fallas seguidas, para no generar ruido. El reporte lleva el entorno y el servicio.
@@ -663,6 +664,7 @@ export async function withUser<T>(env: Env, user: AuthUser, fn: (tx: Tx) => Prom
   - Merge a `develop` → **despliega automáticamente a dev**.
   - PR `develop` → `main` (revisado) → merge → **despliega automáticamente a prod**.
 - **Pasar de dev a prod = merge de `develop` a `main`.** No hay otro camino.
+- **Cada pase a prod es una versión `vX.Y.Z`** (sección 8.7): el PR `develop → main` se abre con `pnpm release`, se mergea con **merge commit** (no squash) y al mergear queda el tag y el Release en GitHub.
 - Prod protegido: `main` con branch protection (PR obligatorio, checks en verde) y GitHub Environment `prod` con aprobación requerida.
 
 ### 8.2 Base de datos (Neon)
@@ -707,6 +709,7 @@ Cada Worker define sus entornos en su `wrangler.jsonc`:
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<hyperdrive-prod-id>" }],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "<app>-prod" }],
   "queues": { "producers": [{ "binding": "RESUMENES", "queue": "resumenes" }] },
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },   // id de la versión del Worker, para /health (3.10)
   "env": {
     // Previews de las ramas: el MISMO Worker con los bindings de dev (`wrangler versions upload --env preview`).
     "preview": {
@@ -715,7 +718,8 @@ Cada Worker define sus entornos en su `wrangler.jsonc`:
                 "AUTH_JWKS_URL": "<NEON_AUTH_URL de dev>/.well-known/jwks.json" },
       "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<hyperdrive-dev-id>" }],
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "<app>-dev" }],
-      "queues": { "producers": [{ "binding": "RESUMENES", "queue": "resumenes-dev" }] }
+      "queues": { "producers": [{ "binding": "RESUMENES", "queue": "resumenes-dev" }] },
+      "version_metadata": { "binding": "CF_VERSION_METADATA" }
     },
     "dev": {
       "name": "<app>-api-dev",
@@ -724,7 +728,8 @@ Cada Worker define sus entornos en su `wrangler.jsonc`:
                 "AUTH_JWKS_URL": "<NEON_AUTH_URL de dev>/.well-known/jwks.json" },
       "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<hyperdrive-dev-id>" }],
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "<app>-dev" }],
-      "queues": { "producers": [{ "binding": "RESUMENES", "queue": "resumenes-dev" }] }
+      "queues": { "producers": [{ "binding": "RESUMENES", "queue": "resumenes-dev" }] },
+      "version_metadata": { "binding": "CF_VERSION_METADATA" }
     }
   }
 }
@@ -748,7 +753,7 @@ wrangler deploy --env dev  --config apps/api/wrangler.crons.jsonc   # otro Worke
 # Logs en vivo
 wrangler tail <app>-api-dev
 
-# Rollback a la versión anterior
+# Rollback al deploy anterior (para volver a una versión vX.Y.Z puntual, sección 8.7)
 wrangler rollback --name <app>-api
 ```
 
@@ -795,6 +800,8 @@ wrangler queues create resumenes     && wrangler queues create resumenes-dlq
 |---|---|---|
 | Lint, typecheck, tests, audit | GitHub Actions | En cada PR (check obligatorio para mergear) |
 | Migraciones de Neon | GitHub Actions | En push a `develop` (dev) y a `main` (prod, con aprobación) |
+| Versión nueva en el PR a `main` (`version-nueva`) | GitHub Actions | En el PR `develop → main` (check obligatorio, sección 8.7) |
+| Tag `vX.Y.Z` y Release de GitHub | GitHub Actions (`release.yml`) | En push a `main` (sección 8.7) |
 | Build y deploy de cada Worker | Cloudflare **Workers Builds** (integración Git) | En push a `develop` / `main`, solo si cambian sus rutas |
 | Build y deploy de cada frontend | Cloudflare **Workers Builds** (Worker con archivos estáticos, sección 8.4) | En push a `develop` / `main`, solo si cambian sus rutas; preview en cada PR |
 | Previews de PR | Workers Builds (*preview builds*, `wrangler versions upload --env preview` en los Workers con bindings) | Automático |
@@ -826,6 +833,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run lint typecheck test --filter=...[origin/${{ github.base_ref }}]   # solo lo afectado
       - run: pnpm audit --prod
+
+  # El PR develop → main es una versión (sección 8.7): package.json trae una versión mayor que el último tag,
+  # CHANGELOG.md tiene su sección y no entró nada a develop después de armarla.
+  version-nueva:
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # hacen falta los tags y la historia de main
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/release.mjs --check
 ```
 
 ```yaml
@@ -849,6 +868,40 @@ jobs:
       - run: pnpm --filter @<scope>/db db:migrate   # drizzle.config.ts lee DATABASE_URL_MIGRATIONS (sección 14.8)
         env:
           DATABASE_URL_MIGRATIONS: ${{ secrets.DATABASE_URL_MIGRATIONS }}
+```
+
+```yaml
+# .github/workflows/release.yml — tag y Release de cada versión (sección 8.7)
+# Cada push a main es el merge de un PR develop → main, que ya trae la versión en package.json y su sección
+# en CHANGELOG.md (`pnpm release`). Crea el tag vX.Y.Z sobre ese commit y el Release con el changelog.
+name: release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Tag y Release de la versión de package.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="v$(node -p "require('./package.json').version")"
+          if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
+            echo "::warning::$VERSION ya existe: este push a main no trae versión nueva (¿se mergeó sin \`pnpm release\`?)."
+            exit 0
+          fi
+          node tools/release.mjs --notes > notes.md
+          gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md
 ```
 
 ```yaml
@@ -882,19 +935,41 @@ jobs:
 
 **Alternativa: todo desde GitHub Actions** (cuando se necesita orden estricto migración → deploy, o pasos que Cloudflare no cubre). Mismo flujo, con `wrangler deploy --env <dev|prod>` y `wrangler pages deploy` dentro de un job, filtrando por carpetas cambiadas (`dorny/paths-filter` o Turborepo). Consume minutos de Actions.
 
-- En los dos patrones: un deploy fallido en prod se resuelve con **rollback del Worker** (`wrangler rollback`, sea de la API o de un frontend), nunca con un parche a mano.
+- En los dos patrones: un deploy fallido en prod se resuelve con **rollback del Worker** (`wrangler rollback`, sea de la API o de un frontend), nunca con un parche a mano. Cómo volver a una versión puntual: sección 8.7.
 
 ### 8.6 Runbook rápido (para personas y LLM)
 
 | Pedido | Qué hacer |
 |---|---|
 | "Desplegá la función X en dev" | Commit + push a `develop` (o `wrangler deploy --env dev --config apps/X/wrangler.jsonc` en local). |
-| "Pasá a prod" | PR `develop` → `main`, checks en verde, aprobar, merge. Cloudflare despliega lo que cambió y Actions corre las migraciones. |
+| "Pasá a prod" | En `develop`: `pnpm release` (PR de la versión a `develop`), merge, y `pnpm release --pr` (PR `develop` → `main`). Checks en verde, aprobar, merge con merge commit. Cloudflare despliega, Actions corre las migraciones y crea el tag y el Release (sección 8.7). |
+| "¿Qué versión está en prod?" | `GET /health` de la api: `version.app` (sección 3.10). El detalle de cada versión, en los Releases de GitHub y en `CHANGELOG.md`. |
 | "Nuevo Worker" | Crear `apps/api/src/workers/<nombre>/` y `apps/api/wrangler.<nombre>.jsonc` con prod en la raíz y `env.dev` completos; crear sus recursos y secretos en ambos entornos; conectarlo en Workers Builds con su directorio raíz y rutas a vigilar. |
 | "Nueva tabla" | Migración con RLS en `/packages/db/migrations`, push a `develop`, verificar en dev, después a prod. |
 | "Nuevo secreto" | Ver sección 9. Cargarlo en dev y en prod antes del deploy que lo usa. |
-| "Algo se rompió en prod" | `wrangler rollback` del Worker (de la API o del frontend); revisar `wrangler tail`; arreglar en `develop`. |
+| "Algo se rompió en prod" | `wrangler rollback` del Worker (de la API o del frontend) a la última versión buena; revisar `wrangler tail`; arreglar en `develop` (revert o fix) y sacar una versión nueva (sección 8.7). |
 | "Restaurar datos" | Point-in-time restore de Neon a un branch nuevo, verificar, y recién ahí promover. |
+
+### 8.7 Versiones y vuelta atrás
+
+**Cada pase a prod es una versión con tag en GitHub.** Así se sabe qué corre en prod, qué trajo cada versión y desde dónde volver. Guía completa, con el script, en `playbook/setup/VERSIONES.md`.
+
+- **Versionado semántico (`vX.Y.Z`) calculado de los Conventional Commits** (sección 14.6) de `develop` que no están en `main`: `!` o `BREAKING CHANGE` → major, algún `feat` → minor, si no → patch. La primera es `1.0.0`. Nadie elige el número a mano.
+- **La versión viaja en el PR, no se calcula después del merge.** Si se calculara en `main`, el deploy de Workers Builds correría al mismo tiempo sin conocerla y `/health` no la podría mostrar. Por eso:
+  1. `pnpm release` (script `tools/release.mjs`), en `develop` al día: calcula la versión, la escribe en el `package.json` de la raíz y en `CHANGELOG.md` en una rama `release/vX.Y.Z` y abre el PR a `develop` con título `chore(release): vX.Y.Z`. Se mergea con squash, como cualquier PR.
+  2. `pnpm release --pr`, en `develop`: abre (o actualiza) el PR `develop → main` con el changelog de la versión.
+  3. El check **`version-nueva`** del CI (`node tools/release.mjs --check`, obligatorio en `main`) no deja pasar el PR sin una versión mayor que el último tag, sin su sección en el changelog o con cambios que entraron a `develop` después de armarla. Si entró algo más, se corre `pnpm release` de nuevo: recalcula la versión y reemplaza su sección.
+  4. **El PR `develop → main` se mergea con merge commit, nunca con squash:** con squash, `main` y `develop` se separan y la versión siguiente volvería a contar todo lo ya publicado.
+  5. Al mergear, el workflow **`release`** (sección 8.5) crea el tag `vX.Y.Z` sobre el commit de `main` y el Release de GitHub con la sección del changelog.
+- **Cada versión redespliega todos los Workers.** El `package.json` de la raíz está en las rutas a vigilar de cada Worker (sección 8.5), así que el commit de la versión dispara el deploy de todos en `main`: cada Worker queda con un deploy por versión y `/health` muestra la versión nueva.
+- **`/health` dice qué versión corre:** `version.app` es la versión del producto y `version.id` la versión del Worker en Cloudflare (sección 3.10).
+- **`CHANGELOG.md` y la versión del `package.json` no se editan a mano, ni se crean tags a mano.** Los escriben el script y el workflow.
+
+**Volver prod a una versión anterior:**
+1. **Rápido, sin código.** En cada Worker afectado (`<app>-api`, `<app>-site`, …): `npx wrangler deployments list --name <worker>` muestra los deploys con su fecha y su versión. El de la versión buena es el primero después del merge de su PR `develop → main` (la fecha está en su Release de GitHub). `npx wrangler rollback <version-id> --name <worker> -m "vuelta a vX.Y.Z"` lo vuelve a poner. Se verifica con `GET /health`: `version.app` tiene que decir la versión buena.
+2. **Definitivo.** Una rama desde `develop` con el `git revert` de los commits que rompieron (o el arreglo), PR a `develop`, `pnpm release` (sube el patch) y `pnpm release --pr`. Así `main` vuelve a coincidir con lo que corre, y el próximo deploy no trae de vuelta el error.
+- **Las migraciones de la base no vuelven atrás** con el rollback del Worker. Como toda migración es compatible hacia atrás (sección 8.2), el código de la versión anterior sigue andando con el esquema nuevo. Si la versión que rompió ya borró algo (el paso *contract*), no se vuelve a una versión anterior a ese cambio: se arregla hacia adelante con una migración nueva.
+- Un rollback de prod lo decide una persona y queda registrado en el issue del incidente en Linear, con la versión de la que se salió y a la que se volvió.
 
 ---
 
@@ -1057,7 +1132,7 @@ Sentry.init({
 - Cada deploy crea un **release de Sentry** con el SHA del commit y sube **source maps** (front y Workers) en el build. El token de Sentry para subir source maps es un secreto del build.
 - **Release Health:** se mide **crash-free sessions** y **crash-free users** por release y por entorno (una sesión "crashed" es una con error no manejado).
 - **Objetivos (SLO) por defecto:** crash-free users ≥ 99,5 % y crash-free sessions ≥ 99,9 % en prod. Cada proyecto puede ajustarlos.
-- Un release nuevo que baja el crash-free por debajo del objetivo se **revierte** (`wrangler rollback`) y se investiga en dev.
+- Un release nuevo que baja el crash-free por debajo del objetivo se **revierte** (`wrangler rollback`, sección 8.7) y se investiga en dev.
 - Antes de pasar a prod se revisa el crash-free y los issues nuevos del release en dev.
 
 ### 11.3 Contexto y privacidad
@@ -1101,7 +1176,7 @@ Sentry.init({
 | Tipos y funciones de `/packages/*` | TypeDoc desde TSDoc | `/playbook/reference` |
 | Esquema de base de datos | Diagrama ER y diccionario generados desde las migraciones (ej. `tbls` o equivalente) | `/playbook/db` |
 | Componentes de UI | Storybook con stories de cada componente de `components/ui` | Publicado como Worker de estáticos (dev) |
-| Cambios | **Changelog automático** desde commits convencionales (Conventional Commits + changesets / release-please) | `CHANGELOG.md` y releases de GitHub |
+| Cambios | **Changelog automático** desde commits convencionales: `pnpm release` arma la sección de cada versión y el workflow `release` publica el Release (sección 8.7) | `CHANGELOG.md`, tags `vX.Y.Z` y Releases de GitHub |
 | Decisiones de arquitectura | ADRs (Architecture Decision Records), uno por decisión, en Markdown | `/playbook/adr/NNNN-titulo.md` |
 | Contexto para agentes | `AGENTS.md` en la raíz y en cada app: qué es, cómo se corre, cómo se testea, cómo se despliega, enlaces a estas guías | Raíz del repo y `apps/*` |
 | README por app | Propósito, endpoints o pantallas, variables de entorno, comandos | `apps/*/README.md` |
@@ -1220,8 +1295,8 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 /
 ├─ AGENTS.md                 → contexto para agentes: qué es el repo, comandos, reglas, links a /playbook
 ├─ README.md                 → cómo arrancar (setup, comandos principales)
-├─ CHANGELOG.md              → generado automáticamente
-├─ package.json              → scripts raíz (dev, build, test, lint, typecheck)
+├─ CHANGELOG.md              → lo escribe `pnpm release`, una sección por versión (sección 8.7)
+├─ package.json              → scripts raíz (dev, build, test, lint, typecheck, release) y la versión del producto
 ├─ pnpm-workspace.yaml       → declara apps/* y packages/*
 ├─ turbo.json                → pipeline de tareas y caché
 ├─ tsconfig.base.json        → config TypeScript compartida
@@ -1232,7 +1307,7 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 │  ├─ hooks/                 → scripts de esos hooks
 │  └─ skills/<rol>/SKILL.md  → un skill por rol del equipo
 ├─ .github/
-│  ├─ workflows/             → ci.yml, migrate.yml, e2e.yml, docs.yml
+│  ├─ workflows/             → ci.yml, migrate.yml, release.yml, e2e.yml, docs.yml
 │  ├─ CODEOWNERS
 │  └─ pull_request_template.md
 ├─ apps/                     → todo lo que se despliega
@@ -1246,7 +1321,7 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 │  ├─ core/  db/  auth-guard/  queue/  storage/  ai/  shared/  ui/
 │  └─ config/                → configs compartidas (eslint, tsconfig, tailwind, vitest)
 ├─ infra/                    → recursos de Cloudflare/Neon como código y scripts de alta (buckets, colas, Hyperdrive)
-├─ tools/                    → scripts de desarrollo, generadores, seeds, CLIs internas
+├─ tools/                    → scripts de desarrollo, generadores, seeds, CLIs internas (release.mjs, sección 8.7)
 └─ playbook/
    ├─ guidelines/            → este documento
    ├─ team/                  → TEAM.md (roles y flujo) y CODE_REVIEW.md
@@ -1338,7 +1413,7 @@ packages/core/
 
 ### 14.6 Commits y Pull Requests
 
-- **Conventional Commits:** `feat(api): agregar filtro por estado`, `fix(web): ...`, `chore`, `docs`, `test`, `refactor`. El scope es la app o paquete. Con esto se genera el changelog.
+- **Conventional Commits:** `feat(api): agregar filtro por estado`, `fix(web): ...`, `chore`, `docs`, `test`, `refactor`. El scope es la app o paquete. Con esto se genera el changelog y se calcula la versión (sección 8.7): `feat` sube el minor, el resto el patch, y `!` (`feat(api)!: …`) o `BREAKING CHANGE:` en el cuerpo, el major.
 - **PRs chicos y de un solo tema.** Título en formato Conventional Commit.
 - **Plantilla de PR** (`.github/pull_request_template.md`):
   - Qué cambia y por qué.
@@ -1346,7 +1421,7 @@ packages/core/
   - Migraciones (sí/no, compatibles hacia atrás).
   - Documentación actualizada (OpenAPI, README/AGENTS.md, ADR).
   - Riesgos y plan de rollback.
-- **CODEOWNERS** por carpeta. Merge con squash.
+- **CODEOWNERS** por carpeta. Merge con squash, salvo el PR `develop → main`, que va con merge commit (sección 8.7).
 - Checklist de merge: CI verde, tests, docs, sin secretos, review aprobada.
 
 ### 14.7 Control local antes de cada commit
@@ -1595,6 +1670,7 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 26. Los specs de producto y técnicos los escriben el PO y el Arquitecto en nivel Máximo, cuando se los pide, como documentos de Linear vinculados al project o issue (sección 18.7). La persona solo los revisa y aprueba.
 27. Todo cambio de definición de producto o de arquitectura deja un ADR en `playbook/adr/` (sección 12.2), creado o actualizado en el mismo PR que aplica el cambio, aunque el spec ya esté en Linear. El ADR enlaza el spec o issue de Linear, y el spec enlaza el ADR.
 28. Nunca commitear sin lint, typecheck y tests en verde en local (sección 14.7). No usar `--no-verify` ni `HUSKY=0`: si un hook falla, se arregla la causa. Antes de dar por terminado un cambio, los checks locales tienen que pasar.
+29. Todo pase a prod es una versión (sección 8.7): el PR `develop → main` se arma con `pnpm release` y `pnpm release --pr` y se mergea con merge commit. Nunca editar a mano la versión del `package.json` ni `CHANGELOG.md`, ni crear tags a mano.
 
 ---
 

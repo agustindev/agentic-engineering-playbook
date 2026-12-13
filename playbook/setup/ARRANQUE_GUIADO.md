@@ -259,10 +259,11 @@ Neon (6.8) y lo que depende de la base (6.9, 6.10) pueden quedar `después` mien
 | 7.2 | Secretos por Environment | persona | `gh secret list --env dev` y `--env prod` muestran los nombres |
 | 7.3 | Hooks locales (husky, lint-staged) y de Claude Code | agente | un commit con un error de tipos es rechazado; `--no-verify` queda bloqueado |
 | 7.4 | Playwright con el smoke del login | agente | el workflow `e2e.yml` corre y es obligatorio |
+| 7.5 | Versiones: `pnpm release`, check `version-nueva` y workflow `release` | agente | existen `tools/release.mjs` (copia de `playbook/setup/plantillas/release.mjs`), el script `release` en el `package.json` raíz, el job `version-nueva` en `ci.yml` (obligatorio en `main`) y `release.yml`; el repo permite merge commits; `GET /health` muestra `version`. El tag `v1.0.0` queda con el primer pase a prod, en 11.1 (`VERSIONES.md`) |
 | 8.1 | Feedback desde la app (opcional) | los dos | un reporte de prueba en dev llega a Triage, o `no aplica` |
 | 9.1 | Notion para documentación pública (opcional) | los dos | la página abre en una ventana privada, o `no aplica` |
 | 10.1 | Documentos base actualizados e issue “Bootstrap” en Linear | agente | el issue existe y enlaza el repo y este registro |
-| 11.1 | Ciclo de prueba de punta a punta | los dos | una feature chica llegó a prod y un error de prueba fue de Sentry a Linear y se resolvió |
+| 11.1 | Ciclo de prueba de punta a punta | los dos | una feature chica llegó a prod como `v1.0.0` (tag y Release en GitHub, `version.app` en `/health`) y un error de prueba fue de Sentry a Linear y se resolvió |
 | 12.1 | Definition of Ready | los dos | todo en `hecho`, `hecho antes`, `no aplica` o `después`, y la primera funcionalidad en **Listo** |
 
 ## 6. Al terminar

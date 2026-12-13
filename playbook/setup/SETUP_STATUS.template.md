@@ -84,6 +84,7 @@ Estados: `pendiente` · `en curso` · `esperando a la persona` · `hecho` · `he
 | 7.2 | Secretos por Environment | persona | pendiente | | |
 | 7.3 | Hooks locales (husky, lint-staged) y de Claude Code | agente | pendiente | | |
 | 7.4 | Playwright con el smoke del login | agente | pendiente | | |
+| 7.5 | Versiones: `pnpm release`, check `version-nueva` y workflow `release` | agente | pendiente | | |
 | 8.1 | Feedback desde la app (opcional) | los dos | pendiente | | |
 | 9.1 | Notion para documentación pública (opcional) | los dos | pendiente | | |
 | 10.1 | Documentos base actualizados e issue “Bootstrap” en Linear | agente | pendiente | | |

@@ -301,6 +301,7 @@ Por qué está armado así:
 - **El SQL vive en `packages/db`** (`ping`), como el resto del acceso a datos: el handler no importa `drizzle-orm` ni escribe SQL.
 - **Una prueba por dependencia, con timeout.** Si una tarda, la respuesta no se cuelga. El error va al log y la respuesta solo dice qué falló, sin el mensaje de error.
 - **`env` en la respuesta.** Con mirar `/health` se sabe contra qué base corre cada deploy: prod en prod, dev en una preview, `local` en la máquina. Si una preview dice `prod`, la configuración está mal.
+- **La versión que corre** (`version.app` del producto y `version.id` del Worker) se suma con el binding `version_metadata`: [`VERSIONES.md`](VERSIONES.md), sección 3.
 - **Cada dependencia nueva suma su chequeo** acá: el R2 con un `head` de un objeto fijo, una API externa con su llamada más liviana, una cola con la hora de su último proceso. Para eso alcanza con otro `check(...)` y `ok = db.ok && r2.ok && …`.
 
 `APP_ENV` en los tipos del Worker:

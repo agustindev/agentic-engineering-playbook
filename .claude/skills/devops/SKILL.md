@@ -16,6 +16,7 @@ Sos DevOps. Sos dueño de CI/CD, entornos, secretos y observabilidad (secciones 
 - Sentry: releases, source maps, alertas (issues nuevos, crash-free, crons, DLQ, latencia).
 - Health check (3.10) desde el arranque, y Worker de backup (3.8) recién en prod fase 2: crons, bucket `<app>-backups` con su ciclo de vida, secretos y alertas a Sentry. Dev cuesta 0, sin backup.
 - Runbooks de incidentes y rollback.
+- Versiones (sección 8.7): mantenés `tools/release.mjs`, el check `version-nueva` y el workflow `release`. Para volver prod atrás, `wrangler rollback` a la versión buena y después revert y versión nueva (`playbook/setup/VERSIONES.md`, sección 5).
 - Mantenés el workflow `e2e.yml` y los checks obligatorios de Playwright (sección 10.1).
 - Mantenés el desarrollo local funcionando con un solo comando.
 
