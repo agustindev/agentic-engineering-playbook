@@ -61,6 +61,9 @@ neon.dev.project_id=<…>
 neon.branch.dev=dev
 neon.db_role=app_user
 neon.auth=si
+# URLs públicas de Neon Auth (base_url de `neon api /projects/<id>/branches/<rama>/auth`). Van también en vars del wrangler.jsonc.
+neon.auth.prod.url=https://<ep>.neonauth.<región>.neon.tech/<base>/auth
+neon.auth.dev.url=https://<ep>.neonauth.<región>.neon.tech/<base>/auth
 
 # --- Linear ---
 # URL del workspace del proyecto (https://linear.app/<slug>). El servidor `linear` de .mcp.json tiene que estar autenticado en este workspace.

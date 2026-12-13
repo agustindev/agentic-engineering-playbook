@@ -228,7 +228,7 @@ Este bloque tiene dos modos. En el **manual**, la persona hace cada paso en el p
 | 6.5 | Sacar la plataforma anterior (si se migra, por ejemplo Vercel) | persona | la app de esa plataforma ya no está instalada en la organización de GitHub; no quedan `vercel.json` ni `.vercel/` |
 | 6.6 | Dominio y DNS | persona | la zona está activa y el dominio responde con TLS |
 | 6.7 | Custom domains por entorno | los dos | `<dominio>`, `dev.<dominio>`, `api.<dominio>` responden |
-| 6.8 | Neon: proyectos dev y prod, roles y Neon Auth | los dos | dos proyectos, con `neon.project_id` (prod) y `neon.dev.project_id` (dev) en `infra.properties`; `packages/db/.neon` apunta a dev; el rol `app_user` sin `BYPASSRLS` existe en los dos, creado con SQL y no desde el panel (`BASE_DE_DATOS.md`, sección 2); el health check llega a la base (6.10) |
+| 6.8 | Neon: proyectos dev y prod, roles y Neon Auth | los dos | dos proyectos, con `neon.project_id` (prod) y `neon.dev.project_id` (dev) en `infra.properties`; `packages/db/.neon` apunta a dev; el rol `app_user` sin `BYPASSRLS` existe en los dos, creado con SQL y no desde el panel (`BASE_DE_DATOS.md`, sección 2); si la app tiene login, Neon Auth configurado en los dos (`WRANGLER_Y_NEON.md`, sección 2.1) y un login de prueba desde cada frontend responde `INVALID_EMAIL_OR_PASSWORD`, no `INVALID_ORIGIN`; el health check llega a la base (6.10) |
 | 6.9 | Hyperdrive, R2, colas y secretos | los dos | los IDs están en los `wrangler.jsonc`; los secretos, cargados por la persona |
 | 6.10 | Health check | agente | `GET /health` responde `200` con `"env":"prod"` en producción, `"env":"dev"` en una preview y `"env":"local"` en la máquina (`BASE_DE_DATOS.md`, secciones 6 y 9) |
 

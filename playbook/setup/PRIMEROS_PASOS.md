@@ -168,7 +168,8 @@ Ver las secciones 1, 8 y 9 de las guidelines.
 - [ ] Crear solo las piezas que se eligieron en el paso 2.
 - [ ] Hyperdrive, uno por entorno, desde *Hyperdrive → Create Configuration* o con `npx wrangler hyperdrive create <app>-db-dev --connection-string="..."` (verificado). Poner el ID en el `wrangler.jsonc` de cada Worker: el de prod en la raíz y el de dev en `env.dev`. La URL es la del rol `app_user`, directa (guidelines 8.2).
 - [ ] Crear por entorno los buckets de R2, las colas y lo que pida la arquitectura del producto.
-- [ ] Cargar los secretos de cada Worker con `wrangler secret put <NOMBRE> --env dev` (dev) y `wrangler secret put <NOMBRE>` (prod, la raíz): URL de Neon Auth, DSN de Sentry, clave de la API de Linear si hay feedback desde la app.
+- [ ] Cargar los secretos de cada Worker con `wrangler secret put <NOMBRE> --env dev` (dev) y `wrangler secret put <NOMBRE>` (prod, la raíz): DSN de Sentry, clave de la API de Linear si hay feedback desde la app.
+- [ ] La URL de Neon Auth de cada proyecto no es secreta: va en `vars` del `wrangler.jsonc` (prod en la raíz, dev en `env.dev`). Y Neon Auth configurado en los dos proyectos: método de login activo, dominios de confianza y `localhost` solo en dev ([`WRANGLER_Y_NEON.md`](WRANGLER_Y_NEON.md), sección 2.1).
 - [ ] Conectar cada Worker, de la API y de los frontends, a **Workers Builds** con el repo de GitHub, el directorio raíz y las rutas a vigilar (sección 8.5).
 - [ ] **Health check** (sección 3.10): el Worker con Cron en `apps/api/src/workers/crons`. Gratis.
 - [ ] **Backup** (sección 3.8): queda para **prod fase 2**, cuando el producto crece. Necesita Workers Paid (unos 5 USD por mes): el Worker en `apps/api/src/workers/backup`, el bucket `<app>-backups` con sus reglas de ciclo de vida y los secretos (clave de API de Neon y clave de cifrado). Dev no lleva backup y cuesta 0.

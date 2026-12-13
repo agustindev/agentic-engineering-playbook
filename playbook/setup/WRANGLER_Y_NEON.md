@@ -90,6 +90,38 @@ Se instala con npm (`npm i -g neonctl` o `npx neonctl`, **verificar el nombre de
 | `neon env pull` | Escribir las variables de la rama de dev (incluidas `DATABASE_URL` y `DATABASE_URL_UNPOOLED`) en `.env.local` | Desde `packages/db`: queda en `packages/db/.env.local`, que tiene que estar en `.gitignore`. Lo lee `drizzle.config.ts`. Son URLs del dueño de la base: para migraciones y seeds en local, **no** para Hyperdrive. |
 | `neon deploy` | Alias de `config apply`: aplica la política de `neon.ts` | Sin flags, al proyecto de `.neon` (dev). A prod: `neon deploy --project-id <proyecto de prod> --no-env-pull`, para que no escriba URLs de prod en `.env.local` (lo usó una sesión real; **verificar** con `--help`). |
 | `neon link` | Reemplaza a `set-context` (deprecado) para fijar el proyecto en la carpeta | |
+| `neon api <ruta>` | Llamar cualquier ruta de la API de Neon con la sesión del CLI | `neon api --list` lista las rutas y `neon api <ruta> -X <método> --describe` muestra el body, sin llamar. Así se configura Neon Auth (2.1). |
+
+### 2.1 Neon Auth: configuración por proyecto
+
+Activar Neon Auth (`auth: true` en `neon.ts`) no deja el login listo: los valores por defecto no sirven para una app real. Se revisa y se configura **en los dos proyectos**, con la rama principal de cada uno (`production` en prod, `dev` en dev). Los ids de rama salen de `neon branches list --project-id <proyecto>`.
+
+```bash
+A=/projects/<proyecto>/branches/<id de la rama>/auth
+
+neon api $A                        # base_url y jwks_url: la URL pública de Neon Auth (va a vars e infra.properties)
+neon api $A/email_and_password     # ¿está activo el método de login? ¿el alta está abierta?
+neon api $A/domains                # dominios de confianza
+neon api $A/allow_localhost        # ¿acepta orígenes localhost?
+
+# Activar email y contraseña; el alta, cerrada en prod (las cuentas las crea un admin) salvo que el producto pida registro abierto.
+neon api $A/email_and_password -X PATCH -F enabled=true -F disable_sign_up=true
+# Un dominio de confianza por frontend que hace login (la URL del Worker o el dominio propio).
+neon api $A/domains -X POST -f domain=https://<frontend> -f auth_provider=better_auth
+# localhost solo en dev.
+neon api $A/allow_localhost -X PATCH -F allow_localhost=false
+```
+
+| Configuración | Prod | Dev |
+|---|---|---|
+| Método de login (`email_and_password.enabled`, OAuth…) | activo | activo |
+| Alta de usuarios (`disable_sign_up`) | según el producto; en un backoffice, cerrada | según el producto |
+| Dominios de confianza | los frontends de prod | los frontends de dev (incluidas las previews que hagan login) |
+| `allow_localhost` | `false` | `true` |
+
+**Chequeo:** un login con credenciales falsas contra `<base_url>/sign-in/email`, con el header `Origin` de cada frontend, responde `401 INVALID_EMAIL_OR_PASSWORD`; con un origen que no está en la lista, `403 INVALID_ORIGIN`. Si responde que el método está deshabilitado, falta el paso de `email_and_password`.
+
+Con el alta cerrada, el primer usuario de prod se crea desde el panel de Neon (Auth → Users) o abriendo el alta un momento.
 
 ## 3. Trampas que ya nos pasaron
 
@@ -108,6 +140,12 @@ Se instala con npm (`npm i -g neonctl` o `npx neonctl`, **verificar el nombre de
 13. **`/health` decía `prod` en la máquina.** `wrangler dev` toma los `vars` de la raíz, que es prod. Arreglo: el script de dev pasa `--var APP_ENV:local` (`BASE_DE_DATOS.md`, sección 7).
 14. **Promover una versión de preview.** Con `env.preview`, las versiones de las ramas llevan los bindings de dev: si una se despliega (`wrangler versions deploy` o *Deploy* en el panel), prod queda contra la base de dev. Prod sale solo del deploy de `main`; el rollback es `wrangler rollback`.
 
+15. **Neon Auth "activado" pero sin poder loguearse.** El proyecto de prod tenía Neon Auth activo con el login por email y contraseña apagado, y ninguno de los dos proyectos tenía dominios de confianza: todo login desde el frontend volvía `INVALID_ORIGIN`. Además prod aceptaba orígenes `localhost`. Arreglo: la configuración de la sección 2.1 en los dos proyectos, con su chequeo.
+16. **URL de Neon Auth con `neon env pull` de prod.** Para leer la URL de Neon Auth de prod se pensó en `neon env pull --branch production`, que escribe las credenciales de la base de prod en `.env.local`. No hace falta: `neon api /projects/<proyecto>/branches/<rama>/auth` la devuelve sin credenciales. La URL es pública y va en `vars`, no en `wrangler secret`.
+17. **`infra.properties` desactualizado.** La URL de Neon Auth de dev anotada a mano quedó vieja (su JWKS daba 404) y la app de verdad usaba otra. Arreglo: en local, la URL sale del mismo `packages/db/.env.local` que la base (`NEON_AUTH_BASE_URL`, que escribe `neon env pull`), y la de `infra.properties` se verifica con `neon api …/auth`.
+18. **`pg` en Workers: error al cerrar.** Con `pg` sobre Hyperdrive, `client.end()` dejaba un error no manejado ("This socket has been closed") en cada request: pg-cloudflare emite `error` y el `Client` no tenía listener. Arreglo: `client.on("error", …)` en `connectDb` (guidelines, sección 14.8). Lo destaparon los tests contra la base real.
+19. **`@cloudflare/vitest-pool-workers` deprecado.** Pide Vitest 4 y no recibe más actualizaciones. Se usa `@cloudflare/vitest-plugin` (guidelines, sección 10), que soporta Vitest 5.
+
 ## 4. Qué va en cada lugar
 
 | Dato | Dónde |
@@ -116,4 +154,5 @@ Se instala con npm (`npm i -g neonctl` o `npx neonctl`, **verificar el nombre de
 | Connection strings de Neon | Las de dev del dueño: `packages/db/.env.local` (ignorado). Las de `app_user` para Hyperdrive: exportadas en la terminal de la persona solo mientras lo crea. Las de migración: secretos de GitHub. En Cloudflare, dentro de Hyperdrive |
 | Secretos de la app | `wrangler secret` (y `.dev.vars` local, ignorado) |
 | IDs: cuenta, Workers, Hyperdrive, Neon, Linear, Sentry | `infra.properties` (se commitea) |
+| URL de Neon Auth de cada proyecto (pública) | `vars` del `wrangler.jsonc` y `infra.properties`; en local, `packages/db/.env.local` |
 | IDs de bindings (Hyperdrive, KV, R2) | `wrangler.jsonc` de la app y `infra.properties` |
