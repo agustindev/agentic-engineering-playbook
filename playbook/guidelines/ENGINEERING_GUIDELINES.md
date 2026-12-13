@@ -72,7 +72,7 @@ Documentos relacionados: plantillas de arquitectura ([`PLANTILLAS.md`](../archit
 | IA | Proveedor a definir por proyecto, vía Cloudflare AI Gateway | Caché, logs, costos y límites de las llamadas a modelos. |
 | Notificaciones (opcional) | Resend (email), Firebase Cloud Messaging (push en Android) y APNs (push en iOS) | Se suman solo los canales que el producto usa, desde el catálogo `playbook/architecture/PROVEEDORES.md`. El envío sale de una cola, no del request. |
 
-El diagrama de cómo se conectan estas piezas está en `playbook/assets/infraestructura-v3.svg` (también arriba en el README).
+El diagrama de cómo se conectan estas piezas está en el README, sección “La infraestructura” (Mermaid).
 
 ### 1.2 Entornos
 

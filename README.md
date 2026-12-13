@@ -384,7 +384,7 @@ Si no está, abrí un [issue](https://github.com/agustindev/agentic-engineering-
 │  ├─ guidelines/ENGINEERING_GUIDELINES.md  → stack, patrones, seguridad, despliegue, testing, convenciones
 │  ├─ team/TEAM.md                   → roles, responsabilidades y flujo de trabajo del equipo
 │  ├─ team/CODE_REVIEW.md            → proceso de code review entre roles
-│  └─ assets/                        → diagramas (SVG; los del README están en Mermaid, en este archivo)
+│  └─ assets/                        → gráfico de costos (SVG); los diagramas del README están en Mermaid
 ├─ .claude/skills/<rol>/SKILL.md     → un skill por rol del equipo, más iniciar y actualizar-playbook
 ├─ .claude/settings.json + hooks/    → hooks de Claude Code: checks antes de terminar y bloqueo de --no-verify
 ├─ .husky/pre-commit, pre-push       → hooks de git: lint, typecheck y tests antes de commitear y de subir

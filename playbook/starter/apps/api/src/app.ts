@@ -50,7 +50,7 @@ v1.doc31('/openapi.json', (c) => ({
   servers: [{ url: `${new URL(c.req.url).origin}/v1` }],
 }))
 
-// Página de referencia de la API solo fuera de prod (en dev, detrás de Cloudflare Access).
+// Página de referencia de la API solo fuera de prod (en dev y en local).
 v1.get('/docs', async (c, next) => {
   if (c.env.APP_ENV === 'prod') return handleNotFound(c)
   return Scalar<AppEnv>({ url: '/v1/openapi.json', pageTitle: 'API · referencia' })(c, next)

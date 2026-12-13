@@ -93,7 +93,6 @@ checklist() {
   printf '| 10 | Build watch paths → Exclude | Build watch paths | vacío |\n'
   printf '| 11 | Preview URLs | Settings → Domains & Routes | Enable |\n'
   printf '| 12 | API token | al conectar el repo | el que crea Cloudflare en ese paso; no se pega ninguno |\n'
-  printf '| 13 | Cloudflare Access | — | no se activa |\n'
   [[ "$(jsonc_json "$cfg" | jq -r 'has("previews")')" == "true" ]] || printf '\n**Ojo:** apps/%s/wrangler.jsonc no tiene el bloque `previews`: dev (los Worker Previews) no tendría sus bindings. Ver CI_CD.md, sección 3.3.\n' "$app"
   grep -q '"upload:preview"' "$dir/package.json" 2>/dev/null || printf '\n**Ojo:** apps/%s/package.json no tiene el script `upload:preview` (`sh ../../scripts/upload-preview.sh`).\n' "$app"
   for aux in "$dir"/wrangler.*.jsonc; do
@@ -101,7 +100,7 @@ checklist() {
     printf '\nWorker auxiliar `%s` (%s): mismos campos 2, 3, 4, 7 a 10; deploy `npx wrangler deploy -c %s` y Preview command `npm run upload:preview -- -c %s`.\n' \
       "$(jsonc_field "$aux" name)" "$(basename "$aux")" "$(basename "$aux")" "$(basename "$aux")"
   done
-  printf '\nNo tocar **Disable builds**. Después: paso 6.4.4 (dev publicado desde develop) y 6.4.5 (la persona confirma estos 13 campos).\n'
+  printf '\nNo tocar **Disable builds**. Después: paso 6.4.4 (dev publicado desde develop) y 6.4.5 (la persona confirma estos campos).\n'
 }
 
 if [[ ${#apps[@]} -eq 0 ]]; then
@@ -193,5 +192,5 @@ fi
 # 5. Verificación: lo que dice la API no reemplaza la confirmación de la persona en el panel (paso 6.4.5).
 after="$(cf_api GET "$A/builds/workers/$tag")"
 if jq -e '.result.previews_enabled == true' <<<"$after" >/dev/null; then ok "Previews activadas."; else warn "Las previews no quedaron activadas."; fi
-ok "$name configurado por API. Igual pedile a la persona que confirme en el panel los 13 campos (paso 6.4.5):"
+ok "$name configurado por API. Igual pedile a la persona que confirme en el panel los campos de la ficha (paso 6.4.5):"
 checklist "$app"

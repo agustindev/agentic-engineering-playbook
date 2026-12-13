@@ -71,7 +71,7 @@ Recién con el relevamiento aprobado se elige la arquitectura, partiendo de las 
 - [ ] Decidir las **plataformas**: web, app móvil (Android nativo con Android Studio, iOS nativo o React Native para las dos), app de escritorio (Electron), extensión. El playbook define en detalle solo la web; lo demás queda en un ADR.
 - [ ] Decidir qué **piezas de Cloudflare** lleva el producto: Workers con archivos estáticos si tiene web; Workers, auth y Neon si tiene API o usuarios; Queues, Cron Triggers, R2, AI Gateway o Durable Objects según lo que haga (tabla del paso 2 de [`BOOTSTRAP_AGENT.md`](BOOTSTRAP_AGENT.md)).
 - [ ] Elegir los **proveedores opcionales** que haga falta, solo si el producto los usa ([`PROVEEDORES.md`](../architecture/PROVEEDORES.md)).
-- [ ] Escribir `playbook/architecture/README.md` (diseño inicial, partiendo del diagrama `playbook/assets/infraestructura-v3.svg`) y `playbook/adr/0001-stack-inicial.md`.
+- [ ] Escribir `playbook/architecture/README.md` (diseño inicial, partiendo del diagrama de infraestructura del README) y `playbook/adr/0001-stack-inicial.md`.
 
 **Cómo comprobar**
 - [ ] La arquitectura y el ADR `0001` están aprobados. Recién ahí se pasa a configurar.
