@@ -19,13 +19,13 @@ Todas usan el stack de las guidelines (sección 1.1). Los proveedores opcionales
 ## 3. App mobile (Android / iOS)
 
 - **Cuándo:** el producto se usa sobre todo desde el teléfono, o necesita cámara, notificaciones push o uso sin conexión.
-- **Componentes:** la misma API (Workers con Hono, Neon + Neon Auth). App en **React Native con Expo** para las dos plataformas con un solo código, o **nativa** (Android con Kotlin, iOS con Swift) si necesita mucho del hardware o rendimiento máximo. Push con FCM y APNs (opcionales).
+- **Componentes:** la misma API (Workers con Hono, Neon + Neon Auth). La tecnología de la app sale de la sección 7 (opciones de mobile): **nativa** (Android con Kotlin, iOS con Swift), **React Native con Expo**, la **web empaquetada con Capacitor** o una **PWA**. Push con FCM y APNs (opcionales).
 - **Notas:** la app no tiene lógica de negocio propia: consume la API. Versionar la API, porque hay versiones viejas instaladas. Sentry también en la app.
 
 ## 4. App de escritorio (Windows, Linux y macOS)
 
 - **Cuándo:** hace falta acceso al sistema de archivos, uso sin conexión o integración con el sistema operativo.
-- **Componentes:** **Electron** con el mismo frontend web (React o Vue) y la misma API.
+- **Componentes:** el mismo frontend web empaquetado con **Electron** (o **Tauri**, más liviano; sección 7) y la misma API.
 - **Notas:** firmar los instaladores de cada sistema y definir cómo se actualiza la app. Nada de secretos dentro de la app: todo pasa por la API.
 
 ## 5. Producto combinado (web + mobile y/o escritorio)
@@ -47,3 +47,36 @@ Los **archivos** (estudios, PDFs, imágenes, adjuntos, exportaciones) van a un b
 | Se usa sobre todo en el teléfono | 3 (con la API de la 2) |
 | Necesita correr como programa instalado | 4 (con la API de la 2) |
 | Va a estar en varias plataformas | 5 |
+
+## 6. Opciones de frontend web
+
+El framework del frontend **no viene fijo**: se elige en el paso 2 de la guía de arranque, con estos criterios, y queda en el ADR `0001` junto con el resto del stack. Los patrones de las guidelines (sección 4: estructura por feature, componentes sin fetch, TanStack Query, zod) valen igual para las dos opciones.
+
+| | **Vue** | **React** |
+|---|---|---|
+| Conviene si | El producto es acotado (ABMs, formularios, reportes) y se busca simple y rápido; equipo chico o que ya conoce Vue | El producto tiene un sistema de componentes amplio, pantallas muy interactivas, o necesita bibliotecas específicas que en React están más maduras |
+| A favor | Curva corta, menos decisiones (todo viene más integrado), plantillas legibles | El ecosistema más grande: componentes (shadcn/ui, Radix), grillas de datos, gráficos, editores, calendarios, mapas, y más bibliotecas de nicho por industria; comparte forma y código con React Native |
+| En contra | Menos bibliotecas de nicho y de componentes avanzados | Más decisiones que tomar (ruteo, estado, formularios); más fácil que cada uno lo haga distinto si no hay estándar (guidelines 4.6) |
+
+**Cómo se decide (lo hace el Arquitecto con la persona, a partir del relevamiento):**
+1. **Recorrer el documento funcional** (`playbook/business/FUNCIONAL.md`) módulo por módulo y caso de uso por caso de uso, y anotar los que dependen de una pieza de UI difícil: grilla editable con miles de filas, agenda o calendario de turnos, editor de texto rico, visor de imágenes o documentos especiales, mapas, firmas, gráficos complejos, drag and drop, trabajo sin conexión.
+2. **Buscar para cada una la biblioteca** en cada ecosistema: si existe, está mantenida y su licencia sirve. Si un módulo clave del negocio depende de una biblioteca que solo está bien resuelta en uno, eso decide.
+3. **Mirar las otras plataformas:** si va a haber app con React Native, React en la web permite compartir hooks, tipos y forma de trabajo; con Capacitor o Electron se reusa la web tal cual, sea cual sea el framework.
+4. **Mirar quién lo mantiene:** lo que el equipo ya domina pesa, salvo que el punto 2 diga otra cosa.
+5. **Sin una razón de los puntos 1 a 3, cualquiera de los dos sirve:** se elige el que el equipo prefiera y se anota por qué.
+
+Otras opciones (Svelte, Solid, Angular) se pueden proponer con un ADR, pero las guidelines solo traen el detalle de React y Vue. Para un sitio de contenido (plantilla 1), el framework importa poco: puede ser estático o prerenderizado con cualquiera de los dos.
+
+## 7. Opciones de mobile y escritorio
+
+| Plataforma | Opción | Conviene si | En contra |
+|---|---|---|---|
+| Mobile | **Nativa** (Android con Kotlin, iOS con Swift) | Uso intenso del hardware (cámara avanzada, Bluetooth, sensores), rendimiento máximo, experiencia 100 % nativa | Dos códigos y dos equipos |
+| Mobile | **React Native con Expo** | Una sola base de código con experiencia casi nativa; más todavía si la web es React | Módulos nativos a veces hay que escribirlos igual |
+| Mobile | **Web empaquetada con Capacitor** | La app es sobre todo la misma web (formularios, consultas) y se quiere estar en las tiendas con acceso a cámara, push y archivos; funciona con React o Vue | Se siente menos nativa en pantallas muy interactivas |
+| Mobile | **PWA** (la web instalable) | Alcanza con abrirla desde el teléfono, sin tiendas | Push y acceso al hardware limitados, sobre todo en iOS |
+| Escritorio | **Electron** | La misma web como app de Windows, macOS y Linux, con acceso al sistema de archivos; el más probado | Instaladores pesados |
+| Escritorio | **Tauri** | Lo mismo que Electron con instaladores mucho más livianos | Más joven; parte nativa en Rust |
+
+Todas usan la misma API y no llevan lógica de negocio propia. La elección queda en un ADR, como el framework web.
+

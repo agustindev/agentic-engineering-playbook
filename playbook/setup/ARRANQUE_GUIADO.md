@@ -177,7 +177,7 @@ Cada paso tiene un ID fijo, quién lo hace y cómo se verifica. El detalle de c�
 
 | ID | Paso | Quién | Cómo se verifica |
 |---|---|---|---|
-| 2.1 | Plantilla, plataformas y piezas elegidas | los dos | la persona eligió y quedó en “Datos del proyecto” |
+| 2.1 | Plantilla, plataformas, framework del frontend y piezas elegidas | los dos | la persona eligió y quedó en “Datos del proyecto”, con el porqué del framework |
 | 2.2 | `playbook/architecture/README.md` y ADR `0001` | los dos | los dos archivos existen y la persona los aprobó |
 
 **No se pasa al bloque 3 sin 1.2 y 2.2 en `hecho` o `hecho antes`.**

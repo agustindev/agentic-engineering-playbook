@@ -56,7 +56,7 @@ Los pasos, en orden:
 ## Stack y procesos
 
 **Stack que asume**
-- Frontend: React o Vue (Vite + TypeScript) en Cloudflare Workers con archivos estáticos.
+- Frontend: React o Vue (Vite + TypeScript) en Cloudflare Workers con archivos estáticos. El framework no viene fijo: se elige en el arranque según el producto. Mobile (nativo, React Native, Capacitor o PWA) y escritorio (Electron o Tauri) también son opciones.
 - Backend: Cloudflare Workers con Hono, Cron Triggers, Queues, R2 y Durable Objects.
 - Datos: Neon Postgres (pgvector + RLS) vía Hyperdrive.
 - Auth: Neon Auth; la API valida el JWT con `jose`.
