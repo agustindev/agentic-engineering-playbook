@@ -1,14 +1,14 @@
 # Workers Builds en el monorepo: ficha campo por campo
 
-Esta ficha dice **qué poner en cada campo del panel de Cloudflare** para que cada app del monorepo se construya y despliegue sola desde GitHub, con preview en cada rama. Se completa una vez por cada Worker (`<producto>-site`, `<producto>-backoffice`, `<producto>-api`, …). Es la configuración que funcionó en un proyecto real con npm workspaces y turbo.
+Esta ficha dice **qué poner en cada campo del panel de Cloudflare** para que cada app del monorepo se construya y despliegue sola desde GitHub, con preview en cada rama. Se completa una vez por cada Worker (`<producto>-site`, `<producto>-backoffice`, `<producto>-api`, …). Es la configuración probada en campo con npm workspaces y turbo.
 
 En el arranque guiado corresponde a los pasos 6.4 a 6.4.5 de [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md). El agente le dicta a la persona campo por campo, en este orden, y verifica cada uno antes de seguir.
 
-> **Esto se carga a mano, en el panel. Wrangler no lo hace.** Wrangler no tiene comandos para Workers Builds (Root directory, build, deploy, ramas, previews, watch paths) y el permiso de `wrangler login` no alcanza para la API de Builds. En un proyecto real, todos los campos de esta ficha se cargaron a mano en *Settings → Build*. Lo que sí hace el agente: correr [`scripts/cf-builds.sh`](scripts/README.md), que imprime esta tabla con los valores de cada Worker ya resueltos (desde `infra.properties`, el `wrangler.jsonc` y los `package.json`), dictarla y verificar.
+> **Esto se carga a mano, en el panel. Wrangler no lo hace.** Wrangler no tiene comandos para Workers Builds (Root directory, build, deploy, ramas, previews, watch paths) y el permiso de `wrangler login` no alcanza para la API de Builds. Probado en campo: todos los campos de esta ficha se cargan a mano en *Settings → Build*. Lo que sí hace el agente: correr [`scripts/cf-builds.sh`](scripts/README.md), que imprime esta tabla con los valores de cada Worker ya resueltos (desde `infra.properties`, el `wrangler.jsonc` y los `package.json`), dictarla y verificar.
 >
 > **Con el navegador (Claude in Chrome), el agente puede cargar los campos él mismo** en el panel, con la persona mirando y su sesión ya iniciada, y leer el log de un build que falla (sección 3.6 de [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md)). La persona confirma igual la checklist (6.4.5).
 >
-> Existe una vía por la API de Cloudflare, solo con un token que crea la persona con permiso de Workers Builds (sección 6 de [`CLOUDFLARE_AUTOMATIZADO.md`](CLOUDFLARE_AUTOMATIZADO.md)). **No está probada en una cuenta real**; aunque se use, la persona confirma después los 13 campos en el panel (paso 6.4.5).
+> Existe una vía por la API de Cloudflare, solo con un token que crea la persona con permiso de Workers Builds (sección 6 de [`CLOUDFLARE_AUTOMATIZADO.md`](CLOUDFLARE_AUTOMATIZADO.md)). **No está probada en una cuenta real**; aunque se use, la persona confirma después los campos de la ficha en el panel (paso 6.4.5).
 
 ## 1. Tres ideas antes de empezar
 
@@ -43,18 +43,19 @@ Reemplazá `<app>` por la carpeta de la app (`site`, `backoffice`, `api`) y `<sc
 | 4 | Build command (npm) | Settings → Build → Build configuration | `cd ../.. && npm ci && npm run build -w @<scope>/<app>` |
 | 4b | Build command (pnpm) | ídem | `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @<scope>/<app> build` |
 | 5 | Deploy command (producción) | Settings → Build → Build configuration | `npx wrangler deploy` |
-| 6 | Preview command (el de las otras ramas) | Settings → Build → Build configuration (la configuración base de los Previews) | `npm run upload:preview` en todas las apps (con pnpm también sirve, o `pnpm run upload:preview`). Cada app tiene `"upload:preview": "sh ../../scripts/upload-preview.sh"` (sección 3.3). Nunca `npx wrangler versions upload` |
+| 6 | Preview command (el de las otras ramas) | Settings → Build → Build configuration (la configuración base de los Previews) | `npm run upload:preview` en todas las apps (con pnpm también sirve, o `pnpm run upload:preview`). Cada app tiene `"upload:preview": "sh ../../scripts/upload-preview.sh"` ([`CI_CD.md`](CI_CD.md), sección 3.2). Nunca `npx wrangler versions upload` |
 | 7 | Production branch | Settings → Build → Branch control | `main` |
 | 8 | Builds for non-production branches (los builds de las otras ramas) | Settings → Build → Branch control | activados, todas las ramas |
 | 9 | Build watch paths, Include | Settings → Build → Build watch paths | `apps/<app>/*`, más `packages/<paquete>/*` por cada paquete del monorepo que use la app, más `package.json` y `package-lock.json` de la raíz (sección 3.1) |
 | 10 | Build watch paths, Exclude | ídem | vacío |
 | 11 | Preview URLs | Settings → Domains & Routes → Preview URLs | **Enable** (por defecto dice “Preview URLs are disabled”) |
 | 12 | API token | al conectar el repo | el que crea Cloudflare en ese paso; no se pega ninguno |
-| 13 | Cloudflare Access | — | no se activa: la autenticación la hace la app |
 
-### 3.1 Build watch paths: el ejemplo real
+No se usa Cloudflare Access: la autenticación es Neon Auth.
 
-Los watch paths dicen qué cambios disparan el build de ese Worker. Van **la carpeta de la app**, **cada paquete compartido que usa** (si cambia `packages/db`, el api se tiene que reconstruir) y **el `package.json` y el lockfile de la raíz** (un cambio de dependencias afecta a todas las apps). Así quedaron en un proyecto real:
+### 3.1 Build watch paths: el ejemplo
+
+Los watch paths dicen qué cambios disparan el build de ese Worker. Van **la carpeta de la app**, **cada paquete compartido que usa** (si cambia `packages/db`, el api se tiene que reconstruir) y **el `package.json` y el lockfile de la raíz** (un cambio de dependencias afecta a todas las apps). Probado en campo:
 
 | Worker | Include | Exclude |
 |---|---|---|
@@ -65,11 +66,11 @@ Los watch paths dicen qué cambios disparan el build de ese Worker. Van **la car
 
 ### 3.2 Workers auxiliares
 
-Workers auxiliares de `apps/api` (cron, colas): mismo Root directory `apps/api`, mismo build command que el api, y los comandos con `-c`: `npx wrangler deploy -c wrangler.<tipo>.jsonc` y Preview command `npm run upload:preview -- -c wrangler.<tipo>.jsonc`. Ojo: los Previews no corren crons ni consumen colas (guidelines, sección 8.3).
+Workers auxiliares de `apps/api` (cron, colas): mismo Root directory `apps/api`, mismo build command que el api, y los comandos con `-c`: `npx wrangler deploy -c wrangler.<tipo>.jsonc` y Preview command `npm run upload:preview -- -c wrangler.<tipo>.jsonc` (el de los crons es `wrangler.crons.jsonc`). Ojo: los Previews no corren crons ni consumen colas (guidelines, sección 8.3).
 
 ### 3.3 Los Previews y la base
 
-Los Worker Previews usan el bloque `previews` del `wrangler.jsonc`, no la raíz. Por eso el Worker de la api lleva ahí los bindings de dev (Hyperdrive `<producto>-db-dev`, `APP_ENV: "dev"`, la `NEON_AUTH_URL` de dev), y los frontends un `previews: {}` vacío. Todos tienen `preview_urls: true`. Los Previews **no heredan nada de la raíz**: cada binding y variable se repite en `previews` con su valor de dev. Se probó en un proyecto real: el Preview `dev` responde `/health` con `"env":"dev"` y la base de dev, y producción no cambia. El `wrangler.jsonc` completo y los límites (secretos propios, service bindings a prod, sin crons) están en [`CI_CD.md`](CI_CD.md), sección 3.3.
+Los Worker Previews usan el bloque `previews` del `wrangler.jsonc`, no la raíz. Por eso el Worker de la api lleva ahí los bindings de dev (Hyperdrive `<producto>-db-dev`, `APP_ENV: "dev"`, la `NEON_AUTH_URL` de dev), y los frontends un `previews: {}` vacío. Todos tienen `preview_urls: true`. Los Previews **no heredan nada de la raíz**: cada binding y variable se repite en `previews` con su valor de dev. Probado en campo: el Preview `dev` responde `/health` con `"env":"dev"` y la base de dev, y producción no cambia. El `wrangler.jsonc` completo y los límites (secretos propios, service bindings a prod, sin crons) están en [`CI_CD.md`](CI_CD.md), sección 3.3.
 
 Workers Builds copia la configuración de las otras ramas a cada Preview nuevo. Si se cambia después, hay que aplicarla también a los Previews que ya existen (por la API de Builds, `PATCH /builds/workers/<tag>?patch_existing_previews=true`, con un token de la persona; o a mano en cada uno).
 
@@ -84,7 +85,7 @@ El agente marca cada línea en `SETUP_STATUS.md` (pasos 6.4 a 6.4.5) con cómo l
 - [ ] Después de un push a `develop`, el Preview `dev` de la api responde `/health` con `"env":"dev"` (`node scripts/verify-deploy.mjs dev`, sección 3.3).
 - [ ] Preview URLs en Enable.
 - [ ] Build watch paths: Include con la carpeta de la app, sus paquetes, `package.json` y el lockfile; Exclude vacío.
-- [ ] La persona leyó en el panel los 13 campos de la tabla de `scripts/cf-builds.sh` para ese Worker y dijo que coinciden (paso 6.4.5).
+- [ ] La persona leyó en el panel los campos de la tabla de `scripts/cf-builds.sh` para ese Worker y dijo que coinciden (paso 6.4.5).
 - [ ] Un push a `main` que toca `apps/<app>` termina en verde y la URL de producción muestra el cambio.
 - [ ] Un push a `develop` termina en verde y `https://dev-<worker>.<subdominio>.workers.dev` muestra el cambio; producción sigue igual.
 - [ ] Un push que solo toca otra app no dispara el build de esta.

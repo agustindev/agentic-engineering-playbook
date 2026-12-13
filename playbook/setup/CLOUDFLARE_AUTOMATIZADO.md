@@ -4,7 +4,7 @@ Esta guía es para el **modo automatizado** del bloque 6 del arranque guiado. La
 
 Si la persona prefiere hacerlo a mano en el panel, la referencia es [`CLOUDFLARE_WORKERS_BUILDS.md`](CLOUDFLARE_WORKERS_BUILDS.md). Las dos llegan a la misma configuración.
 
-> **Workers Builds no se automatiza con Wrangler.** Wrangler no tiene comandos para el Root directory, el build, el deploy, las ramas, las previews ni los watch paths, y el permiso de `wrangler login` no alcanza para la API de Builds. En un proyecto real esos campos se cargaron todos a mano en el panel. En este modo el agente arma la checklist con los valores de cada Worker (`scripts/cf-builds.sh`) y la persona la carga y la confirma (sección 6).
+> **Workers Builds no se automatiza con Wrangler.** Wrangler no tiene comandos para el Root directory, el build, el deploy, las ramas, las previews ni los watch paths, y el permiso de `wrangler login` no alcanza para la API de Builds. Probado en campo: esos campos se cargan todos a mano en el panel. En este modo el agente arma la checklist con los valores de cada Worker (`scripts/cf-builds.sh`) y la persona la carga y la confirma (sección 6).
 
 > **Comandos:** qué hace cada comando de Wrangler y del CLI de Neon, cuándo usarlo y las trampas conocidas están en [`WRANGLER_Y_NEON.md`](WRANGLER_Y_NEON.md). Leela antes de empezar.
 
@@ -35,7 +35,7 @@ Reglas que no cambian en modo automatizado:
 
 El agente anota el nombre de la cuenta y su `account_id` (no es secreto) en `infra.properties` como `cloudflare.account_name` y `cloudflare.account_id`.
 
-**Fijá la cuenta en cada `wrangler.jsonc`** con `"account_id": "<account id>"`. En un proyecto real, `wrangler login` veía dos cuentas (la personal y la del proyecto) y un Hyperdrive quedó creado en la personal. Con `account_id` en cada `wrangler.jsonc` y `CLOUDFLARE_ACCOUNT_ID` exportada, ningún comando puede caer en otra cuenta. `scripts/cf-check.sh` lo comprueba.
+**Fijá la cuenta en cada `wrangler.jsonc`** con `"account_id": "<account id>"`. Lección de campo: si `wrangler login` ve dos cuentas (la personal y la del proyecto), un recurso puede quedar creado en la personal. Con `account_id` en cada `wrangler.jsonc` y `CLOUDFLARE_ACCOUNT_ID` exportada, ningún comando puede caer en otra cuenta. `scripts/cf-check.sh` lo comprueba.
 
 ## 3. Autenticación: el token
 
@@ -123,11 +123,11 @@ Y un `npx wrangler deploy`. Es lo mismo que el switch del panel (*Settings → D
 
 **Lo probado es el panel.** Wrangler no configura Workers Builds y el login de Wrangler no tiene permiso para su API. El camino normal:
 
-1. El agente corre `scripts/cf-builds.sh` (sin argumentos hace todas las apps). Imprime, por Worker, la tabla de 13 campos de [`CLOUDFLARE_WORKERS_BUILDS.md`](CLOUDFLARE_WORKERS_BUILDS.md) con los valores resueltos: nombre, repo, Root directory, build command, los dos deploy commands, rama, builds de otras ramas, watch paths Include y Exclude, Preview URLs, API token y Access. No necesita token.
+1. El agente corre `scripts/cf-builds.sh` (sin argumentos hace todas las apps). Imprime, por Worker, la tabla de [`CLOUDFLARE_WORKERS_BUILDS.md`](CLOUDFLARE_WORKERS_BUILDS.md), sección 3, con los valores resueltos: nombre, repo, Root directory, build command, los dos deploy commands, rama, builds de otras ramas, watch paths Include y Exclude, Preview URLs y API token. No necesita token.
 2. La persona carga cada campo en *Settings → Build* y en *Settings → Domains & Routes*, uno por mensaje.
-3. El agente hace la prueba de la rama (6.4.4) y la persona confirma, leyendo el panel, que los 13 campos coinciden (6.4.5).
+3. El agente hace la prueba de la rama (6.4.4) y la persona confirma, leyendo el panel, que los campos de la ficha coinciden (6.4.5).
 
-**La vía por API** (lo que sigue) sirve solo si la persona crea un token de **usuario** con permiso *Workers Builds Configuration: Edit* y lo carga en su terminal. **No se probó con una cuenta real.** `scripts/cf-builds.sh <app> --api` la intenta y, si falta el token o el permiso o Cloudflare rechaza el cambio, se detiene y muestra la checklist del panel. Aunque funcione, la persona igual confirma los 13 campos en el panel (6.4.5). Necesita que el Worker ya exista (sección 4).
+**La vía por API** (lo que sigue) sirve solo si la persona crea un token de **usuario** con permiso *Workers Builds Configuration: Edit* y lo carga en su terminal. **No se probó con una cuenta real.** `scripts/cf-builds.sh <app> --api` la intenta y, si falta el token o el permiso o Cloudflare rechaza el cambio, se detiene y muestra la checklist del panel. Aunque funcione, la persona igual confirma los campos de la ficha en el panel (6.4.5). Necesita que el Worker ya exista (sección 4).
 
 **Lo que sigue siendo del panel, una sola vez por organización de GitHub:** instalar la GitHub App de Cloudflare. *Workers & Pages → cualquier Worker → Settings → Builds → Connect → GitHub*, y autorizarla para la organización del repo. La API no puede hacer esto.
 
@@ -135,10 +135,12 @@ Y un `npx wrangler deploy`. Es lo mismo que el switch del panel (*Settings → D
 
 ```bash
 API=https://api.cloudflare.com/client/v4
-AUTH="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+# El token va por un archivo de configuración de curl (-K), no en los argumentos:
+# así no queda visible en la lista de procesos (bash o zsh). `scripts/cf-builds.sh --api` hace estas llamadas por vos.
+cfcurl() { curl -s -K <(printf 'header = "Authorization: Bearer %s"\n' "$CLOUDFLARE_API_TOKEN") "$@"; }
 
 # Tag del Worker (la API de Builds usa el tag, no el nombre)
-curl -s "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts" --header "$AUTH" \
+cfcurl "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts" \
   | jq -r '.result[] | select(.id=="<producto>-site") | .tag'
 
 # IDs de GitHub de la organización y del repo
@@ -146,7 +148,7 @@ gh api orgs/<org> --jq .id
 gh api repos/<org>/<repo> --jq .id
 
 # Build token: el que usa el build para deployar
-curl -s "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/tokens" --header "$AUTH" \
+cfcurl "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/tokens" \
   | jq '.result[] | {build_token_uuid, build_token_name}'
 ```
 
@@ -155,8 +157,8 @@ Si no hay ningún build token, la persona crea uno al conectar el primer Worker 
 ### 6.2 Conectar el Worker al repo
 
 ```bash
-curl -s "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers" \
-  --header "$AUTH" --header "Content-Type: application/json" \
+cfcurl "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers" \
+  --header "Content-Type: application/json" \
   --request POST --data '{
     "script_tag": "<tag>",
     "git_repository": {
@@ -189,22 +191,22 @@ curl -s "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers" \
 - La configuración base se copia solo a los Previews nuevos: para aplicar un cambio a los que ya existen (el `dev`), `PATCH /accounts/<id>/builds/workers/<tag>?patch_existing_previews=true` **(verificar** la ruta completa**)**.
 - `previews_enabled: true` es lo mismo que activar los builds de las otras ramas en *Branch control*.
 - **(verificar)** El formato exacto de los IDs (número o texto) y de `path_includes` no está en la documentación: probarlo con el primer Worker y corregir esta guía.
-- Con **Worker Previews**, el comando de las ramas tiene que crear Previews (`npx wrangler preview`): con `npx wrangler versions upload` el build falla (*“The name in your wrangler.jsonc file must match the name of your Worker”*). Probado en un proyecto real.
+- Con **Worker Previews**, el comando de las ramas tiene que crear Previews (`npx wrangler preview`): con `npx wrangler versions upload` el build falla (*“The name in your wrangler.jsonc file must match the name of your Worker”*). Probado en campo.
 
 ### 6.3 Verificar y corregir
 
 ```bash
 # Ver la configuración
-curl -s "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers/<tag>" --header "$AUTH" | jq
+cfcurl "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers/<tag>" | jq
 
 # Cambiar solo un campo (por ejemplo, el build command de producción)
-curl -s "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers/<tag>" \
-  --header "$AUTH" --header "Content-Type: application/json" --request PATCH \
+cfcurl "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers/<tag>" \
+  --header "Content-Type: application/json" --request PATCH \
   --data '{"production_settings": {"build_command": "cd ../.. && npm ci && npm run build -w @<scope>/site"}}'
 
 # Últimos builds y su log
-curl -s "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers/<tag>/builds" --header "$AUTH" | jq '.result[0]'
-curl -s "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/builds/<build_uuid>/logs" --header "$AUTH"
+cfcurl "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers/<tag>/builds" | jq '.result[0]'
+cfcurl "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/builds/<build_uuid>/logs"
 ```
 
 Prueba final, igual que en el panel: el agente pushea una rama de prueba, espera el build, comprueba en la lista de builds que terminó bien y que hay link de preview, y después borra la rama.
@@ -232,10 +234,9 @@ npx wrangler secret list                        # verificación: aparecen los no
 ### 8.1 Neon
 
 - **Región:** la más cercana a los usuarios. Para Argentina, **AWS São Paulo (`aws-sa-east-1`)**, no US East: la latencia a la base se nota en cada consulta.
-- La crea la persona en el panel de Neon, o el agente con la CLI de Neon si la persona cargó `NEON_API_KEY` en su terminal: `npx neonctl projects create --name <producto> --region-id aws-sa-east-1` **(verificar los flags con `npx neonctl projects create --help`)**.
-- **Dos proyectos, uno por entorno** (guidelines 8.2): `<producto>-prod`, con la rama `production`, y `<producto>-dev`, con la rama `dev`. Sus ids van a `infra.properties` como `neon.project_id` (prod) y `neon.dev.project_id` (dev). Neon Auth se activa en cada uno si la app lo usa, y se configura (método de login, dominios de confianza, `localhost` solo en dev) como dice la sección 2.1 de [`WRANGLER_Y_NEON.md`](WRANGLER_Y_NEON.md).
+- **Dos proyectos, uno por entorno** (guidelines 8.2): `<producto>-prod`, con la rama `production`, y `<producto>-dev`, con la rama `dev`. Los crea la persona en el panel de Neon, o el agente con la CLI de Neon si la persona cargó `NEON_API_KEY` en su terminal: `npx neonctl projects create --name <producto>-prod --region-id aws-sa-east-1` y lo mismo con `<producto>-dev` **(verificar los flags con `npx neonctl projects create --help`)**. Sus ids van a `infra.properties` como `neon.project_id` (prod) y `neon.dev.project_id` (dev). Neon Auth se activa en cada uno si la app lo usa, y se configura (método de login, dominios de confianza, `localhost` solo en dev) como dice la sección 2.1 de [`WRANGLER_Y_NEON.md`](WRANGLER_Y_NEON.md).
 - En los dos se crea el rol `app_user` **sin `BYPASSRLS`** (guidelines 7.1): Hyperdrive se conecta con ese rol.
-- `packages/db/.neon` apunta al proyecto de **dev**. Para aplicar `neon.ts` a prod: `neon deploy --project-id <proyecto de prod> --no-env-pull` (lo usó una sesión real; verificar con `--help`).
+- `packages/db/.neon` apunta al proyecto de **dev**. Para aplicar `neon.ts` a prod: `neon deploy --project-id <proyecto de prod> --no-env-pull` (probado en campo; verificar con `--help`).
 - La URL de `app_user` de cada proyecto, directa y sin pooler, la exporta la persona en **su** terminal como `DATABASE_URL_APP_USER_DEV` o `DATABASE_URL_APP_USER_PROD` solo para crear el Hyperdrive, y después hace `unset`. Nunca al chat ni a un archivo.
 
 ### 8.2 Hyperdrive
@@ -250,10 +251,10 @@ Usá la URL **directa, sin pooler**, del rol `app_user`: el pooling lo hace Hype
 ```jsonc
 {
   "compatibility_flags": ["nodejs_compat"],
+  "preview_urls": true,
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id de prod>" }],
-  "env": {
-    "preview": { "name": "<producto>-api", "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id de dev>" }] },
-    "dev": { "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id de dev>" }] }
+  "previews": {
+    "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id de dev>" }]
   }
 }
 ```
@@ -274,13 +275,18 @@ Hace que el Worker de la api corra cerca de la base en lugar de cerca del usuari
 
 ## 9. R2, colas y KV (si hacen falta)
 
+Uno por entorno: `<producto>-<recurso>` para prod y `<producto>-<recurso>-dev` para dev (guidelines, sección 1.2).
+
 ```bash
 npx wrangler r2 bucket create <producto>-archivos
+npx wrangler r2 bucket create <producto>-archivos-dev
 npx wrangler queues create <producto>-eventos
+npx wrangler queues create <producto>-eventos-dev
 npx wrangler kv namespace create <producto>-cache
+npx wrangler kv namespace create <producto>-cache-dev
 ```
 
-Cada comando imprime el bloque que va en el `wrangler.jsonc` de la app que lo usa. Verificación: `npx wrangler r2 bucket list`, `npx wrangler queues list`, `npx wrangler kv namespace list`.
+Cada comando imprime el bloque que va en el `wrangler.jsonc` de la app que lo usa: el de prod en la raíz y el de dev en `previews`. Los nombres van a `infra.properties` (`r2.bucket.prod` / `.dev`, `queue.<nombre>.prod` / `.dev`). Verificación: `npx wrangler r2 bucket list`, `npx wrangler queues list`, `npx wrangler kv namespace list`.
 
 ## 10. Dominio y DNS (opcional)
 
