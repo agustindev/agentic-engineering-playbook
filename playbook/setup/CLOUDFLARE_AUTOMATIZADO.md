@@ -211,21 +211,33 @@ Prueba final, igual que en el panel: el agente pushea una rama de prueba, espera
 
 ## 7. Secretos
 
-La persona escribe los valores en un archivo local **que no se commitea**, por ejemplo `apps/api/.secrets.dev.json` (y `.secrets.prod.json`), con este formato:
+Prod y dev tienen secretos **separados**: los de prod son del Worker; los de dev, del Worker Preview `dev` (no hereda los de prod, ver [`CI_CD.md`](CI_CD.md), sección 3.3). No hay Worker `-dev` ni `env.dev`: `wrangler secret bulk --env dev` no carga dev.
+
+La persona escribe los valores en un archivo local por entorno **que no se commitea**, por ejemplo `apps/api/.secrets.dev.json` y `apps/api/.secrets.prod.json`, con este formato:
 
 ```json
 { "NOMBRE_DEL_SECRETO": "valor" }
 ```
 
-El agente comprueba que el archivo esté ignorado (`git check-ignore apps/api/.secrets.dev.json`), lo carga sin leerlo y lo borra si la persona quiere:
+El agente los carga con el script, que comprueba que el archivo esté ignorado, muestra solo los nombres, pregunta y verifica:
 
 ```bash
-cd apps/api
-npx wrangler secret bulk .secrets.dev.json      # o: npx wrangler secret put NOMBRE (la persona escribe el valor)
-npx wrangler secret list                        # verificación: aparecen los nombres, nunca los valores
+playbook/setup/scripts/cf-secrets.sh api apps/api/.secrets.prod.json prod   # Worker de prod
+playbook/setup/scripts/cf-secrets.sh api apps/api/.secrets.dev.json dev     # Worker Preview "dev"
 ```
 
-`secret bulk` acepta JSON o formato `.env` y hasta 100 secretos por comando.
+Lo que corre por debajo, desde `apps/api`:
+
+```bash
+# prod
+npx wrangler secret bulk .secrets.prod.json        # o: npx wrangler secret put NOMBRE (la persona escribe el valor)
+npx wrangler secret list                           # verificación: aparecen los nombres, nunca los valores
+# dev (el Preview "dev" tiene que existir: paso 6.4.4; cargar secretos crea un deployment nuevo del Preview)
+npx wrangler preview secret bulk .secrets.dev.json --name dev   # o: npx wrangler preview secret put NOMBRE --name dev
+npx wrangler preview secret list --name dev
+```
+
+`secret bulk` acepta JSON o formato `.env` y hasta 100 secretos por comando. `wrangler preview secret` está en beta abierta (sintaxis revisada con `--help` de wrangler 4.173). Después de cargarlos, el archivo se puede borrar.
 
 ## 8. Neon y Hyperdrive
 
