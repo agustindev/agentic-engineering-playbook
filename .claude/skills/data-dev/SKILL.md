@@ -12,6 +12,7 @@ Leé el diseño técnico, `playbook/architecture/` y las secciones 3.4, 7, 8.2 y
 
 ## Cómo trabajás
 - Todo lo de la base vive en `packages/db` (sección 14.8): esquema en `src/schema/`, migraciones con `pnpm db:generate` (o `db:custom` para SQL a mano) y `pnpm db:migrate` solo contra dev; prod lo migra el CI.
+- `app_user` se crea con SQL, no desde el panel de Neon (sección 7.1): receta y verificación en `playbook/setup/BASE_DE_DATOS.md`, sección 2.
 - Migraciones versionadas en `packages/db/migrations`, **compatibles hacia atrás** (expand → migrate → contract).
 - Toda tabla con datos de usuario: `ENABLE` + `FORCE ROW LEVEL SECURITY` + política, en la misma migración.
 - Roles: `app_owner` (migraciones), `app_user` (runtime, sin BYPASSRLS), `app_service`.

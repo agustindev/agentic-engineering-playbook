@@ -61,6 +61,13 @@ watch_paths_for() {
   printf '%s' "$out"
 }
 
+# Deploy de las otras ramas: con env.preview en el wrangler.jsonc (Workers con bindings de datos, como la api),
+# las previews usan los bindings de dev; si no, la raíz (BASE_DE_DATOS.md, sección 4).
+preview_cmd_for() {
+  if grep -Eq '"preview"[[:space:]]*:[[:space:]]*\{' "$1"; then printf 'npx wrangler versions upload --env preview'
+  else printf 'npx wrangler versions upload'; fi
+}
+
 # Imprime la checklist del panel para una app, con los valores ya resueltos.
 checklist() {
   local app="$1" dir cfg name pkg repo acct wp bc aux
@@ -81,7 +88,7 @@ checklist() {
   printf '| 3 | Root directory | Build configuration (al crear: Advanced settings → Path) | `apps/%s` |\n' "$app"
   printf '| 4 | Build command | Build configuration | `%s` |\n' "$bc"
   printf '| 5 | Deploy command | Build configuration | `npx wrangler deploy` |\n'
-  printf '| 6 | Non-production branch deploy command | Build configuration | `npx wrangler versions upload` |\n'
+  printf '| 6 | Non-production branch deploy command | Build configuration | `%s` |\n' "$(preview_cmd_for "$cfg")"
   printf '| 7 | Production branch | Branch control | `%s` |\n' "$branch"
   printf '| 8 | Builds for non-production branches | Branch control | activado (todas las ramas) |\n'
   printf '| 9 | Build watch paths → Include | Build watch paths | %s |\n' "$(sed -E 's/([^,]+)/`\1`/g; s/,/, /g' <<<"$wp")"
@@ -156,7 +163,7 @@ build_cmd="$(build_cmd_for "$pkg")"
 paths_json="$(watch_paths_for "$app" | jq -R 'split(",")')"
 settings() { jq -n --arg b "$build_cmd" --arg d "$1" --arg r "apps/$app" --argjson p "$paths_json" --arg t "$bt" \
   '{build_command:$b, deploy_command:$d, root_directory:$r, path_includes:$p, path_excludes:[], build_token_uuid:$t}'; }
-prod="$(settings "npx wrangler deploy")"; prev="$(settings "npx wrangler versions upload")"
+prod="$(settings "npx wrangler deploy")"; prev="$(settings "$(preview_cmd_for "$root/apps/$app/wrangler.jsonc")")"
 
 # 4. ¿Ya está conectado?
 if current="$(cf_api GET "$A/builds/workers/$tag" 2>/dev/null)" && [[ "$(jq -r '.result // empty' <<<"$current")" != "" ]]; then

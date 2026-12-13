@@ -41,7 +41,7 @@ Reemplazá `<app>` por la carpeta de la app (`site`, `backoffice`, `api`) y `<sc
 | 4 | Build command (npm) | Settings → Build → Build configuration | `cd ../.. && npm ci && npm run build -w @<scope>/<app>` |
 | 4b | Build command (pnpm) | ídem | `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @<scope>/<app> build` |
 | 5 | Deploy command (producción) | Settings → Build → Build configuration | `npx wrangler deploy` |
-| 6 | Non-production branch deploy command (el deploy de las otras ramas) | Settings → Build → Build configuration | `npx wrangler versions upload` |
+| 6 | Non-production branch deploy command (el deploy de las otras ramas) | Settings → Build → Build configuration | `npx wrangler versions upload --env preview` en los Workers con bindings de datos (la api, sección 3.3); `npx wrangler versions upload` en los frontends sin bindings |
 | 7 | Production branch | Settings → Build → Branch control | `main` |
 | 8 | Builds for non-production branches (los builds de las otras ramas) | Settings → Build → Branch control | activados, todas las ramas |
 | 9 | Build watch paths, Include | Settings → Build → Build watch paths | `apps/<app>/*`, más `packages/<paquete>/*` por cada paquete del monorepo que use la app, más `package.json` y `package-lock.json` de la raíz (sección 3.1) |
@@ -67,7 +67,7 @@ Workers auxiliares de `apps/api` (cron, colas): mismo Root directory `apps/api`,
 
 ### 3.3 Las previews y la base
 
-**Pendiente, a resolver en cada proyecto: las previews usan los bindings de prod.** El build de las ramas (`npx wrangler versions upload`, sin `--env`) toma la raíz del `wrangler.jsonc`, que es prod: una preview de la api lee y escribe la base de prod a través del Hyperdrive de prod (y usa el R2 y las colas de prod). El playbook todavía no tiene una receta probada para que usen dev. Hasta que el proyecto lo resuelva y lo anote en un ADR, tené en cuenta que probar en una preview es probar contra prod.
+Sin `--env`, `npx wrangler versions upload` toma la raíz del `wrangler.jsonc`, que es prod: la preview de la api leería y escribiría la base de prod. Por eso el Worker de la api tiene un `env.preview` con el **mismo `name`** y los bindings de dev (Hyperdrive `<producto>-db-dev`, `APP_ENV: "dev"`), y su campo 6 es `npx wrangler versions upload --env preview`. Se probó en un proyecto real: la preview responde `/health` con `"env":"dev"` y producción no cambia. El `wrangler.jsonc` completo, los límites (secretos, no promover una versión de preview) y cómo verificarlo están en [`BASE_DE_DATOS.md`](BASE_DE_DATOS.md), sección 4.
 
 ## 4. Checklist de verificación
 
@@ -76,7 +76,8 @@ El agente marca cada línea en `SETUP_STATUS.md` (pasos 6.4 a 6.4.5) con cómo l
 - [ ] El nombre del Worker es igual al `name` del `wrangler.jsonc` (`npx wrangler deployments list` desde `apps/<app>` responde).
 - [ ] Root directory `apps/<app>` y el build command arranca con `cd ../..` (la persona lo confirma leyendo el panel).
 - [ ] El deploy de producción es `npx wrangler deploy`, no `npx wrangler preview` ni otro valor por defecto.
-- [ ] Builds de otras ramas activados y su deploy es `npx wrangler versions upload`.
+- [ ] Builds de otras ramas activados y su deploy es `npx wrangler versions upload` (con `--env preview` en la api).
+- [ ] La preview de la api responde `/health` con `"env":"dev"` (sección 3.3).
 - [ ] Preview URLs en Enable.
 - [ ] Build watch paths: Include con la carpeta de la app, sus paquetes, `package.json` y el lockfile; Exclude vacío.
 - [ ] La persona leyó en el panel los 13 campos de la tabla de `scripts/cf-builds.sh` para ese Worker y dijo que coinciden (paso 6.4.5).
