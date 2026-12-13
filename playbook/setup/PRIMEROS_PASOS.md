@@ -114,7 +114,8 @@ Linear es la fuente única del trabajo: los specs y los issues viven en Linear, 
 4. [ ] **Automatizar estados.** *Settings del team → Issues → Rules → Pull request and commit automations* (verificado): PR abierto → **En revisión**; merge → **En QA**. Linear tiene reglas por rama destino (*branch-specific rules*, verificado en la guía de GitHub de Linear): usarlas para que el merge a `develop` lleve a **En QA**, y no a Hecho. Si no se configuran, QA mueve el issue a mano.
 
 **Conectar Claude (MCP de Linear)**
-- [ ] En Claude Code: `claude mcp add --transport http linear-server https://mcp.linear.app/mcp` y después `/mcp` en una sesión para autenticarse (OAuth) (verificado en la documentación de Linear).
+- [ ] En Claude Code: el servidor `linear` ya viene en `.mcp.json`, en la raíz del repo: abrí Claude Code en el repo, aprobá el servidor y corré `/mcp` para autenticarte (OAuth) **eligiendo el workspace de este proyecto**. No uses para el proyecto el conector de Linear de claude.ai: admite un solo workspace por cuenta, y como cada proyecto tiene su workspace, chocaría con el de otro proyecto. El servidor de `.mcp.json` tiene su propio login, aparte del conector.
+- [ ] Comprobar que el agente ve el workspace correcto: con el servidor `linear`, `get_workspace` tiene que devolver el workspace que figura en `linear.workspace` de `infra.properties`.
 - [ ] Opcional: una rutina del asistente que revise Linear cada hora y avise qué cambió o qué espera aprobación.
 
 **Cómo comprobar**

@@ -186,6 +186,7 @@ curl -s "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers" \
 ```
 
 - Mismo build command en producción y en previews; solo cambia el deploy command.
+- El ejemplo es el `site`, sin bindings. En la api, `previews_base_config.deploy_command` es `npx wrangler versions upload --env preview`, para que las previews usen la base de dev ([`BASE_DE_DATOS.md`](BASE_DE_DATOS.md), sección 4).
 - `previews_enabled: true` es lo mismo que activar los builds de las otras ramas en *Branch control*.
 - **(verificar)** El formato exacto de los IDs (número o texto) y de `path_includes` no está en la documentación: probarlo con el primer Worker y corregir esta guía.
 - En el modelo nuevo de **Worker Previews**, Cloudflare propone `npx wrangler preview` como comando de las previews (crea una preview con link fijo por rama). La configuración que se probó en un proyecto real es `npx wrangler versions upload` con las Preview URLs activadas; si se cambia, actualizar esta guía y la ficha.
@@ -250,13 +251,16 @@ Usá la URL **directa, sin pooler**, del rol `app_user`: el pooling lo hace Hype
 {
   "compatibility_flags": ["nodejs_compat"],
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id de prod>" }],
-  "env": { "dev": { "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id de dev>" }] } }
+  "env": {
+    "preview": { "name": "<producto>-api", "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id de dev>" }] },
+    "dev": { "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id de dev>" }] }
+  }
 }
 ```
 
 Verificación: `npx wrangler hyperdrive list` muestra las dos, y el health check de la api llega a la base.
 
-**Pendiente, a resolver en cada proyecto: las previews usan los bindings de prod.** El build de las ramas (`npx wrangler versions upload`, sin `--env`) toma la raíz del `wrangler.jsonc`, que es prod: una preview de la api lee y escribe la base de prod a través del Hyperdrive de prod (y usa el R2 y las colas de prod). El playbook todavía no tiene una receta probada para que usen dev. Hasta que el proyecto lo resuelva y lo anote en un ADR, tené en cuenta que probar en una preview es probar contra prod.
+**Las previews de la api usan el Hyperdrive de dev** a través de `env.preview`, un entorno con el mismo `name` que la raíz y los bindings de dev, y con `npx wrangler versions upload --env preview` como deploy de las otras ramas en Workers Builds. Receta completa y verificación: [`BASE_DE_DATOS.md`](BASE_DE_DATOS.md), sección 4.
 
 ### 8.3 Smart Placement (opcional, en la api)
 

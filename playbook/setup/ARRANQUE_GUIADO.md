@@ -186,7 +186,7 @@ Notas del bloque:
 | ID | Paso | Quién | Cómo se verifica |
 |---|---|---|---|
 | 4.1 | Workspace y team propios, con Triage | persona | confirma la persona; en 4.2 se lista el team |
-| 4.2 | MCP de Linear conectado | persona | el agente lista los teams del workspace con el MCP |
+| 4.2 | MCP de Linear conectado | persona | con el servidor `linear` de `.mcp.json`, `get_workspace` devuelve el workspace de `linear.workspace` (`infra.properties`) y el agente lista sus teams |
 | 4.3 | Estados (guidelines 18.2) | los dos | el MCP lista los estados del team y coinciden con 18.2 |
 | 4.4 | Labels (18.5) | agente | el MCP lista los labels y están todos |
 | 4.5 | Project Operación y mantenimiento | agente | el MCP lo encuentra |
@@ -221,22 +221,22 @@ Este bloque tiene dos modos. En el **manual**, la persona hace cada paso en el p
 | 6.3 | Un Worker por app en Cloudflare | los dos | `npx wrangler deployments list` desde cada app responde |
 | 6.4 | Cada Worker conectado a GitHub con Workers Builds | persona | un push que toca `apps/<app>` dispara el build de ese Worker y termina en verde |
 | 6.4.1 | Build de producción de cada Worker | persona | la persona confirma en *Settings → Build*: Root directory `apps/<app>`, el build command con `cd ../..`, Production branch `main` y Deploy command `npx wrangler deploy`; un push a `main` despliega |
-| 6.4.2 | Builds de las ramas que no son `main` | persona | la persona confirma en *Settings → Build → Branch control* que los builds de otras ramas están activos y que el deploy de esas ramas es `npx wrangler versions upload` |
+| 6.4.2 | Builds de las ramas que no son `main` | persona | la persona confirma en *Settings → Build → Branch control* que los builds de otras ramas están activos y que el deploy de esas ramas es `npx wrangler versions upload` (en la api, `npx wrangler versions upload --env preview`, para que use la base de dev) |
 | 6.4.3 | Preview URLs activas | persona | en *Settings → Domains & Routes → Preview URLs* ya no dice “Preview URLs are disabled” |
 | 6.4.4 | Prueba de preview con una rama | los dos | el agente pushea una rama de prueba; en *Deployments* aparece la versión con su link de preview, el link abre la app y producción no cambió. Después se borra la rama |
 | 6.4.5 | Checklist de Workers Builds confirmada, Worker por Worker | persona | el agente muestra la tabla de `scripts/cf-builds.sh` y la persona, leyendo el panel, dice que los 13 campos coinciden (incluidos Build watch paths Include y Exclude); un push que solo toca otra app no dispara el build de este Worker |
 | 6.5 | Sacar la plataforma anterior (si se migra, por ejemplo Vercel) | persona | la app de esa plataforma ya no está instalada en la organización de GitHub; no quedan `vercel.json` ni `.vercel/` |
 | 6.6 | Dominio y DNS | persona | la zona está activa y el dominio responde con TLS |
 | 6.7 | Custom domains por entorno | los dos | `<dominio>`, `dev.<dominio>`, `api.<dominio>` responden |
-| 6.8 | Neon: proyectos dev y prod, roles y Neon Auth | los dos | dos proyectos, con `neon.project_id` (prod) y `neon.dev.project_id` (dev) en `infra.properties`; `packages/db/.neon` apunta a dev; el rol `app_user` sin `BYPASSRLS` existe en los dos; si la app tiene login, Neon Auth configurado en los dos (`WRANGLER_Y_NEON.md`, sección 2.1) y un login de prueba desde cada frontend responde `INVALID_EMAIL_OR_PASSWORD`, no `INVALID_ORIGIN`; el health check llega a la base (6.10) |
+| 6.8 | Neon: proyectos dev y prod, roles y Neon Auth | los dos | dos proyectos, con `neon.project_id` (prod) y `neon.dev.project_id` (dev) en `infra.properties`; `packages/db/.neon` apunta a dev; el rol `app_user` sin `BYPASSRLS` existe en los dos, creado con SQL y no desde el panel (`BASE_DE_DATOS.md`, sección 2); si la app tiene login, Neon Auth configurado en los dos (`WRANGLER_Y_NEON.md`, sección 2.1) y un login de prueba desde cada frontend responde `INVALID_EMAIL_OR_PASSWORD`, no `INVALID_ORIGIN`; el health check llega a la base (6.10) |
 | 6.9 | Hyperdrive, R2, colas y secretos | los dos | los IDs están en los `wrangler.jsonc`; los secretos, cargados por la persona |
-| 6.10 | Health check | agente | el endpoint de salud de dev responde y llega a Neon |
+| 6.10 | Health check | agente | `GET /health` responde `200` con `"env":"prod"` en producción, `"env":"dev"` en una preview y `"env":"local"` en la máquina (`BASE_DE_DATOS.md`, secciones 6 y 9) |
 
 **Pasos 6.4 a 6.4.5: seguí la ficha [`CLOUDFLARE_WORKERS_BUILDS.md`](CLOUDFLARE_WORKERS_BUILDS.md)** campo por campo, en su orden, un campo por mensaje, y verificá con su checklist. **Estos pasos son de la persona en los dos modos: Wrangler no configura Workers Builds** y el permiso de `wrangler login` no alcanza para su API. Corré `scripts/cf-builds.sh` para tener los 13 campos de cada Worker con sus valores ya resueltos y dictalos desde ahí. Tiene dónde está cada campo en el panel, el valor exacto para copiar y los errores típicos con cómo se ven en el log. Lo esencial:
 
 - Una **preview** es una versión de la app construida desde una rama que no es `main`, con su propio link, para probarla sin tocar producción. El estándar es preview en cada rama.
 - **Root directory** `apps/<app>`. Como el lockfile está en la raíz, el **build command** sube primero: `cd ../.. && npm ci && npm run build -w @<scope>/<app>`. Es **el mismo** para producción y para las previews.
-- Solo cambia el **deploy command**: `npx wrangler deploy` en `main`, `npx wrangler versions upload` en las otras ramas.
+- Solo cambia el **deploy command**: `npx wrangler deploy` en `main`, `npx wrangler versions upload` en las otras ramas. En la api es `npx wrangler versions upload --env preview`: así la preview usa el Hyperdrive de dev y no el de prod ([`BASE_DE_DATOS.md`](BASE_DE_DATOS.md), sección 4).
 - Builds de otras ramas activados en *Branch control* y **Preview URLs en Enable** en *Settings → Domains & Routes* (vienen apagadas).
 - **Build watch paths, Include:** la carpeta de la app (`apps/<app>/*`), cada paquete que usa (`packages/db/*`) y `package.json` y `package-lock.json` de la raíz. Exclude vacío.
 - **No toques “Disable builds”**: apaga todos los deploys.
@@ -244,13 +244,13 @@ Este bloque tiene dos modos. En el **manual**, la persona hace cada paso en el p
 
 **Modo automatizado: seguí [`CLOUDFLARE_AUTOMATIZADO.md`](CLOUDFLARE_AUTOMATIZADO.md).** Antes de crear nada, 6.0 y 6.0.1 tienen que estar `hecho`. Después el agente hace con Wrangler y la API los pasos 6.3 (deploy inicial), 6.4.4 (rama de prueba), 6.7 (custom domains en `wrangler.jsonc`) y 6.9 (Hyperdrive, R2, colas, KV y secretos desde un archivo local ignorado). Siguen siendo de la persona: la cuenta, el token, la GitHub App, **toda la configuración de Workers Builds (6.4 a 6.4.3, cargada en el panel con la checklist de `cf-builds.sh`) y su confirmación (6.4.5)**, los valores de los secretos, la connection string de Neon y los nameservers del dominio. El agente nunca pide un token, una contraseña o una connection string en el chat y nunca los escribe en el repo ni en este registro; en la columna **Cómo se verificó** de `SETUP_STATUS.md` anota “automatizado” y lo que comprobó.
 
-Antes de correr comandos, el agente lee [`WRANGLER_Y_NEON.md`](WRANGLER_Y_NEON.md): qué hace cada comando de Wrangler y de Neon y las trampas conocidas (cuenta equivocada, URL con pooler, secretos en el repo). Para cada paso hay un script en [`scripts/`](scripts/README.md): `cf-check.sh` (6.0, 6.0.1), `cf-workers.sh` (6.3), `cf-builds.sh` (6.4 a 6.4.5: imprime la checklist del panel; con `--api` intenta la API, sin probar), `neon-hyperdrive.sh` (6.8, 6.9) y `cf-secrets.sh` (6.9). Preguntan antes de crear, se pueden correr dos veces, nunca imprimen secretos y van completando `infra.properties`.
+Para la base (6.8 a 6.10), el ejemplo completo y verificado es [`BASE_DE_DATOS.md`](BASE_DE_DATOS.md): dos proyectos de Neon, `app_user` por SQL, un Hyperdrive por entorno, previews contra dev, `packages/db` y `/health`. Antes de correr comandos, el agente lee [`WRANGLER_Y_NEON.md`](WRANGLER_Y_NEON.md): qué hace cada comando de Wrangler y de Neon y las trampas conocidas (cuenta equivocada, URL con pooler, secretos en el repo). Para cada paso hay un script en [`scripts/`](scripts/README.md): `cf-check.sh` (6.0, 6.0.1), `cf-workers.sh` (6.3), `cf-builds.sh` (6.4 a 6.4.5: imprime la checklist del panel; con `--api` intenta la API, sin probar), `neon-hyperdrive.sh` (6.8, 6.9) y `cf-secrets.sh` (6.9). Preguntan antes de crear, se pueden correr dos veces, nunca imprimen secretos y van completando `infra.properties`.
 
 Neon (6.8) y lo que depende de la base (6.9, 6.10) pueden quedar `después` mientras se arma el resto: lo decide la persona.
 
 **6.8, dónde corre el CLI de Neon:** `neon init` y `neon env pull` se corren **desde `packages/db`**, no desde la raíz (guidelines, sección 14.8). `neon init` se hace con el proyecto de **dev** (`--project-id <proyecto de dev> --branch dev`): en la máquina no hay credenciales de prod, y a prod `neon.ts` se aplica con `neon deploy --project-id <proyecto de prod> --no-env-pull`. Así `.neon`, `neon.ts` y el `.env.local` con las URLs de la base quedan en el paquete de la base: `neon.ts` se commitea y los otros dos están en `.gitignore`. La prueba de 6.8 suma `pnpm db:migrate` contra la rama de dev, que tiene que terminar sin error.
 
-**6.9, Hyperdrive:** uno por entorno, con la URL del rol `app_user` (no la de `neon env pull`), que la persona exporta en su terminal solo para correr `scripts/neon-hyperdrive.sh dev` o `prod`. El de prod va en la raíz del `wrangler.jsonc` de la api y el de dev en `env.dev`. **Pendiente por proyecto:** las previews de las ramas usan la raíz, o sea el Hyperdrive de prod; anotalo en las notas de `SETUP_STATUS.md` y no lo des por resuelto (guidelines 8.2).
+**6.9, Hyperdrive:** uno por entorno, con la URL del rol `app_user` (no la de `neon env pull`), que la persona exporta en su terminal solo para correr `scripts/neon-hyperdrive.sh dev` o `prod`. El de prod va en la raíz del `wrangler.jsonc` de la api y el de dev en `env.preview` (mismo `name` que la raíz; lo usan las previews) y en `env.dev` si el proyecto usa `develop`. El deploy de las otras ramas del Worker de la api pasa a `npx wrangler versions upload --env preview` (guidelines 8.2; `BASE_DE_DATOS.md`, sección 4).
 
 ### Bloques 7 a 12
 
@@ -283,7 +283,7 @@ Cada proyecto lleva **su copia** del playbook (no un submódulo): así cualquier
 | `playbook/architecture/PLANTILLAS.md`, `PROVEEDORES.md`, `COSTOS.md` | `playbook/architecture/README.md` (la arquitectura de este producto) |
 | `playbook/adr/0000-plantilla.md` | `playbook/adr/0001-…` en adelante |
 | `playbook/business/FUNCIONAL.md` solo si sigue siendo la plantilla sin completar | `playbook/business/README.md` y el funcional ya completado |
-| `.claude/skills/`, `.claude/hooks/`, `.claude/settings.json` | `.claude/settings.local.json` y skills propios del proyecto |
+| `.claude/skills/`, `.claude/hooks/`, `.claude/settings.json`, `.mcp.json` | `.claude/settings.local.json` y skills propios del proyecto |
 | `.husky/`, `.github/pull_request_template.md` | workflows de `.github/workflows/`, `package.json`, código |
 
 ### 7.2 Cómo se actualiza
