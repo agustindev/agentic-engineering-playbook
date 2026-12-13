@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
-"""Genera los diagramas del README del playbook (SVG, tema oscuro).
+"""Genera los diagramas del README del playbook (SVG con fondo transparente).
 
 Uso: python3 playbook/assets/generar-diagramas.py playbook/assets
-Editá el contenido acá y volvé a generar; no edites los SVG a mano."""
+Editá el contenido acá y volvé a generar; no edites los SVG a mano.
+
+Se leen igual sobre fondo claro y oscuro (por ejemplo, GitHub en modo claro y oscuro):
+- El fondo es transparente. Todo texto va sobre una superficie oscura opaca (tarjeta, panel o pastilla),
+  nunca directo sobre el fondo de la página.
+- Lo que sí queda sobre el fondo (flechas, líneas, la línea de tiempo) usa los tonos de MID, con contraste
+  de al menos 3:1 sobre blanco (#FFFFFF) y sobre los fondos oscuros de GitHub (#0D1117 y #22272E)."""
 import sys
 from xml.sax.saxutils import escape
 
@@ -19,6 +25,19 @@ PAL = {
     "magenta": ("#D946EF", "#F5D0FE", "#F0ABFC", "#C026D3"),
     "gray": ("#64748B", "#E2E8F0", "#94A3B8", "#64748B"),
     "indigo": ("#6366F1", "#C7D2FE", "#818CF8", "#4F46E5"),
+}
+
+# Tono medio de cada color para lo que queda sobre el fondo transparente: >= 3:1 sobre blanco y sobre oscuro.
+MID = {
+    "orange": "#EA580C",
+    "yellow": "#C08404",
+    "cyan": "#0891B2",
+    "purple": "#8B5CF6",
+    "pink": "#F43F5E",
+    "green": "#16A34A",
+    "magenta": "#D946EF",
+    "gray": "#7A869B",
+    "indigo": "#6366F1",
 }
 
 ICONS = {
@@ -55,30 +74,22 @@ class SVG:
 
     def defs(self):
         d = ['<defs>',
-             '<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="60"/></filter>',
              '<filter id="shadow" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity="0.35"/></filter>',
-             '<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B1022"/><stop offset="1" stop-color="#101736"/></linearGradient>',
              '<linearGradient id="cardg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A2347"/><stop offset="1" stop-color="#121933"/></linearGradient>',
              '<linearGradient id="stepg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18203F"/><stop offset="1" stop-color="#131A35"/></linearGradient>']
         for k, (stroke, _t, a, b) in PAL.items():
             d.append(f'<linearGradient id="g-{k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient>')
             d.append(f'<linearGradient id="t-{k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{stroke}" stop-opacity="0.16"/><stop offset="0.45" stop-color="{stroke}" stop-opacity="0.05"/><stop offset="1" stop-color="{stroke}" stop-opacity="0.02"/></linearGradient>')
-            d.append(f'<marker id="m-{k}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 Q3,5 1,1 z" fill="{a}"/></marker>')
+            d.append(f'<marker id="m-{k}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9 Q3,5 1,1 z" fill="{MID[k]}"/></marker>')
         d.append('</defs>')
         return "".join(d)
-
-    def background(self):
-        self.add(f'<rect width="{self.w}" height="{self.h}" rx="24" fill="url(#bg)"/>')
-        self.add('<g filter="url(#blur)" opacity="0.9">'
-                 f'<circle cx="160" cy="40" r="220" fill="#7C3AED" opacity="0.40"/>'
-                 f'<circle cx="{self.w - 120}" cy="{self.h - 60}" r="240" fill="#06B6D4" opacity="0.22"/>'
-                 '</g>')
-        self.add(f'<rect x="0.75" y="0.75" width="{self.w - 1.5}" height="{self.h - 1.5}" rx="24" fill="none" stroke="#2A3566" stroke-width="1.5"/>')
 
     def text(self, x, y, s, size=13, color="#CBD5E1", weight=400, anchor="start", extra=""):
         self.add(f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" font-weight="{weight}" text-anchor="{anchor}" {extra}>{escape(s)}</text>')
 
     def header(self, title, subtitle):
+        # El título va en un panel oscuro: sobre el fondo transparente no se leería en modo claro.
+        self.add(f'<rect x="24" y="22" width="{self.w - 48}" height="96" rx="20" fill="url(#cardg)" stroke="#2A3566" stroke-width="1.5" filter="url(#shadow)"/>')
         self.text(44, 66, title, 32, "#FFFFFF", 800, extra='letter-spacing="-0.5"')
         self.text(44, 98, subtitle, 16, "#C7D0E0")
 
@@ -116,14 +127,21 @@ class SVG:
         d = "M" + " L".join(f"{px},{py}" for px, py in pts)
         dash = ' stroke-dasharray="5 5"' if dashed else ""
         ms = f' marker-start="url(#m-{kind})"' if start else ""
-        self.add(f'<path d="{d}" fill="none" stroke="{PAL[kind][2]}" stroke-width="{width}"{dash} marker-end="url(#m-{kind})"{ms} stroke-linejoin="round"/>')
+        self.add(f'<path d="{d}" fill="none" stroke="{MID[kind]}" stroke-width="{width}"{dash} marker-end="url(#m-{kind})"{ms} stroke-linejoin="round"/>')
 
     def line(self, pts, kind, dashed=False, width=1.8):
         d = "M" + " L".join(f"{px},{py}" for px, py in pts)
         dash = ' stroke-dasharray="5 5"' if dashed else ""
-        self.add(f'<path d="{d}" fill="none" stroke="{PAL[kind][2]}" stroke-width="{width}"{dash} stroke-linejoin="round"/>')
+        self.add(f'<path d="{d}" fill="none" stroke="{MID[kind]}" stroke-width="{width}"{dash} stroke-linejoin="round"/>')
+
+    def pill(self, x, y, s, kind, anchor="start", size=12.5, extra=""):
+        """Pastilla oscura detrás de un texto que cae sobre el fondo (o sobre una flecha)."""
+        w = len(s) * size * 0.6 + 14
+        left = {"start": x - 7, "middle": x - w / 2, "end": x - w + 7}[anchor]
+        self.add(f'<rect x="{left:.1f}" y="{y - size - 1:.1f}" width="{w:.1f}" height="{size + 8:.1f}" rx="{(size + 8) / 2:.1f}" fill="#121933" stroke="{MID[kind]}" stroke-width="1.1" {extra}/>')
 
     def label(self, x, y, s, kind, anchor="start", size=12.5):
+        self.pill(x, y, s, kind, anchor, size)
         self.text(x, y, s, size, PAL[kind][1], 700, anchor)
 
     def render(self):
@@ -135,12 +153,11 @@ class SVG:
 # ---------------------------------------------------------------- infraestructura
 def infra():
     s = SVG(1460, 960, "Infrastructure on Cloudflare")
-    s.background()
     s.header("Infrastructure on Cloudflare",
              "What runs where, and how code gets there. Dev and prod are two full copies, kept apart.")
 
     # Cloudflare
-    s.add('<rect x="262" y="132" width="896" height="616" rx="22" fill="#F97316" fill-opacity="0.035" stroke="#E8913A" stroke-width="1.6" stroke-dasharray="8 7"/>')
+    s.add('<rect x="262" y="132" width="896" height="616" rx="22" fill="#15121F" stroke="#E8913A" stroke-width="1.6" stroke-dasharray="8 7"/>')
     s.add('<circle cx="290" cy="160" r="7" fill="#F97316"/>')
     s.text(306, 166, "Cloudflare", 18, "#FFE2B8", 700)
     s.chip(938, 147, 200, "dev and prod, separate", "orange", fill="#2A1A0C")
@@ -183,7 +200,7 @@ def infra():
 
     # derecha
     s.card(1188, 190, 228, 102, "pink", "Sentry", ["Workers errors, health", "and backup failures"], icon="alert")
-    s.add('<rect x="1188" y="332" width="228" height="292" rx="16" fill="#22C55E" fill-opacity="0.05" stroke="#22C55E" stroke-width="1.6" filter="url(#shadow)"/>')
+    s.add('<rect x="1188" y="332" width="228" height="292" rx="16" fill="#0B1923" stroke="#22C55E" stroke-width="1.6" filter="url(#shadow)"/>')
     s.icon(1224, 366, "green", "db")
     s.text(1250, 372, "Neon", 17, "#BBF7D0", 700)
     s.add('<rect x="1202" y="396" width="200" height="62" rx="12" fill="#0F2A1E" stroke="#22C55E" stroke-opacity="0.7"/>')
@@ -237,6 +254,7 @@ def infra():
     s.label(794, 846, "push", "purple", "middle", 11.5)
     s.arrow([(1006, 804), (1006, 750)], "orange")
     s.arrow([(1418, 856), (1440, 856), (1440, 584), (1418, 584)], "green")
+    s.pill(1452, 760, "migrations", "green", "middle", 11.5, 'transform="rotate(-90 1452 760)"')
     s.add('<text x="1452" y="760" font-size="11.5" fill="#BBF7D0" font-weight="700" transform="rotate(-90 1452 760)" text-anchor="middle">migrations</text>')
     return s.render()
 
@@ -275,19 +293,18 @@ def flujo():
     rh, gap, top = 132, 20, 196
     H = top + len(rows) * (rh + gap) + 120
     s = SVG(1460, H, "End-to-end development flow")
-    s.background()
     s.header("End-to-end development flow",
              "Every piece of work is a Linear issue. This is what happens in each state, and who does it.")
     # leyenda
     for x, w, lab, k in ((44, 118, "Human", "yellow"), (176, 140, "AI agent", "purple"), (330, 150, "Automated", "cyan")):
-        s.add(f'<rect x="{x}" y="128" width="{w}" height="36" rx="18" fill="{PAL[k][0]}" fill-opacity="0.12" stroke="{PAL[k][0]}" stroke-width="1.4"/>')
+        s.add(f'<rect x="{x}" y="128" width="{w}" height="36" rx="18" fill="#141B38" stroke="{PAL[k][0]}" stroke-width="1.4"/>')
         s.add(f'<circle cx="{x + 22}" cy="146" r="6" fill="{PAL[k][2]}"/>')
         s.text(x + 36, 151.5, lab, 15, PAL[k][1], 700)
 
     lx = 100  # línea de tiempo
     first_y = top + rh / 2
     last_y = top + (len(rows) - 1) * (rh + gap) + rh / 2
-    s.add(f'<line x1="{lx}" y1="{first_y}" x2="{lx}" y2="{last_y}" stroke="#334155" stroke-width="3"/>')
+    s.add(f'<line x1="{lx}" y1="{first_y}" x2="{lx}" y2="{last_y}" stroke="#7A869B" stroke-width="3"/>')
     for i, (name, sub, k, glyph, gate, steps) in enumerate(rows):
         y = top + i * (rh + gap)
         cy = y + rh / 2
