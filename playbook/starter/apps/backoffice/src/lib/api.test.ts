@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, clearAccessToken, onSessionExpired, request } from './api'
+import { api, ApiError, clearAccessToken, onPasswordChangeRequired, onSessionExpired, request } from './api'
 
 const API = import.meta.env.VITE_API_URL
 
@@ -75,6 +75,31 @@ describe('cliente de la API', () => {
     const error = await api.post('/v1/tareas', {}).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 400, code: 'validation_error', details: [{ path: 'titulo' }] })
+  })
+
+  it('403 password_change_required: avisa que hay que cambiar la contraseña y tira el error', async () => {
+    const required = vi.fn()
+    onPasswordChangeRequired(required)
+    mockFetch((url) =>
+      url.endsWith('/v1/auth/token')
+        ? Response.json({ token: 'jwt' })
+        : Response.json({ error: { code: 'password_change_required', message: 'x' } }, { status: 403 }),
+    )
+    const error = await api.get('/v1/tareas').catch((e: unknown) => e)
+    expect(error).toMatchObject({ status: 403, code: 'password_change_required' })
+    expect(required).toHaveBeenCalledOnce()
+  })
+
+  it('otro 403 (falta un permiso) no lleva al cambio de contraseña', async () => {
+    const required = vi.fn()
+    onPasswordChangeRequired(required)
+    mockFetch((url) =>
+      url.endsWith('/v1/auth/token')
+        ? Response.json({ token: 'jwt' })
+        : Response.json({ error: { code: 'forbidden', message: 'x' } }, { status: 403 }),
+    )
+    await expect(api.get('/v1/tareas')).rejects.toMatchObject({ status: 403, code: 'forbidden' })
+    expect(required).not.toHaveBeenCalled()
   })
 
   it('204 no tiene cuerpo', async () => {

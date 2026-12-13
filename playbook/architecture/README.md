@@ -20,7 +20,7 @@ Qué es el producto en dos o tres frases y para quién es.
 | `backoffice` | Web de gestión (Worker de estáticos) | … | `apps/backoffice` |
 | `api` | Worker HTTP (Hono), un router por recurso | … | `apps/api` |
 | `crons`, `consumers`, … | Workers de la API | … | `apps/api/src/workers/<worker>` |
-| `db` | Paquete de la base (no se despliega): cliente, esquema, migraciones, seeds, config de Drizzle y de Neon | … | `packages/db` |
+| `db` | Paquete de la base (no se despliega): cliente, esquema, migraciones, seeds, config de Drizzle y de Neon | … | `database/` |
 | Neon Auth | Servicio de Neon | … | — |
 
 ## 4. Diagrama
@@ -31,7 +31,7 @@ Un diagrama de componentes y de cómo se comunican (Mermaid o imagen en `playboo
 - Si hay, app móvil o de escritorio con la tecnología elegida (`PLANTILLAS.md`, sección 7) y su ADR.
 
 ## 5. Datos
-- Base: Neon, con los esquemas principales y qué guarda cada uno. Todo vive en `packages/db` con la estructura estándar (guidelines, sección 14.8); si este producto se aparta, va un ADR.
+- Base: Neon, con los esquemas principales y qué guarda cada uno. Todo vive en `database/` con la estructura estándar (guidelines, sección 14.8); si este producto se aparta, va un ADR.
 - Tablas con datos de usuario y su política de RLS (guidelines, sección 7).
 - Archivos en R2: qué buckets y para qué. En la base va solo la ruta del archivo y sus metadatos, nunca el archivo (ver `PLANTILLAS.md`, “archivos en R2, datos en Neon”).
 

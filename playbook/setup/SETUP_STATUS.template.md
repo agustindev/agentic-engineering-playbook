@@ -49,7 +49,8 @@ Estados: `pendiente` · `en curso` · `esperando a la persona` · `hecho` · `he
 | 3.2 | Repo del proyecto **en la organización** | los dos | pendiente | | |
 | 3.3 | Playbook en el repo, historial propio y remoto | agente | pendiente | | |
 | 3.4 | Monorepo desde el starter | agente | pendiente | | |
-| 3.4.1 | Paquete de la base `packages/db` | agente | pendiente | | |
+| 3.4.1 | Paquete de la base `database/` | agente | pendiente | | |
+| 3.4.2 | Admin por defecto: migración con el hash de la contraseña inicial (`npm run db:admin-inicial`, lo corre la persona) | persona | pendiente | | |
 | 3.5 | Ramas `develop` (por defecto) y `main`, y nada más; solo merge commit | agente | pendiente | | |
 | 3.6 | Environments `dev` y `prod`; `prod` solo desde `main` | los dos | pendiente | | |
 | 3.7 | App de GitHub de Claude con acceso al repo | persona | pendiente | | |

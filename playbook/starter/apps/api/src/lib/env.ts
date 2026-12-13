@@ -13,8 +13,6 @@ export type Bindings = {
   CORS_ORIGINS?: string
   /** `"true"` habilita `POST /v1/auth/sign-up/email`. Por defecto cerrado: las cuentas las crea un admin. */
   AUTH_ALLOW_SIGN_UP?: string
-  /** Ids de usuario (sub del JWT) con todos los permisos, separados por coma: para dar de alta al primer admin. */
-  BOOTSTRAP_ADMIN_USER_IDS?: string
   /** Rate limit de las rutas públicas de auth (ratelimits en wrangler.jsonc). */
   AUTH_RATE_LIMITER?: RateLimit
   /** Service binding al Worker `starter-site` (siempre el de prod, también en dev): lo prueba `/health`. */
@@ -29,11 +27,15 @@ export type Bindings = {
 
 export type { AuthUser, UserAccess }
 
-/** Lo que dejan en el contexto `sessionGuard` (`user`), `withDb` (`db`) y `requirePermission` (`access`). */
+/**
+ * Lo que dejan en el contexto `sessionGuard` (`user`), `withDb` (`db`), `requirePermission` (`access`) y
+ * `passwordChangeGuard` (`mustChangePassword`).
+ */
 export type Variables = {
   user: AuthUser
   db: Db
   access: UserAccess
+  mustChangePassword: boolean
 }
 
 /** Tipo de entorno de Hono para la app y todos los routers. */

@@ -1,6 +1,6 @@
 # Base de datos y health check: el ejemplo completo
 
-Esta guía arma, de punta a punta, la base de un proyecto del playbook: dos proyectos de Neon, el rol `app_user`, un Hyperdrive por entorno, el `wrangler.jsonc` con prod en la raíz y dev (Worker Previews) en `previews`, el paquete `packages/db` y el `GET /health` de la api. Todo lo que dice está probado en campo (monorepo con npm, api con Hono en Workers, Neon vía Hyperdrive y Drizzle). Lo que no se probó está marcado **(verificar)**.
+Esta guía arma, de punta a punta, la base de un proyecto del playbook: dos proyectos de Neon, el rol `app_user`, un Hyperdrive por entorno, el `wrangler.jsonc` con prod en la raíz y dev (Worker Previews) en `previews`, el paquete `database/` y el `GET /health` de la api. Todo lo que dice está probado en campo (monorepo con npm, api con Hono en Workers, Neon vía Hyperdrive y Drizzle). Lo que no se probó está marcado **(verificar)**.
 
 Las reglas están en las guidelines: health check en la sección 3.10, roles y RLS en la 7.1, entornos en la 8.2 y la 8.3, y el paquete de la base en la 14.8. Los comandos sueltos de Wrangler y de Neon, con sus trampas, están en [`WRANGLER_Y_NEON.md`](WRANGLER_Y_NEON.md). Acá está el ejemplo armado, con el porqué de cada decisión.
 
@@ -33,22 +33,22 @@ neon projects create --name <producto>-dev  --region-id aws-sa-east-1 --org-id <
 neon branches rename main dev --project-id <id de dev>
 ```
 
-**El contexto local apunta siempre a dev.** Desde `packages/db`, no desde la raíz:
+**El contexto local apunta siempre a dev.** Desde `database/`, no desde la raíz:
 
 ```bash
-cd packages/db
+cd database
 neon init -y --no-agent-setup --org-id <org> --project-id <id de dev> --branch dev --services postgres --package-manager npm
-neon env pull        # escribe packages/db/.env.local con las URLs del dueño de la rama dev
+neon env pull        # escribe database/.env.local con las URLs del dueño de la rama dev
 ```
 
-- `.neon` y `.env.local` quedan en `packages/db` y van en `.gitignore` **antes** de correr el comando. `neon.ts` se commitea.
+- `.neon` y `.env.local` quedan en `database/` y van en `.gitignore` **antes** de correr el comando. `neon.ts` se commitea.
 - `--no-agent-setup`: sin ese flag, `neon init` instala plugins de Neon en los agentes de la máquina (Claude Code, Codex y otros). Eso no es parte del proyecto.
 - En la máquina no hay credenciales de prod. Para aplicar `neon.ts` a prod: `neon deploy --project-id <id de prod> --branch production --no-env-pull` (el `--no-env-pull` evita que escriba URLs de prod en `.env.local`).
 
 **`neon.ts`, la política como código:**
 
 ```ts
-// packages/db/neon.ts
+// database/neon.ts
 import { defineConfig } from "@neon/config/v1";
 
 export default defineConfig({
@@ -88,7 +88,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public
   GRANT USAGE, SELECT ON SEQUENCES TO app_user;
 ```
 
-- **Dev:** lo corre el agente con la URL del dueño de `packages/db/.env.local`.
+- **Dev:** lo corre el agente con la URL del dueño de `database/.env.local`.
 - **Prod:** lo corre la persona en el *SQL Editor* del panel de Neon, en el proyecto `<producto>-prod`. Así la credencial de prod no pasa por la máquina.
 - Cada proyecto tiene su `app_user` con **otra** contraseña.
 
@@ -164,12 +164,12 @@ Reglas de este bloque:
 - Los crons y los consumidores de colas no corren en un Preview: solo en la versión desplegada (guidelines, sección 8.3).
 - Prod sale solo del deploy de `main`. Para volver atrás, `npx wrangler rollback <version-id>` (guidelines, sección 8.7).
 
-## 5. `packages/db`: el cliente y `ping`
+## 5. `database/`: el cliente y `ping`
 
 El cliente es el de la guidelines, sección 14.8 (`connectDb` con `pg` y Drizzle). El health check suma una función del paquete, así el SQL no queda en el handler:
 
 ```ts
-// packages/db/src/health.ts
+// database/src/health.ts
 import { sql } from "drizzle-orm";
 import type { Db } from "./client.ts";
 
@@ -180,7 +180,7 @@ export async function ping(db: Db): Promise<void> {
 ```
 
 ```ts
-// packages/db/src/index.ts
+// database/src/index.ts
 export { connectDb, type Db } from "./client.ts";
 export { ping } from "./health.ts";
 export * as schema from "./schema/index.ts";
@@ -283,7 +283,7 @@ Respuestas:
 Por qué está armado así:
 
 - **Router propio en la raíz**, no en `/v1`: no tiene versión, auth ni datos sensibles. Lo llaman el Worker de health check (guidelines, sección 3.10) y las personas.
-- **El SQL vive en `packages/db`** (`ping`), como el resto del acceso a datos: el handler no importa `drizzle-orm` ni escribe SQL.
+- **El SQL vive en `database/`** (`ping`), como el resto del acceso a datos: el handler no importa `drizzle-orm` ni escribe SQL.
 - **Una prueba por dependencia, con timeout.** Si una tarda, la respuesta no se cuelga. El error va al log y la respuesta solo dice qué falló, sin el mensaje de error.
 - **`env` en la respuesta.** Con mirar `/health` se sabe contra qué base corre cada deploy: prod en prod, dev en una preview, `local` en la máquina. Si una preview dice `prod`, la configuración está mal.
 - **Cada dependencia nueva suma su chequeo** acá: el R2 con un `head` de un objeto fijo, una API externa con su llamada más liviana, una cola con la hora de su último proceso. Para eso alcanza con otro `check(...)` y `ok = db.ok && r2.ok && …`.
@@ -307,7 +307,7 @@ export type Bindings = {
 ```js
 // apps/api/scripts/dev.mjs → "dev": "node scripts/dev.mjs"
 import { spawn } from "node:child_process";
-import { urlDirecta } from "@<scope>/db/local-env";   // lee packages/db/.env.local (DATABASE_URL_UNPOOLED)
+import { urlDirecta } from "@<scope>/db/local-env";   // lee database/.env.local (DATABASE_URL_UNPOOLED)
 
 const url = urlDirecta();
 // APP_ENV=local siempre: si no, wrangler dev toma el "prod" de la raíz y /health dice prod en la máquina.
@@ -319,7 +319,7 @@ spawn("npx", ["--no-install", "wrangler", "dev", ...vars, ...process.argv.slice(
 }).on("exit", (code) => process.exit(code ?? 0));
 ```
 
-`curl localhost:8787/health` tiene que responder `200` con `"env":"local"`. La base es la de `packages/db/.env.local`, o sea dev.
+`curl localhost:8787/health` tiene que responder `200` con `"env":"local"`. La base es la de `database/.env.local`, o sea dev.
 
 ## 8. Tests
 
@@ -340,7 +340,7 @@ process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE =
 
 ## 9. Checklist de verificación
 
-- [ ] Los dos proyectos de Neon existen: `<producto>-prod` con `production` y `<producto>-dev` con `dev`. `packages/db/.neon` apunta a dev.
+- [ ] Los dos proyectos de Neon existen: `<producto>-prod` con `production` y `<producto>-dev` con `dev`. `database/.neon` apunta a dev.
 - [ ] `neon.ts` tiene `auth: true` si el proyecto usa Neon Auth.
 - [ ] `app_user` existe en los dos proyectos, sin `BYPASSRLS` y sin ser miembro de `neon_superuser`. `CREATE TABLE` falla con `42501`.
 - [ ] `npx wrangler hyperdrive list` (con `CLOUDFLARE_ACCOUNT_ID`) muestra `<producto>-db-prod` y `<producto>-db-dev` en la cuenta del proyecto, los dos con `app_user` y URL directa.
@@ -364,4 +364,4 @@ process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE =
 | El build de las ramas falla con *“The name in your wrangler.jsonc file must match the name of your Worker”* | El Preview command es `npx wrangler versions upload` (modelo anterior a Worker Previews) | `npm run upload:preview` |
 | Dev responde, pero sin una variable | `previews` no hereda de la raíz | Repetirla en `previews` |
 | `/health` dice `prod` en la máquina | `wrangler dev` toma los `vars` de la raíz | `--var APP_ENV:local` en `scripts/dev.mjs` |
-| El handler de health importa `drizzle-orm` | SQL fuera de `packages/db` | `ping()` en el paquete |
+| El handler de health importa `drizzle-orm` | SQL fuera de `database/` | `ping()` en el paquete |

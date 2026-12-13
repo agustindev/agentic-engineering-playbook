@@ -18,15 +18,17 @@ export type UserAccess = {
 export type AuthBindings = {
   /** URL de Neon Auth de la rama: de ella salen el JWKS, el `iss` y el `aud` (guidelines, sección 5.3). */
   NEON_AUTH_URL?: string
-  /** Ids de usuario (sub del JWT) con todos los permisos, separados por coma: para dar de alta al primer admin. */
-  BOOTSTRAP_ADMIN_USER_IDS?: string
 }
 
-/** Lo que el guard deja en el contexto: `user` (requireAuth), `access` (requirePermission). `db` lo pone `withDb`. */
+/**
+ * Lo que el guard deja en el contexto: `user` (requireAuth), `access` (requirePermission) y `mustChangePassword`
+ * (passwordChangeGuard). `db` lo pone `withDb`.
+ */
 export type AuthVariables = {
   user: AuthUser
   db: Db
   access: UserAccess
+  mustChangePassword: boolean
 }
 
 /** Entorno de Hono mínimo que necesitan los middlewares de este paquete. El de cada Worker lo extiende. */

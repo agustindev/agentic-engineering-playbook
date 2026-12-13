@@ -6,7 +6,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { cargarEnvLocal } from '@starter/db/local-env'
 
-const dbDir = fileURLToPath(new URL('../../../packages/db', import.meta.url))
+const dbDir = fileURLToPath(new URL('../../../database', import.meta.url))
 const vitestArgs = ['--no-install', 'vitest', 'run', ...process.argv.slice(2)]
 
 function runVitest(env) {
@@ -19,7 +19,7 @@ if (process.env.TEST_DATABASE_URL) process.exit(runVitest({}))
 cargarEnvLocal()
 const parent = process.env.NEON_BRANCH
 if (!parent || /production/i.test(parent)) {
-  console.error('test:db necesita que .neon apunte a la rama dev (NEON_BRANCH en packages/db/.env.local), nunca a production.')
+  console.error('test:db necesita que .neon apunte a la rama dev (NEON_BRANCH en database/.env.local), nunca a production.')
   process.exit(1)
 }
 

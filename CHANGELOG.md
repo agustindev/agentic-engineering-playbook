@@ -7,6 +7,22 @@ Cada entrada tiene tres secciones:
 - **Rompe:** lo que obliga a un proyecto existente a hacer algo al actualizar, con qué hacer.
 - **Arreglos:** lo que estaba mal y ahora está bien.
 
+## v38 (2026-12-13)
+
+### Cambia
+
+- **Todo cambio de la base va por migración, también los datos** (guidelines 14.8, 15.4 y regla 11 de la sección 16): estructura, catálogo de permisos, rol `admin`, perfiles prearmados, configuración base y el admin por defecto van en migraciones versionadas, nunca a mano sobre la base. Las migraciones de datos son idempotentes y no pisan lo que se editó desde la app. Los seeds quedan solo para datos de prueba de dev. El PR `develop → main` replica en prod la estructura y los datos precargados probados en dev, y `release-checks` aplica todas las migraciones desde cero.
+- **La base vive en `database/`** (`database/migrations`), no en `packages/db`. El paquete sigue llamándose `@<scope>/db`. Con varias bases: `database-<nombre>/`.
+- **Admin por defecto como migración** (guidelines 5.7): crea la cuenta en Neon Auth con el hash de Better Auth (scrypt), su perfil con `must_change_password = true` y el rol `admin`, con un id fijo e idempotente. El pase a prod lo crea con las demás migraciones, sin variables ni secretos del admin en GitHub.
+- **`npm run db:admin-inicial`** (starter, `database/scripts/admin-inicial.ts`): lo corre la persona en su terminal en el arranque (paso 3.4.2). Genera una contraseña aleatoria de 24 caracteres, la muestra una sola vez y escribe la migración solo con el hash. Se niega a correr sin terminal, así el agente nunca ve la contraseña. Con `-- --nueva` genera otra contraseña si se perdió antes del primer ingreso.
+- **Cambio de contraseña obligatorio en el primer ingreso** (guidelines 5.7, starter): con `must_change_password = true`, toda ruta protegida responde `403 password_change_required` salvo `GET /v1/auth/me`, `POST /v1/auth/password/change` y `POST /v1/auth/sign-out`. Lo controla `passwordChangeGuard` de `@<scope>/auth-guard`, en el mismo punto que la sesión. El backoffice lleva a la pantalla de cambio y no deja navegar a otra; el cambio no acepta la misma contraseña, baja la marca y cierra las otras sesiones.
+
+### Rompe
+
+- **`packages/db` pasa a `database/`.** Al actualizar: `git mv packages/db database`, sumar `"database"` a los `workspaces` del `package.json` raíz, regenerar el lock con `npm install`, y cambiar las rutas en los workflows (`working-directory: database`, `paths: ["database/migrations/**"]`), en CODEOWNERS, en la configuración de ESLint y Prettier, y en los watch paths de Workers Builds (`database/*` en lugar de `packages/db/*`).
+- **Sale el patrón `BOOTSTRAP_ADMIN_USER_IDS`.** El primer admin ya no se da por variable de entorno: se crea con `db:admin-inicial` y la migración del admin. Los tests que lo usaban dan el rol con un helper (`grantAdmin()` en el starter).
+- **Un proyecto existente suma `user_profiles` y el guard de cambio de contraseña** (migración `0002_user_profiles.sql` del starter como modelo). Si ya tiene un admin creado a mano, no hace falta la migración del admin: un usuario sin perfil cuenta como que no tiene que cambiar la contraseña.
+
 ## v37 (2026-12-13)
 
 ### Cambia

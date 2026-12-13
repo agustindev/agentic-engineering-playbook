@@ -32,7 +32,7 @@ Cada pieza desplegable es **un Worker propio**, todos conectados al **mismo repo
 
 ```
 /
-├─ package.json            → workspaces, scripts raíz y "packageManager" con versión exacta
+├─ package.json            → workspaces (apps/*, packages/*, database), scripts raíz y "packageManager" con versión exacta
 ├─ package-lock.json       → (o pnpm-lock.yaml, si el proyecto usa pnpm) siempre en la raíz
 ├─ apps/
 │  ├─ site/
@@ -52,9 +52,9 @@ Cada pieza desplegable es **un Worker propio**, todos conectados al **mismo repo
 │        ├─ index.ts             → app Hono, monta los routers
 │        ├─ routes/<recurso>.ts  → un router por recurso
 │        └─ workers/<tipo>/index.ts
-└─ packages/
-   ├─ db/                  → la base: cliente, esquema, migraciones, drizzle.config.ts, neon.ts (guidelines, sección 14.8)
-   └─ ...                  → el resto del código compartido
+├─ packages/
+│  └─ ...                  → el código compartido
+└─ database/               → la base: cliente, esquema, migraciones, drizzle.config.ts, neon.ts (guidelines, sección 14.8)
 ```
 
 ### 2.2 `apps/site/wrangler.jsonc` (web pública, solo estáticos)
@@ -249,7 +249,7 @@ Si un push trae 3.000 archivos o más, o 20 commits o más, Cloudflare ignora la
 |---|---|---|---|---|---|
 | `<producto>-site` | `apps/site` | `cd ../.. && npm ci && npm run build -w @<scope>/site` | `npx wrangler deploy` | `npm run upload:preview` | `apps/site/*`, `package.json`, `package-lock.json` |
 | `<producto>-backoffice` | `apps/backoffice` | `cd ../.. && npm ci && npm run build -w @<scope>/backoffice` | `npx wrangler deploy` | `npm run upload:preview` | `apps/backoffice/*`, sus paquetes, `package.json`, `package-lock.json` |
-| `<producto>-api` | `apps/api` | `cd ../.. && npm ci && npm run build -w @<scope>/api` | `npx wrangler deploy` | `npm run upload:preview` | `apps/api/*`, `packages/db/*`, `package.json`, `package-lock.json` |
+| `<producto>-api` | `apps/api` | `cd ../.. && npm ci && npm run build -w @<scope>/api` | `npx wrangler deploy` | `npm run upload:preview` | `apps/api/*`, `database/*`, `package.json`, `package-lock.json` |
 | `<producto>-crons` | `apps/api` | igual que el api | `npx wrangler deploy -c wrangler.crons.jsonc` | `npm run upload:preview -- -c wrangler.crons.jsonc` | igual que el api |
 | `<producto>-<tipo>` | `apps/api` | igual que el api | `npx wrangler deploy -c wrangler.<tipo>.jsonc` | igual, con `-c` | igual que el api |
 

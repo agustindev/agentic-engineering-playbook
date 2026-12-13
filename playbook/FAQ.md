@@ -90,7 +90,7 @@ Si no está, abrí un [issue](https://github.com/beaglecoder/agentic-engineering
 ├─ CODE_OF_CONDUCT.md                → cómo nos tratamos
 ├─ LICENSE                           → MIT
 ├─ playbook/
-│  ├─ starter/                       → código de partida: monorepo con site, backoffice, api y packages/db, con el ejemplo de “tareas”
+│  ├─ starter/                       → código de partida: monorepo con site, backoffice, api y database, con el ejemplo de “tareas”
 │  ├─ setup/PRIMEROS_PASOS.md        → arranque de un proyecto con checklist, para hacerlo a mano
 │  ├─ setup/ARRANQUE_GUIADO.md       → cómo te guía el agente al decir “iniciar”: un paso por vez, verificación, registro y actualización del playbook
 │  ├─ setup/BOOTSTRAP_AGENT.md       → qué se hace en cada paso del arranque
@@ -101,7 +101,7 @@ Si no está, abrí un [issue](https://github.com/beaglecoder/agentic-engineering
 │  ├─ setup/CLOUDFLARE_WORKERS_BUILDS.md → ficha campo por campo del panel de Cloudflare: Root directory, comandos, ramas, previews y errores típicos
 │  ├─ setup/CLOUDFLARE_AUTOMATIZADO.md → lo mismo hecho por el agente con Wrangler y la API: token, Workers, secretos, Neon, Hyperdrive, R2, dominio
 │  ├─ setup/WRANGLER_Y_NEON.md       → referencia de comandos de Wrangler y del CLI de Neon, cuándo usar cada uno y trampas conocidas
-│  ├─ setup/BASE_DE_DATOS.md         → ejemplo completo y verificado: Neon en dos proyectos, app_user por SQL, Hyperdrive por entorno, dev contra la base de dev, packages/db y /health
+│  ├─ setup/BASE_DE_DATOS.md         → ejemplo completo y verificado: Neon en dos proyectos, app_user por SQL, Hyperdrive por entorno, dev contra la base de dev, database y /health
 │  ├─ setup/scripts/                 → scripts bash del arranque: GitHub, Cloudflare, secretos, Neon y Hyperdrive
 │  ├─ setup/infra.properties.example → formato de infra.properties: todos los IDs de infraestructura del proyecto
 │  ├─ setup/MONOREPO_CLOUDFLARE.md   → guía de monorepo con un Worker por app

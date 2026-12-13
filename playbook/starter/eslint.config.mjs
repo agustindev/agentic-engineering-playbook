@@ -16,14 +16,7 @@ export default tseslint.config(
   { rules: { 'no-console': 'error' } },
   {
     // Scripts de Node, configs y seeds: corren en la terminal y escriben ahí.
-    files: [
-      '**/scripts/**',
-      '**/seeds/**',
-      '**/*.config.{js,ts,mjs}',
-      '**/*.mjs',
-      'apps/api/src/lib/logger.ts',
-      'packages/db/src/client.ts',
-    ],
+    files: ['**/scripts/**', '**/seeds/**', '**/*.config.{js,ts,mjs}', '**/*.mjs', 'apps/api/src/lib/logger.ts', 'database/src/client.ts'],
     languageOptions: { globals: globals.node },
     rules: { 'no-console': 'off' },
   },

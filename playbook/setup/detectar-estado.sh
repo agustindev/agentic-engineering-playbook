@@ -139,19 +139,19 @@ else
 fi
 
 titulo "Paquete de la base (3.4.1)"
-if [ -d packages/db ]; then
-  ok "packages/db existe"
-  for f in packages/db/package.json packages/db/drizzle.config.ts packages/db/src/client.ts packages/db/src/schema/index.ts; do
+if [ -d database ]; then
+  ok "database/ existe"
+  for f in database/package.json database/drizzle.config.ts database/src/client.ts database/src/schema/index.ts; do
     [ -f "$f" ] && ok "$f" || no "falta $f (guidelines, sección 14.8)"
   done
-  [ -d packages/db/migrations ] && info "migraciones: $(find packages/db/migrations -maxdepth 1 -name '*.sql' | wc -l | tr -d ' ')" || no "falta packages/db/migrations"
-  [ -f packages/db/neon.ts ] && ok "neon.ts en packages/db"
-  [ -f neon.ts ] && no "neon.ts en la raíz: moverlo a packages/db junto con .neon (sección 14.8)"
-  for f in packages/db/.neon packages/db/.env.local; do
+  [ -d database/migrations ] && info "migraciones: $(find database/migrations -maxdepth 1 -name '*.sql' | wc -l | tr -d ' ')" || no "falta database/migrations"
+  [ -f database/neon.ts ] && ok "neon.ts en database/"
+  [ -f neon.ts ] && no "neon.ts en la raíz: moverlo a database/ junto con .neon (sección 14.8)"
+  for f in database/.neon database/.env.local; do
     if git check-ignore -q "$f" 2>/dev/null; then ok "$f está en .gitignore"; else no "$f no está en .gitignore"; fi
   done
 else
-  no "sin packages/db (3.4.1)"
+  no "sin database/ (3.4.1)"
 fi
 
 titulo "Plataforma anterior (6.5)"

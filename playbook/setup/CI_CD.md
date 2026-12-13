@@ -11,7 +11,7 @@ En el arranque guiado corresponde a los pasos 3 (GitHub), 6 (Cloudflare y Neon) 
 ```
   trabajo local ── commit (hooks) ── push ──▶ develop
                                                │  ci.yml: lint, typecheck y tests de lo afectado
-                                               │  migrate.yml: migraciones de dev (si cambiaron)
+                                               │  migrate.yml: migraciones de dev, admin por defecto incluido (si cambiaron)
                                                │  Workers Builds: Worker Preview "dev" de cada app
                                                │  e2e.yml: Playwright contra dev (si hay apps/e2e)
                                                ▼
@@ -23,14 +23,14 @@ En el arranque guiado corresponde a los pasos 3 (GitHub), 6 (Cloudflare y Neon) 
                                                ▼
                                      la persona mergea el PR
                                                │  Workers Builds: deploy de cada app a prod
-                                               │  release.yml: migraciones de prod → tag vX.Y.Z y Release → prod sano en vX.Y.Z
+                                               │  release.yml: migraciones de prod (admin por defecto incluido) → tag vX.Y.Z y Release → prod sano en vX.Y.Z
                                                ▼
                                  prod: <dominio> o https://<worker>.<subdominio>.workers.dev   (Neon <producto>-prod)
 ```
 
 | Evento | GitHub Actions | Cloudflare Workers Builds | Linear |
 |---|---|---|---|
-| Push a `develop` | `ci` (checks de lo afectado); `migrate` si cambió `packages/db/migrations/`; `e2e` contra dev | Worker Preview `dev` de cada app cuyos watch paths cambiaron | La persona o el agente pasa el issue a **En QA** |
+| Push a `develop` | `ci` (checks de lo afectado); `migrate` si cambió `database/migrations/`; `e2e` contra dev | Worker Preview `dev` de cada app cuyos watch paths cambiaron | La persona o el agente pasa el issue a **En QA** |
 | Push a otra rama (opcional) | — | Worker Preview con el nombre de la rama | — |
 | PR `develop → main` | `ci` completo: `checks`, `release-checks`, `solo-desde-develop`; y `e2e` | — | Los issues del PR quedan vinculados (`Fixes ABC-123`) |
 | Merge a `main` | `release`: migraciones de prod, tag `vX.Y.Z`, Release de GitHub, verificación de prod | Deploy a prod de cada app cuyos watch paths cambiaron | Los issues del PR pasan a **Hecho** |
@@ -58,8 +58,8 @@ chmod +x scripts/upload-preview.sh
 | Archivo | Qué hace |
 |---|---|
 | `.github/workflows/ci.yml` | Checks de lo afectado en cada push a `develop` y en cada PR. En el PR a `main`, además, `release-checks` (todo el monorepo, Postgres del CI, build, `db:check`, audit, dev sano en la versión) y `solo-desde-develop`. |
-| `.github/workflows/migrate.yml` | Migraciones de dev en cada push a `develop` que las toca; a mano (`workflow_dispatch`) para cualquier entorno. |
-| `.github/workflows/release.yml` | Al mergear a `main`: migraciones de prod, tag y Release, y espera a que prod responda sano en la versión nueva. |
+| `.github/workflows/migrate.yml` | Migraciones de dev en cada push a `develop` que toca `database/migrations/`; a mano (`workflow_dispatch`) para cualquier entorno. Aplica todas, estructura y datos precargados, incluida la del admin por defecto (`<NNNN>_admin_por_defecto.sql`, guidelines 5.7), que crea la cuenta con el hash de la contraseña inicial. No hay variables ni secretos del admin en GitHub. |
+| `.github/workflows/release.yml` | Al mergear a `main`: migraciones de prod (las mismas que se probaron en dev, admin por defecto incluido), tag y Release, y espera a que prod responda sano en la versión nueva. |
 | `scripts/release.mjs` | `npm run release`: versión nueva, `CHANGELOG.md`, commit, push y PR `develop → main` con los issues de Linear (`Fixes ABC-123`). |
 | `scripts/upload-preview.sh` | Preview command de Workers Builds: en `develop` publica el Worker Preview `dev`; en otra rama, uno con el nombre de la rama. |
 | `scripts/verify-deploy.mjs` | Espera a que un entorno responda sano (`/health` de la api, `/` de cada frontend), leyendo las URLs de `infra.properties`. |
@@ -269,6 +269,7 @@ El agente marca cada línea en `SETUP_STATUS.md` con cómo lo comprobó.
 - [ ] Cada `wrangler.jsonc` tiene `previews` (vacío en los frontends) y `preview_urls: true`.
 - [ ] Un push a `develop` deja el CI en verde y `verify-deploy.mjs dev` termina bien: `/health` de dev dice `"env":"dev"` y la base y Auth son de `<producto>-dev`.
 - [ ] Una migración de prueba en `develop` la aplica `migrate` en dev.
+- [ ] La migración del admin por defecto (`database/migrations/*_admin_por_defecto.sql`, paso 3.4.2 del arranque) llegó a dev con `migrate`: la persona entra al backoffice de dev con el admin y la contraseña inicial, y la app la lleva a cambiarla. Después del primer pase a prod, lo mismo en prod.
 - [ ] `npm run release` abre el PR `develop → main` con la versión, el changelog y los `Fixes`; `release-checks`, `solo-desde-develop` y `e2e` corren.
 - [ ] Al mergear, `release` termina en verde: hay tag `vX.Y.Z`, Release en GitHub y `/health` de prod dice esa versión.
 - [ ] Un error forzado en dev llega a Sentry con `environment:dev` y no crea issue; uno en prod crea el issue en Linear.
@@ -284,6 +285,7 @@ El agente marca cada línea en `SETUP_STATUS.md` con cómo lo comprobó.
 | Dev no ve un secreto | Los Previews tienen sus propios secretos | `npx wrangler preview secret put <NOMBRE> --name dev` |
 | `release-checks` espera 10 minutos y falla con “corre X, no Y” | El deploy a dev de la release no terminó o falló | Mirar el build en Workers Builds; corregir en `develop` y volver a correr `npm run release` |
 | `release` no crea el tag (“ya existe”) | Se mergeó a `main` sin `npm run release` | `npm run release` en `develop` y otro PR |
+| No puedo entrar con el admin por defecto | Se perdió la contraseña inicial antes del primer ingreso, o falta la migración del admin (el starter no la trae) | Si no existe `database/migrations/*_admin_por_defecto.sql`: la persona corre `npm run db:admin-inicial` (paso 3.4.2). Si existe y la contraseña se perdió: la persona corre `npm run db:admin-inicial -- --nueva`, que escribe otra migración con un hash nuevo; se commitea y se pushea, y en cada entorno se aplica solo si el admin todavía no cambió la contraseña. Si ya la había cambiado, `--nueva` no la toca: se resetea desde Neon Auth **(verificar)** cómo, en el panel o con su API. Si el login falla con la contraseña correcta, revisar que Neon Auth no haya cambiado sus tablas o el formato del hash (guidelines 5.7, riesgo conocido) |
 | `migrate-prod` falla por el secreto | Falta `DATABASE_URL_MIGRATIONS` en el Environment `prod`, o `prod` no acepta `main` | Sección 4, pasos 4 y 5 |
 | `npm run release` lista commits que ya estaban en prod | El PR anterior se mergeó con squash o rebase y `main` dejó de compartir historia con `develop` | Solo merge commit en el repo (sección 4, paso 6). `release.mjs` ya cuenta desde la última versión con tag, así que la próxima versión sale bien. Para que el PR `develop → main` no tenga conflictos, una sola vez: comprobar que `git diff origin/main <commit chore(release) de esa versión>` sale vacío y unir main sin cambiar archivos, `git merge -s ours origin/main` en `develop`, y push |
 | Todos los builds de Workers Builds fallan con `husky: not found` | El script `prepare` es `husky` y Workers Builds instala desde `apps/<app>`, donde husky no está | `"prepare": "husky \|\| true"` en el `package.json` raíz (guidelines, sección 14.7) |

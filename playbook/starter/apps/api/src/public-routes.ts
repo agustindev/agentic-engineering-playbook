@@ -1,4 +1,4 @@
-import type { PublicRoute } from '@starter/auth-guard'
+import type { ExactRoute, PublicRoute } from '@starter/auth-guard'
 
 // Lo único público de la API (guidelines, sección 5.6): todo lo demás bajo /v1 exige sesión por `sessionGuard`,
 // incluida una ruta que todavía no existe. Método + path exactos, nunca un prefijo ni un comodín, y cada una con
@@ -22,3 +22,12 @@ export const PUBLIC_ROUTES = [
   'GET /v1/openapi.json',
   'GET /v1/docs', // referencia navegable del contrato; en prod responde 404 (app.ts)
 ] as const satisfies readonly PublicRoute[]
+
+// Lo único que puede usar una cuenta que tiene que cambiar la contraseña (guidelines, sección 5.7): el admin por
+// defecto y toda cuenta creada con una contraseña inicial. En el resto de las rutas con sesión, `passwordChangeGuard`
+// responde 403 `password_change_required` hasta que la cambie. Método + path exactos, como PUBLIC_ROUTES.
+export const PASSWORD_CHANGE_ROUTES = [
+  'GET /v1/auth/me', // el frontend ve `mustChangePassword` y lleva a la pantalla de cambio
+  'POST /v1/auth/password/change', // el cambio, que apaga la marca
+  'POST /v1/auth/sign-out', // salir sin cambiarla (ya es pública: va para que la lista diga todo lo permitido)
+] as const satisfies readonly ExactRoute[]

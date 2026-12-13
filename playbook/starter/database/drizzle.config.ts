@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { defineConfig } from 'drizzle-kit'
 
-// Local: lee packages/db/.env.local (lo escribe `neon env pull`). En CI no existe y la URL llega por secreto.
+// Local: lee database/.env.local (lo escribe `neon env pull`). En CI no existe y la URL llega por secreto.
 if (existsSync('.env.local')) process.loadEnvFile('.env.local')
 
 export default defineConfig({

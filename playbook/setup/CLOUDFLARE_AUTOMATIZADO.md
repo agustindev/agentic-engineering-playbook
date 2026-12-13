@@ -248,7 +248,7 @@ npx wrangler preview secret list --name dev
 - **Región:** la más cercana a los usuarios. Para Argentina, **AWS São Paulo (`aws-sa-east-1`)**, no US East: la latencia a la base se nota en cada consulta.
 - **Dos proyectos, uno por entorno** (guidelines 8.2): `<producto>-prod`, con la rama `production`, y `<producto>-dev`, con la rama `dev`. Los crea la persona en el panel de Neon, o el agente con la CLI de Neon si la persona cargó `NEON_API_KEY` en su terminal: `npx neonctl projects create --name <producto>-prod --region-id aws-sa-east-1` y lo mismo con `<producto>-dev` **(verificar los flags con `npx neonctl projects create --help`)**. Sus ids van a `infra.properties` como `neon.project_id` (prod) y `neon.dev.project_id` (dev). Neon Auth se activa en cada uno si la app lo usa, y se configura (método de login, dominios de confianza, `localhost` solo en dev) como dice la sección 2.1 de [`WRANGLER_Y_NEON.md`](WRANGLER_Y_NEON.md).
 - En los dos se crea el rol `app_user` **sin `BYPASSRLS`** (guidelines 7.1): Hyperdrive se conecta con ese rol.
-- `packages/db/.neon` apunta al proyecto de **dev**. Para aplicar `neon.ts` a prod: `neon deploy --project-id <proyecto de prod> --no-env-pull` (probado en campo; verificar con `--help`).
+- `database/.neon` apunta al proyecto de **dev**. Para aplicar `neon.ts` a prod: `neon deploy --project-id <proyecto de prod> --no-env-pull` (probado en campo; verificar con `--help`).
 - La URL de `app_user` de cada proyecto, directa y sin pooler, la exporta la persona en **su** terminal como `DATABASE_URL_APP_USER_DEV` o `DATABASE_URL_APP_USER_PROD` solo para crear el Hyperdrive, y después hace `unset`. Nunca al chat ni a un archivo.
 
 ### 8.2 Hyperdrive
@@ -258,7 +258,7 @@ npx wrangler hyperdrive create <producto>-db-dev --connection-string="$DATABASE_
 npx wrangler hyperdrive create <producto>-db-prod --connection-string="$DATABASE_URL_APP_USER_PROD"
 ```
 
-Usá la URL **directa, sin pooler**, del rol `app_user`: el pooling lo hace Hyperdrive. La que deja `neon env pull` en `packages/db/.env.local` no sirve: es del dueño de la base y es para las migraciones en local. `scripts/neon-hyperdrive.sh` avisa si la URL trae otro rol o el pooler. Hyperdrive prueba la conexión antes de crearse, así que si el comando termina bien, la base responde. El comando imprime el `id`, que va en `apps/api/wrangler.jsonc` (el id no es secreto):
+Usá la URL **directa, sin pooler**, del rol `app_user`: el pooling lo hace Hyperdrive. La que deja `neon env pull` en `database/.env.local` no sirve: es del dueño de la base y es para las migraciones en local. `scripts/neon-hyperdrive.sh` avisa si la URL trae otro rol o el pooler. Hyperdrive prueba la conexión antes de crearse, así que si el comando termina bien, la base responde. El comando imprime el `id`, que va en `apps/api/wrangler.jsonc` (el id no es secreto):
 
 ```jsonc
 {

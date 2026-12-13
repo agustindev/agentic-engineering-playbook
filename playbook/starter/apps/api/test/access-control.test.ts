@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TEST_BOOTSTRAP_ADMIN_ID } from './constants.ts'
-import { callJson, hasTestDb, mockNeonAuth, resetAccessControl, signToken } from './helpers.ts'
+import { TEST_ADMIN_ID } from './constants.ts'
+import { callJson, grantAdmin, hasTestDb, mockNeonAuth, resetAccessControl, signToken } from './helpers.ts'
 
 const BASE = '/v1/access-control'
 const RANDOM_UUID = '01900000-0000-7000-8000-000000000000'
@@ -26,7 +26,7 @@ describe('access-control sin auth', () => {
   })
 
   it('token vencido: 401', async () => {
-    const token = await signToken(TEST_BOOTSTRAP_ADMIN_ID, { expiresIn: Math.floor(Date.now() / 1000) - 60 })
+    const token = await signToken(TEST_ADMIN_ID, { expiresIn: Math.floor(Date.now() / 1000) - 60 })
     expect((await callJson(`${BASE}/roles`, { token })).status).toBe(401)
   })
 })
@@ -70,7 +70,8 @@ describe.runIf(hasTestDb)('access-control (con base)', () => {
   beforeEach(async () => {
     mockNeonAuth()
     await resetAccessControl()
-    admin = await signToken(TEST_BOOTSTRAP_ADMIN_ID)
+    await grantAdmin(TEST_ADMIN_ID)
+    admin = await signToken(TEST_ADMIN_ID)
   })
 
   describe('permisos para usar el controller', () => {
@@ -267,7 +268,7 @@ describe.runIf(hasTestDb)('access-control (con base)', () => {
 
       const roles = await callJson(`${BASE}/users/u-persona/roles`, { token: admin })
       expect(roles.body.data).toHaveLength(1)
-      expect(roles.body.data[0]).toMatchObject({ key: 'lector', assignedBy: TEST_BOOTSTRAP_ADMIN_ID })
+      expect(roles.body.data[0]).toMatchObject({ key: 'lector', assignedBy: TEST_ADMIN_ID })
 
       const access = await callJson(`${BASE}/users/u-persona/permissions`, { token: admin })
       expect(access.body).toEqual({ userId: 'u-persona', roles: ['lector'], permissions: ['access-control:read'] })
@@ -320,7 +321,7 @@ describe.runIf(hasTestDb)('access-control (con base)', () => {
     })
 
     it('nadie cambia sus propios roles: 403', async () => {
-      const own = await callJson(`${BASE}/users/${TEST_BOOTSTRAP_ADMIN_ID}/roles`, { method: 'PUT', token: admin, body: { roleIds: [] } })
+      const own = await callJson(`${BASE}/users/${TEST_ADMIN_ID}/roles`, { method: 'PUT', token: admin, body: { roleIds: [] } })
       expect(own.status).toBe(403)
       const res = await callJson(`${BASE}/users/u-editor/roles`, { method: 'PUT', token: writer, body: { roleIds: [] } })
       expect(res.status).toBe(403)

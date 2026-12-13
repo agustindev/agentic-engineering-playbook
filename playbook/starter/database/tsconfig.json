@@ -12,5 +12,5 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true
   },
-  "include": ["src", "seeds", "test", "drizzle.config.ts", "neon.ts"]
+  "include": ["src", "seeds", "scripts", "test", "drizzle.config.ts", "neon.ts"]
 }

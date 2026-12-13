@@ -84,10 +84,11 @@ export async function callJson<T = any>(path: string, options: CallOptions = {})
 
 // ── Base de test ──
 
-/** Deja la base como después de las migraciones: solo el rol `admin` y los permisos del catálogo. */
+/** Deja la base como después de las migraciones: solo el rol `admin`, los permisos del catálogo y ningún perfil. */
 export async function resetAccessControl() {
   const { db, close } = await connectDb(env.HYPERDRIVE.connectionString)
   try {
+    await db.delete(schema.userProfiles)
     await db.delete(schema.userRoles)
     await db.delete(schema.roles).where(eq(schema.roles.isSystem, false))
     await db.delete(schema.permissions).where(
@@ -119,6 +120,41 @@ export async function grantPermissions(userId: string, permissionKeys: string[])
         .onConflictDoNothing()
     }
     await db.insert(schema.userRoles).values({ userId, roleId: role!.id }).onConflictDoNothing()
+  } finally {
+    await close()
+  }
+}
+
+/** Le da al usuario el rol de sistema `admin` (permiso `*`), directo en la base: como lo deja la migración del admin por defecto (5.7). */
+export async function grantAdmin(userId: string) {
+  const { db, close } = await connectDb(env.HYPERDRIVE.connectionString)
+  try {
+    const [admin] = await db.select().from(schema.roles).where(eq(schema.roles.key, 'admin'))
+    await db.insert(schema.userRoles).values({ userId, roleId: admin!.id }).onConflictDoNothing()
+  } finally {
+    await close()
+  }
+}
+
+/** Crea o actualiza el perfil del usuario con la marca de cambio de contraseña (guidelines, sección 5.7). */
+export async function setMustChangePassword(userId: string, mustChangePassword: boolean) {
+  const { db, close } = await connectDb(env.HYPERDRIVE.connectionString)
+  try {
+    await db
+      .insert(schema.userProfiles)
+      .values({ userId, mustChangePassword })
+      .onConflictDoUpdate({ target: schema.userProfiles.userId, set: { mustChangePassword } })
+  } finally {
+    await close()
+  }
+}
+
+/** La marca de cambio de contraseña del usuario, leída de la base (`null` si no tiene perfil). */
+export async function mustChangePasswordOf(userId: string) {
+  const { db, close } = await connectDb(env.HYPERDRIVE.connectionString)
+  try {
+    const [row] = await db.select().from(schema.userProfiles).where(eq(schema.userProfiles.userId, userId))
+    return row?.mustChangePassword ?? null
   } finally {
     await close()
   }

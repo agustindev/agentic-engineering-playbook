@@ -1,5 +1,5 @@
 // `wrangler dev` con Hyperdrive apuntando a Neon desde la máquina.
-// La conexión la resuelve @starter/db (packages/db/.env.local, que deja `npm run db:env`)
+// La conexión la resuelve @starter/db (database/.env.local, que deja `npm run db:env`)
 // y se le pasa a wrangler en la variable que lee para el binding HYPERDRIVE. No se escribe en ningún archivo.
 // La URL de Neon Auth sale del mismo .env.local (NEON_AUTH_BASE_URL), así base y auth son siempre de la misma rama.
 import { spawn } from 'node:child_process'

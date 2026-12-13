@@ -55,12 +55,12 @@ No se usa Cloudflare Access: la autenticación es Neon Auth.
 
 ### 3.1 Build watch paths: el ejemplo
 
-Los watch paths dicen qué cambios disparan el build de ese Worker. Van **la carpeta de la app**, **cada paquete compartido que usa** (si cambia `packages/db`, el api se tiene que reconstruir) y **el `package.json` y el lockfile de la raíz** (un cambio de dependencias afecta a todas las apps). Probado en campo:
+Los watch paths dicen qué cambios disparan el build de ese Worker. Van **la carpeta de la app**, **cada paquete compartido que usa** (si cambia `database/`, el api se tiene que reconstruir) y **el `package.json` y el lockfile de la raíz** (un cambio de dependencias afecta a todas las apps). Probado en campo:
 
 | Worker | Include | Exclude |
 |---|---|---|
 | `<producto>-site` | `apps/site/*`, `package.json`, `package-lock.json` | vacío |
-| `<producto>-api` | `apps/api/*`, `packages/db/*`, `package.json`, `package-lock.json` | vacío |
+| `<producto>-api` | `apps/api/*`, `database/*`, `package.json`, `package-lock.json` | vacío |
 
 `scripts/cf-builds.sh` los calcula leyendo las dependencias de `apps/<app>/package.json` y los anota en `infra.properties` como `worker.<app>.watch_paths`. Si hace falta otra lista, se cambia ahí y el script la usa.
 

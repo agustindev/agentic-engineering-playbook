@@ -1,4 +1,6 @@
-# Migraciones de Neon con Drizzle (guidelines, secciones 8.5 y 14.8).
+# Migraciones de Neon con Drizzle (guidelines, secciones 8.5 y 14.8): todas las de database/migrations, estructura y
+# datos precargados, incluida la del admin por defecto (`<NNNN>_admin_por_defecto.sql`, sección 5.7), que crea la
+# cuenta con el hash de la contraseña inicial. No hay ningún paso aparte para el admin.
 # - Push a develop que toca migraciones → se aplican en dev (proyecto <producto>-dev).
 # - Prod (proyecto <producto>-prod) se migra en cada pase a prod, desde el workflow `release` (sección 8.7),
 #   antes de crear el tag.
@@ -11,7 +13,7 @@ name: migrate
 on:
   push:
     branches: [develop]
-    paths: ["packages/db/migrations/**"]
+    paths: ["database/migrations/**"]
   workflow_dispatch:
     inputs:
       environment:
@@ -34,7 +36,7 @@ jobs:
       cancel-in-progress: false
     defaults:
       run:
-        working-directory: packages/db
+        working-directory: database
     steps:
       - name: Rama correcta para el entorno
         if: github.event_name == 'workflow_dispatch'

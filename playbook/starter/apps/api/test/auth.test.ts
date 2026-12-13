@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TEST_AUTH_URL, TEST_BOOTSTRAP_ADMIN_ID } from './constants.ts'
-import { callJson, hasTestDb, mockNeonAuth, resetAccessControl, signToken } from './helpers.ts'
+import { TEST_ADMIN_ID, TEST_AUTH_URL } from './constants.ts'
+import {
+  callJson,
+  grantAdmin,
+  hasTestDb,
+  mockNeonAuth,
+  mustChangePasswordOf,
+  resetAccessControl,
+  setMustChangePassword,
+  signToken,
+} from './helpers.ts'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -116,7 +125,7 @@ describe('sesión, token y contraseñas', () => {
   })
 
   // Con sesión, withDb abre la conexión: sin base de test no llega a reenviar.
-  it.runIf(hasTestDb)('con JWT, cambiar la contraseña reenvía a /change-password con la cookie', async () => {
+  it.runIf(hasTestDb)('con JWT, cambiar la contraseña reenvía a /change-password con la cookie y cierra las otras sesiones', async () => {
     const fetchSpy = mockNeonAuth(() => Response.json({ ok: true }))
     const res = await callJson('/v1/auth/password/change', {
       method: 'POST',
@@ -129,6 +138,31 @@ describe('sesión, token y contraseñas', () => {
       .map((call) => new Request(...(call as [RequestInfo, RequestInit])))
       .find((r) => r.url.endsWith('/change-password'))
     expect(sent?.headers.get('cookie')).toBe('sesion=1')
+    expect(await sent?.json()).toEqual({ currentPassword: 'vieja', newPassword: 'nueva12345', revokeOtherSessions: true })
+  })
+
+  it.runIf(hasTestDb)('la contraseña nueva igual a la actual: 400 sin llamar a Neon Auth', async () => {
+    const fetchSpy = mockNeonAuth()
+    const res = await callJson('/v1/auth/password/change', {
+      method: 'POST',
+      token: await signToken('u1'),
+      body: { currentPassword: 'misma12345', newPassword: 'misma12345' },
+    })
+    expect(res.status).toBe(400)
+    expect(res.body.error.code).toBe('validation_error')
+    expect(res.body.error.details).toEqual([{ path: 'newPassword', message: 'La contraseña nueva tiene que ser distinta de la actual' }])
+    expect(fetchSpy.mock.calls.some((call) => new Request(...(call as [RequestInfo, RequestInit])).url.endsWith('/change-password'))).toBe(
+      false,
+    )
+  })
+
+  it.runIf(hasTestDb)('el cliente no elige si se cierran las otras sesiones: revokeOtherSessions es 400', async () => {
+    const res = await callJson('/v1/auth/password/change', {
+      method: 'POST',
+      token: await signToken('u1'),
+      body: { currentPassword: 'vieja', newPassword: 'nueva12345', revokeOtherSessions: false },
+    })
+    expect(res.status).toBe(400)
   })
 
   it('reset con contraseña nueva corta: 400', async () => {
@@ -181,11 +215,79 @@ describe.runIf(hasTestDb)('GET /v1/auth/me (con base)', () => {
       user: { id: 'u-sin-roles', email: 'u-sin-roles@test.local', name: 'u-sin-roles' },
       roles: [],
       permissions: [],
+      mustChangePassword: false,
     })
   })
 
-  it('admin de arranque: permiso comodín', async () => {
-    const res = await callJson('/v1/auth/me', { token: await signToken(TEST_BOOTSTRAP_ADMIN_ID) })
+  it('admin (rol admin en la base, como lo deja la migración del admin por defecto): permiso comodín', async () => {
+    await grantAdmin(TEST_ADMIN_ID)
+    const res = await callJson('/v1/auth/me', { token: await signToken(TEST_ADMIN_ID) })
+    expect(res.body.roles).toEqual(['admin'])
     expect(res.body.permissions).toEqual(['*'])
+  })
+})
+
+// Cambio de contraseña obligatorio (guidelines, sección 5.7, requisitos 4, 6 y 7): una cuenta con la marca, como el
+// admin por defecto, solo puede ver /me, cambiar la contraseña y salir; después del cambio, usa la API.
+describe.runIf(hasTestDb)('cambio de contraseña obligatorio (con base)', () => {
+  let token: string
+  /** Respuesta de Neon Auth para /change-password; el resto responde 200. */
+  let changePasswordStatus: number
+
+  beforeEach(async () => {
+    changePasswordStatus = 200
+    mockNeonAuth((request) =>
+      request.url.endsWith('/change-password') && changePasswordStatus !== 200
+        ? Response.json({ code: 'INVALID_PASSWORD', message: 'Invalid password' }, { status: changePasswordStatus })
+        : Response.json({ ok: true }),
+    )
+    await resetAccessControl()
+    await grantAdmin(TEST_ADMIN_ID)
+    await setMustChangePassword(TEST_ADMIN_ID, true)
+    token = await signToken(TEST_ADMIN_ID)
+  })
+
+  const change = () =>
+    callJson('/v1/auth/password/change', {
+      method: 'POST',
+      token,
+      body: { currentPassword: 'Inicial-123', newPassword: 'Nueva-12345' },
+      headers: { cookie: 'sesion=1' },
+    })
+
+  it('con la marca: 403 password_change_required en una ruta protegida, aunque tenga el permiso', async () => {
+    for (const path of ['/v1/tareas', '/v1/access-control/roles']) {
+      const res = await callJson(path, { token })
+      expect(res.status, path).toBe(403)
+      expect(res.body.error.code, path).toBe('password_change_required')
+    }
+  })
+
+  it('con la marca: /me responde 200 y lo dice', async () => {
+    const res = await callJson('/v1/auth/me', { token })
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ roles: ['admin'], mustChangePassword: true })
+  })
+
+  it('con la marca: puede salir', async () => {
+    expect((await callJson('/v1/auth/sign-out', { method: 'POST', token })).status).toBe(200)
+  })
+
+  it('con la marca: puede cambiar la contraseña, y después usa la API con normalidad', async () => {
+    const res = await change()
+    expect(res.status).toBe(200)
+    expect(await mustChangePasswordOf(TEST_ADMIN_ID)).toBe(false)
+    expect((await callJson('/v1/auth/me', { token })).body.mustChangePassword).toBe(false)
+    expect((await callJson('/v1/tareas', { token })).status).toBe(200)
+    expect((await callJson('/v1/access-control/roles', { token })).status).toBe(200)
+  })
+
+  it('si Neon Auth rechaza el cambio (contraseña actual mal), la marca sigue', async () => {
+    changePasswordStatus = 400
+    const res = await change()
+    expect(res.status).toBe(400)
+    expect(res.body.error.code).toBe('invalid_password')
+    expect(await mustChangePasswordOf(TEST_ADMIN_ID)).toBe(true)
+    expect((await callJson('/v1/tareas', { token })).status).toBe(403)
   })
 })

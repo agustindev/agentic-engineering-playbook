@@ -6,13 +6,13 @@ Una forma de implementar el patrón de conexión de la sección 14.8 de las guid
 
 | Archivo | Qué resuelve |
 |---|---|
-| `packages/db/src/hono.ts` | `withDb`: una conexión por request a partir del binding `HYPERDRIVE`, cerrada sin demorar la respuesta. Va en un subpath (`@<scope>/db/hono`) para que scripts y seeds no carguen Hono |
+| `database/src/hono.ts` | `withDb`: una conexión por request a partir del binding `HYPERDRIVE`, cerrada sin demorar la respuesta. Va en un subpath (`@<scope>/db/hono`) para que scripts y seeds no carguen Hono |
 | `apps/api/src/index.ts` | Cómo la monta un Worker: después del guard de sesión, así sin sesión no se abre conexión |
 
 `connectDb` (el cliente) está en la sección 14.8 de las guidelines.
 
 ## Cómo se adapta
 
-- **Monorepo (como acá):** el módulo vive una sola vez en `packages/db` y lo usan todos los Workers del proyecto (HTTP, crons, consumers).
+- **Monorepo (como acá):** el módulo vive una sola vez en `database/` y lo usan todos los Workers del proyecto (HTTP, crons, consumers).
 - **Multirepo:** el módulo se publica como paquete privado versionado o, si no se puede, se implementa en cada repo que toca la base. Lo que no cambia: todos los Workers del proyecto, estén en el repo que estén, usan el **mismo binding** (`HYPERDRIVE`) apuntando a la **misma configuración de Hyperdrive** de cada entorno. La credencial se carga una vez en Cloudflare, no una por repo.
 - **Otro framework o driver:** cambia el middleware (o el equivalente: un plugin, un hook por request), no el criterio. La URL sale del binding de Cloudflare, nunca del código ni de una variable suelta.

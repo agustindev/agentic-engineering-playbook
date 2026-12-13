@@ -1,4 +1,4 @@
-// Corre en Node antes de los tests: aplica las migraciones de packages/db a la base de test.
+// Corre en Node antes de los tests: aplica las migraciones de database a la base de test.
 import { fileURLToPath } from 'node:url'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
@@ -16,7 +16,7 @@ export default async function setup() {
   const client = new pg.Client({ connectionString: url })
   await client.connect()
   try {
-    const migrationsFolder = fileURLToPath(new URL('../../../packages/db/migrations', import.meta.url).href)
+    const migrationsFolder = fileURLToPath(new URL('../../../database/migrations', import.meta.url).href)
     await migrate(drizzle({ client }), { migrationsFolder, migrationsTable: '__drizzle_migrations', migrationsSchema: 'drizzle' })
   } finally {
     await client.end()

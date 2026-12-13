@@ -1,7 +1,15 @@
 import { Hono } from 'hono'
 import { exportJWK, generateKeyPair, SignJWT } from 'jose'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { onlyWithSession, requirePermission, sessionGuard, type AuthEnv, type PublicRoute } from '../src/index.ts'
+import {
+  onlyWithSession,
+  passwordChangeGuard,
+  requirePermission,
+  sessionGuard,
+  type AuthEnv,
+  type ExactRoute,
+  type PublicRoute,
+} from '../src/index.ts'
 
 // Tests sin red: el JWKS de Neon Auth se mockea con una clave Ed25519 propia.
 const AUTH_URL = 'https://auth.test.local/neondb/auth'
@@ -146,4 +154,73 @@ describe('requirePermission', () => {
   it('el comodín da todos los permisos', async () => {
     expect((await appConPermisos(['*']).request('/tareas')).status).toBe(200)
   })
+})
+
+describe('passwordChangeGuard', () => {
+  const PERMITIDAS = ['GET /v1/auth/me', 'POST /v1/auth/password/change', 'POST /v1/auth/sign-out'] as const satisfies readonly ExactRoute[]
+
+  /**
+   * App con el guard montado como en un Worker real. La marca del perfil se carga en el contexto (sin base), como
+   * haría `mustChangePassword` con `withDb`: así se prueba solo la regla.
+   */
+  function appConMarca(marca: boolean) {
+    const controller = vi.fn()
+    const app = new Hono<AuthEnv>()
+    app.use('/v1/*', sessionGuard(PUBLICAS))
+    app.use(
+      '/v1/*',
+      onlyWithSession<AuthEnv>(async (c, next) => {
+        c.set('mustChangePassword', marca)
+        await next()
+      }),
+    )
+    app.use('/v1/*', onlyWithSession(passwordChangeGuard(PERMITIDAS)))
+    app.all('/v1/*', (c) => {
+      controller()
+      return c.text('ok')
+    })
+    return { app, controller }
+  }
+
+  const conToken = async (method = 'GET') => ({ method, headers: { authorization: `Bearer ${await signToken('u1')}` } })
+
+  it('con la marca: 403 password_change_required en una ruta protegida, sin llegar al controller', async () => {
+    const { app, controller } = appConMarca(true)
+    const res = await app.request('/v1/tareas', await conToken(), env)
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({
+      error: { code: 'password_change_required', message: 'Tenés que cambiar la contraseña antes de seguir' },
+    })
+    expect(controller).not.toHaveBeenCalled()
+  })
+
+  it.each(PERMITIDAS)('con la marca, %s pasa', async (ruta) => {
+    const [method, path] = ruta.split(' ') as [string, string]
+    const { app } = appConMarca(true)
+    expect((await app.request(path, await conToken(method), env)).status).toBe(200)
+  })
+
+  it('la lista es exacta: otro método o lo que cuelga de una ruta permitida no pasa', async () => {
+    const { app } = appConMarca(true)
+    expect((await app.request('/v1/auth/me', await conToken('POST'), env)).status).toBe(403)
+    expect((await app.request('/v1/auth/me/otra', await conToken(), env)).status).toBe(403)
+    expect((await app.request('/v1/auth/me/', await conToken(), env)).status).toBe(200)
+  })
+
+  it('sin la marca, todo pasa', async () => {
+    const { app } = appConMarca(false)
+    expect((await app.request('/v1/tareas', await conToken(), env)).status).toBe(200)
+  })
+
+  it('sin sesión no mira el perfil: las rutas públicas siguen públicas', async () => {
+    const { app } = appConMarca(true)
+    expect((await app.request('/v1/auth/sign-in/email', { method: 'POST' }, env)).status).toBe(200)
+  })
+
+  it.each(['GET /v1/auth/*', 'GET /v1/tareas/:id', 'get /v1/auth/me'])(
+    'rechaza una ruta con comodín, parámetro o mal escrita: %s',
+    (route) => {
+      expect(() => passwordChangeGuard([route as ExactRoute])).toThrow()
+    },
+  )
 })

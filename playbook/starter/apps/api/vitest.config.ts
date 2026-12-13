@@ -1,6 +1,6 @@
 import { cloudflareTest } from '@cloudflare/vitest-plugin'
 import { defineConfig } from 'vitest/config'
-import { TEST_AUTH_URL, TEST_BOOTSTRAP_ADMIN_ID } from './test/constants.ts'
+import { TEST_AUTH_URL } from './test/constants.ts'
 
 // Tests en el runtime real de Workers (guidelines, sección 10). Las rutas que tocan la base corren
 // contra TEST_DATABASE_URL, una rama efímera de Neon (`npm run test:db`); sin ella, esos tests se saltean.
@@ -19,7 +19,6 @@ export default defineConfig({
           APP_ENV: 'test',
           CORS_ORIGINS: 'http://localhost:5173',
           AUTH_ALLOW_SIGN_UP: 'false',
-          BOOTSTRAP_ADMIN_USER_IDS: TEST_BOOTSTRAP_ADMIN_ID,
           HAS_TEST_DB: testDatabaseUrl ? 'true' : 'false',
           // Los tests no mandan eventos a Sentry.
           SENTRY_DSN: '',
