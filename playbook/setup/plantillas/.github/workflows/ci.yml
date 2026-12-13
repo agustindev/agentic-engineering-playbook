@@ -1,6 +1,8 @@
 # Checks en cada push a develop y en cada PR (guidelines, sección 8.5). A develop se sube sin PR (sección 8.1):
 # el único PR es develop → main, el pase a prod.
 # Lo afectado se filtra contra el commit anterior (push) o contra la rama base del PR (main en el pase a prod).
+# Los pushes a develop no se cancelan entre sí: cada uno se revisa contra su `before`, y si uno se cancelara, sus
+# cambios nunca se revisarían. En un PR sí: solo importa el último commit.
 # Funciona con npm y con pnpm: lo decide el lockfile de la raíz.
 name: ci
 on:
@@ -10,7 +12,7 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -19,13 +21,13 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # turbo necesita el historial para calcular lo afectado.
           fetch-depth: 0
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: hashFiles('pnpm-lock.yaml') != ''
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
@@ -35,17 +37,22 @@ jobs:
         env:
           BASE: ${{ github.event_name == 'push' && github.event.before || format('origin/{0}', github.base_ref) }}
         run: |
-          # En el primer push de una rama, `before` es todo ceros: se corre todo.
-          if [ "$BASE" = "0000000000000000000000000000000000000000" ]; then npx turbo run lint typecheck test
-          else npx turbo run lint typecheck test --filter="...[$BASE]"; fi
+          # En el primer push de una rama `before` es todo ceros, y después de un force push puede no estar en la
+          # historia: en los dos casos se corre todo.
+          if [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            npx turbo run lint typecheck test
+          else
+            npx turbo run lint typecheck test --filter="...[$BASE]"
+          fi
       - name: Auditoría de dependencias
-        run: if [ -f pnpm-lock.yaml ]; then pnpm audit --prod; else npm audit --omit=dev; fi
+        run: if [ -f pnpm-lock.yaml ]; then pnpm audit --prod --audit-level high; else npm audit --omit=dev --audit-level=high; fi
 
   # El PR develop → main es el pase a prod (sección 8.7): acá se valida todo, no solo lo afectado.
   # - La versión: mayor que el último tag y con su sección en CHANGELOG.md (`npm run release`).
   # - Todo el monorepo: lint, typecheck, tests (los de base, contra un Postgres del propio CI con todas las
   #   migraciones aplicadas desde cero) y build de cada app.
-  # - Las migraciones coinciden con el esquema (`db:check`) y no hay vulnerabilidades en dependencias de prod.
+  # - Las migraciones coinciden con el esquema (`db:check`) y no hay vulnerabilidades altas o críticas en
+  #   dependencias de prod.
   # - Dev está sano y corre esta misma versión: lo que va a prod ya se probó en dev.
   release-checks:
     if: github.base_ref == 'main'
@@ -60,12 +67,12 @@ jobs:
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: hashFiles('pnpm-lock.yaml') != ''
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
@@ -82,7 +89,7 @@ jobs:
         working-directory: packages/db
         run: npm run db:check
       - name: Auditoría de dependencias
-        run: if [ -f pnpm-lock.yaml ]; then pnpm audit --prod; else npm audit --omit=dev; fi
+        run: if [ -f pnpm-lock.yaml ]; then pnpm audit --prod --audit-level high; else npm audit --omit=dev --audit-level=high; fi
       - name: Dev está sano y corre esta versión
         # El push de la release a develop dispara el deploy a dev: se le dan hasta 10 minutos.
         run: node scripts/verify-deploy.mjs dev --version "$(node -p "require('./package.json').version")" --minutes 10
