@@ -104,7 +104,7 @@ Con el relevamiento aprobado, se elige la arquitectura de **este** proyecto. Par
 | Necesita tiempo real | Durable Objects |
 
 **2.2 Documentos que produce [auto].**
-- `playbook/architecture/README.md`: diseño inicial con componentes, plataformas, piezas de Cloudflare elegidas, proveedores, datos, autenticación, asincronía y dominios por entorno. El diagrama parte del de infraestructura del README (Mermaid) y deja solo las piezas que lleva el producto.
+- `playbook/architecture/README.md`: diseño inicial con componentes, plataformas, piezas de Cloudflare elegidas, proveedores, datos, autenticación, asincronía y dominios por entorno. El diagrama parte del de infraestructura del playbook (`playbook/assets/infraestructura.svg`) y deja solo las piezas que lleva el producto.
 - `playbook/adr/0001-stack-inicial.md`, desde `playbook/adr/0000-plantilla.md`: la plantilla elegida, el stack, el framework del frontend, las plataformas y por qué (con las opciones consideradas).
 
 Se los mostrás a la persona y esperás su aprobación. Los documentos de los pasos 1 y 2 se suben al repo en el primer commit del paso 3.3.

@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/PLANTILLAS.md`) y queda en un ADR.
 
-Versión 35 · 13/12/2026
+Versión 36 · 13/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -72,7 +72,7 @@ Documentos relacionados: plantillas de arquitectura ([`PLANTILLAS.md`](../archit
 | IA | Proveedor a definir por proyecto, vía Cloudflare AI Gateway | Caché, logs, costos y límites de las llamadas a modelos. |
 | Notificaciones (opcional) | Resend (email), Firebase Cloud Messaging (push en Android) y APNs (push en iOS) | Se suman solo los canales que el producto usa, desde el catálogo `playbook/architecture/PROVEEDORES.md`. El envío sale de una cola, no del request. |
 
-El diagrama de cómo se conectan estas piezas está en el README, sección “La infraestructura” (Mermaid).
+El diagrama de cómo se conectan estas piezas está en [`playbook/assets/infraestructura.svg`](../assets/infraestructura.svg) (lo muestra el README).
 
 ### 1.2 Entornos
 

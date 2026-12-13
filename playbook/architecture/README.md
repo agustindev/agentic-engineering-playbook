@@ -24,7 +24,7 @@ Qué es el producto en dos o tres frases y para quién es.
 | Neon Auth | Servicio de Neon | … | — |
 
 ## 4. Diagrama
-Un diagrama de componentes y de cómo se comunican (Mermaid o imagen en `playbook/architecture/`). Se parte del diagrama Mermaid de infraestructura del README del playbook (sección “La infraestructura”) y se dejan solo las piezas que lleva el producto.
+Un diagrama de componentes y de cómo se comunican (Mermaid o imagen en `playbook/architecture/`). Se parte del diagrama de infraestructura del playbook (`playbook/assets/infraestructura.svg`) y se dejan solo las piezas que lleva el producto.
 
 ### 4.1 Plataformas y frontend
 - Framework del frontend web (React o Vue) y por qué: qué módulos o casos de uso del funcional lo decidieron (`PLANTILLAS.md`, sección 6).

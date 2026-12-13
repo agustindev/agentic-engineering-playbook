@@ -7,6 +7,13 @@ Cada entrada tiene tres secciones:
 - **Rompe:** lo que obliga a un proyecto existente a hacer algo al actualizar, con qué hacer.
 - **Arreglos:** lo que estaba mal y ahora está bien.
 
+## v36 (2026-12-13)
+
+### Cambia
+
+- **Portada en inglés y más simple.** `README.md` queda en inglés y `README.es.md` en español, los dos cortos: qué es, cómo arrancar, los pasos, stack y procesos, cómo fluye el trabajo y dónde está cada cosa. Requisitos en detalle, preguntas frecuentes, glosario, versiones y el mapa del repo pasan a [`playbook/FAQ.md`](playbook/FAQ.md). Sale `README.en.md`.
+- **Diagramas nuevos en SVG** en lugar de Mermaid: la infraestructura en Cloudflare (`playbook/assets/infraestructura.svg`) y el flujo de un issue en Linear (`playbook/assets/flujo-en-linear.svg`), al día con el proceso actual. Se generan con `playbook/assets/generar-diagramas.py`: se edita el contenido ahí y se vuelve a generar, no se editan los SVG a mano.
+
 ## v35 (2026-12-13)
 
 ### Cambia
