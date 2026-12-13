@@ -198,7 +198,7 @@ La tabla con todos los campos está en [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md
 - [ ] Cargar los secretos en GitHub por Environment (`dev` y `prod`): connection string de `app_owner` y token de Cloudflare con permisos mínimos. El token es de la organización, no personal.
 - [ ] Marcar los checks como obligatorios en la branch protection del paso 3.
 - [ ] **Playwright** (sección 10.1): crear `apps/e2e/` con `pnpm create playwright`, un primer test `@smoke` del login, y el workflow `e2e.yml` de la sección 8.5, marcado como obligatorio en `develop` y `main`. Cargar la contraseña del usuario de prueba de dev como secreto del Environment `dev`.
-- [ ] **Versiones** (sección 8.7, guía `playbook/setup/VERSIONES.md`): copiar `playbook/setup/plantillas/release.mjs` a `tools/release.mjs`, agregar el script `"release": "node tools/release.mjs"` al `package.json` raíz, el job `version-nueva` a `ci.yml` (obligatorio en `main`) y el workflow `release.yml` de la sección 8.5. En *Settings → General → Pull Requests*, habilitar merge commits (para el PR `develop → main`). Sumar `version` a `GET /health`.
+- [ ] **Versiones** (sección 8.7, guía `playbook/setup/VERSIONES.md`): copiar `playbook/setup/plantillas/release.mjs` y `esperar-version.sh` a `tools/` (el `.sh` ejecutable), agregar el script `"release": "node tools/release.mjs"` al `package.json` raíz, `passThroughEnv` en la tarea `test` de `turbo.json`, el job `release-checks` a `ci.yml` (obligatorio en `main`), el workflow `release.yml` y el `migrate.yml` sin push a `main`, los tres de la sección 8.5. Cargar las variables del repo `DEV_API_URL`, `DEV_APP_URLS`, `PROD_API_URL` y `PROD_APP_URLS`. En *Settings → General → Pull Requests*, habilitar merge commits (para el PR `develop → main`). Sumar `version` a `GET /health`.
 
 **Antes del CI: control local en cada commit (sección 14.7)**
 - [ ] En la raíz del monorepo: `pnpm add -D husky lint-staged`, y en el `package.json` raíz agregar el script `"prepare": "husky"` y el bloque `lint-staged` de la sección 14.7.
@@ -212,7 +212,7 @@ La tabla con todos los campos está en [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md
 - [ ] Un PR con un test roto no se puede mergear.
 - [ ] Un PR que rompe el login falla en el smoke de Playwright.
 - [ ] Un merge a `main` pide aprobación en el Environment `prod` antes de migrar.
-- [ ] Un PR a `main` sin `pnpm release` falla en `version-nueva`. El primer pase a prod deja el tag `v1.0.0` y su Release, y `GET /health` de prod dice `"app":"1.0.0"`.
+- [ ] Un PR a `main` sin `pnpm release` falla en `release-checks`. El primer pase a prod migra prod, deja el tag `v1.0.0` y su Release, `verify-prod` queda en verde y `GET /health` de prod dice `"app":"1.0.0"`.
 
 ## 8. Feedback desde la app hacia Linear (opcional)
 

@@ -799,9 +799,9 @@ wrangler queues create resumenes     && wrangler queues create resumenes-dlq
 | Tarea | Quién | Cuándo |
 |---|---|---|
 | Lint, typecheck, tests, audit | GitHub Actions | En cada PR (check obligatorio para mergear) |
-| Migraciones de Neon | GitHub Actions | En push a `develop` (dev) y a `main` (prod, con aprobación) |
-| Versión nueva en el PR a `main` (`version-nueva`) | GitHub Actions | En el PR `develop → main` (check obligatorio, sección 8.7) |
-| Tag `vX.Y.Z` y Release de GitHub | GitHub Actions (`release.yml`) | En push a `main` (sección 8.7) |
+| Migraciones de Neon | GitHub Actions | Dev: en push a `develop` (`migrate.yml`). Prod: en cada pase a prod, primer job de `release.yml` (con aprobación) |
+| Validación completa del pase a prod (`release-checks`) | GitHub Actions | En el PR `develop → main` (check obligatorio, sección 8.7) |
+| Migraciones de prod, tag `vX.Y.Z`, Release y verificación de prod | GitHub Actions (`release.yml`) | En push a `main` (sección 8.7) |
 | Build y deploy de cada Worker | Cloudflare **Workers Builds** (integración Git) | En push a `develop` / `main`, solo si cambian sus rutas |
 | Build y deploy de cada frontend | Cloudflare **Workers Builds** (Worker con archivos estáticos, sección 8.4) | En push a `develop` / `main`, solo si cambian sus rutas; preview en cada PR |
 | Previews de PR | Workers Builds (*preview builds*, `wrangler versions upload --env preview` en los Workers con bindings) | Automático |
@@ -816,7 +816,7 @@ wrangler queues create resumenes     && wrangler queues create resumenes-dlq
 **Orden y seguridad:**
 - `main` y `develop` con branch protection: no se mergea sin checks en verde, así Cloudflare solo despliega código validado.
 - Migraciones y deploys corren en paralelo, por eso **toda migración es compatible hacia atrás** (expand → migrate → contract). El código nuevo funciona con el esquema viejo y el nuevo.
-- Prod: GitHub Environment `prod` con aprobación para las migraciones; los deploys de prod salen solo de `main`.
+- Prod: GitHub Environment `prod` con aprobación para las migraciones, que corren solo desde `release.yml` (o a mano con el `workflow_dispatch` de `migrate.yml`); los deploys de prod salen solo de `main`.
 
 ```yaml
 # .github/workflows/ci.yml — checks en PR
@@ -834,30 +834,80 @@ jobs:
       - run: pnpm turbo run lint typecheck test --filter=...[origin/${{ github.base_ref }}]   # solo lo afectado
       - run: pnpm audit --prod
 
-  # El PR develop → main es una versión (sección 8.7): package.json trae una versión mayor que el último tag,
-  # CHANGELOG.md tiene su sección y no entró nada a develop después de armarla.
-  version-nueva:
+  # El PR develop → main es el pase a prod (sección 8.7): acá se valida todo, no solo lo afectado.
+  # - La versión: mayor que el último tag, con su sección en CHANGELOG.md y nada nuevo en develop después.
+  # - Todo el monorepo: lint, typecheck, tests y build de cada app. Los tests de base corren contra un Postgres
+  #   del propio CI, con todas las migraciones aplicadas desde cero (globalSetup, sección 10): sin secretos de Neon.
+  # - Las migraciones coinciden con el esquema (db:check) y no hay vulnerabilidades en dependencias de prod.
+  # - Dev está sano y corre esta misma versión: lo que va a prod ya se probó en dev.
+  release-checks:
     if: github.base_ref == 'main'
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env: { POSTGRES_PASSWORD: test, POSTGRES_DB: test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }   # hacen falta los tags y la historia de main
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: node tools/release.mjs --check
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Versión nueva
+        run: node tools/release.mjs --check
+      - name: Lint, typecheck, tests con base y build de todo el monorepo
+        env:
+          TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/test   # turbo.json: passThroughEnv
+        run: pnpm turbo run lint typecheck test build
+      - name: Migraciones al día con el esquema
+        run: pnpm --filter @<scope>/db db:check
+      - run: pnpm audit --prod
+      - name: Dev está sano y corre esta versión
+        env:
+          API_URL: ${{ vars.DEV_API_URL }}     # https://api-dev.<dominio>
+          APP_URLS: ${{ vars.DEV_APP_URLS }}   # frontends de dev, separados por espacios
+          ENV: dev
+          MINUTES: 10                          # el merge de la versión a develop dispara el deploy a dev
+        run: tools/esperar-version.sh
+```
+
+`tools/esperar-version.sh` (copia de `playbook/setup/plantillas/esperar-version.sh`) espera a que un entorno esté sano en la versión del `package.json`: `/health` de la api con `ok`, el `env` esperado y `version.app` igual, y cada frontend respondiendo `200`. Reintenta cada 15 segundos hasta `MINUTES`. Las URLs son variables del repo en GitHub (`DEV_API_URL`, `DEV_APP_URLS`, `PROD_API_URL`, `PROD_APP_URLS`), no secretos.
+
+
+En el modo estricto de Turborepo 2, las tareas no ven variables de entorno que no estén declaradas: sin `passThroughEnv`, `TEST_DATABASE_URL` no llega a los tests y los de base se saltean sin avisar.
+
+```jsonc
+// turbo.json (lo relevante)
+{
+  "tasks": {
+    "test": { "dependsOn": ["^build"], "passThroughEnv": ["TEST_DATABASE_URL", "TEST_DATABASE_BRANCH"] }
+  }
+}
 ```
 
 ```yaml
 # .github/workflows/migrate.yml — migraciones de Neon
+# Dev: en cada push a develop que toca migraciones. Prod se migra en cada pase a prod, desde release.yml.
+# A mano (workflow_dispatch): el entorno elegido, siempre desde CI.
 name: migrate
 on:
   push:
-    branches: [develop, main]
+    branches: [develop]
     paths: ["packages/db/migrations/**"]
+  workflow_dispatch:
+    inputs:
+      environment: { description: Entorno a migrar, type: choice, options: [dev, prod], default: dev }
 jobs:
   migrate:
     runs-on: ubuntu-latest
-    environment: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}   # prod pide aprobación
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'dev' }}   # prod pide aprobación
+    concurrency:   # nunca dos migraciones a la vez sobre la misma base (mismo grupo que release.yml)
+      group: migrate-${{ github.event_name == 'workflow_dispatch' && inputs.environment || 'dev' }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -871,9 +921,12 @@ jobs:
 ```
 
 ```yaml
-# .github/workflows/release.yml — tag y Release de cada versión (sección 8.7)
-# Cada push a main es el merge de un PR develop → main, que ya trae la versión en package.json y su sección
-# en CHANGELOG.md (`pnpm release`). Crea el tag vX.Y.Z sobre ese commit y el Release con el changelog.
+# .github/workflows/release.yml — el pase a prod (sección 8.7)
+# Cada push a main es el merge de un PR develop → main, que ya pasó release-checks y trae la versión en
+# package.json y su sección en CHANGELOG.md (`pnpm release`). Tres jobs, en orden:
+# 1. migrate-prod: migraciones de prod, siempre (sin pendientes no hace nada).
+# 2. release: tag vX.Y.Z sobre el commit de main y Release de GitHub con el changelog.
+# 3. verify-prod: prod responde /health ok con esa versión (Workers Builds despliega en paralelo).
 name: release
 on:
   push:
@@ -884,7 +937,23 @@ concurrency:
   group: release
   cancel-in-progress: false
 jobs:
+  migrate-prod:
+    runs-on: ubuntu-latest
+    environment: prod   # pide aprobación
+    concurrency: { group: migrate-prod, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @<scope>/db db:check
+      - run: pnpm --filter @<scope>/db db:migrate   # drizzle.config.ts lee DATABASE_URL_MIGRATIONS (sección 14.8)
+        env:
+          DATABASE_URL_MIGRATIONS: ${{ secrets.DATABASE_URL_MIGRATIONS }}
+
   release:
+    needs: migrate-prod
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -902,6 +971,19 @@ jobs:
           fi
           node tools/release.mjs --notes > notes.md
           gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md
+
+  verify-prod:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prod sano en la versión nueva
+        env:
+          API_URL: ${{ vars.PROD_API_URL }}     # https://api.<dominio>
+          APP_URLS: ${{ vars.PROD_APP_URLS }}   # frontends de prod, separados por espacios
+          ENV: prod
+          MINUTES: 15
+        run: tools/esperar-version.sh           # si falla: vuelta atrás, sección 8.7
 ```
 
 ```yaml
@@ -942,7 +1024,7 @@ jobs:
 | Pedido | Qué hacer |
 |---|---|
 | "Desplegá la función X en dev" | Commit + push a `develop` (o `wrangler deploy --env dev --config apps/X/wrangler.jsonc` en local). |
-| "Pasá a prod" | En `develop`: `pnpm release` (PR de la versión a `develop`), merge, y `pnpm release --pr` (PR `develop` → `main`). Checks en verde, aprobar, merge con merge commit. Cloudflare despliega, Actions corre las migraciones y crea el tag y el Release (sección 8.7). |
+| "Pasá a prod" | En `develop`: `pnpm release` (PR de la versión a `develop`), merge, y `pnpm release --pr` (PR `develop` → `main`). `release-checks` en verde (incluye dev sano en esa versión), aprobar, merge con merge commit. `release.yml` migra prod, crea el tag y el Release y verifica prod mientras Cloudflare despliega (sección 8.7). |
 | "¿Qué versión está en prod?" | `GET /health` de la api: `version.app` (sección 3.10). El detalle de cada versión, en los Releases de GitHub y en `CHANGELOG.md`. |
 | "Nuevo Worker" | Crear `apps/api/src/workers/<nombre>/` y `apps/api/wrangler.<nombre>.jsonc` con prod en la raíz y `env.dev` completos; crear sus recursos y secretos en ambos entornos; conectarlo en Workers Builds con su directorio raíz y rutas a vigilar. |
 | "Nueva tabla" | Migración con RLS en `/packages/db/migrations`, push a `develop`, verificar en dev, después a prod. |
@@ -958,9 +1040,13 @@ jobs:
 - **La versión viaja en el PR, no se calcula después del merge.** Si se calculara en `main`, el deploy de Workers Builds correría al mismo tiempo sin conocerla y `/health` no la podría mostrar. Por eso:
   1. `pnpm release` (script `tools/release.mjs`), en `develop` al día: calcula la versión, la escribe en el `package.json` de la raíz y en `CHANGELOG.md` en una rama `release/vX.Y.Z` y abre el PR a `develop` con título `chore(release): vX.Y.Z`. Se mergea con squash, como cualquier PR.
   2. `pnpm release --pr`, en `develop`: abre (o actualiza) el PR `develop → main` con el changelog de la versión.
-  3. El check **`version-nueva`** del CI (`node tools/release.mjs --check`, obligatorio en `main`) no deja pasar el PR sin una versión mayor que el último tag, sin su sección en el changelog o con cambios que entraron a `develop` después de armarla. Si entró algo más, se corre `pnpm release` de nuevo: recalcula la versión y reemplaza su sección.
+  3. **El PR a `main` es donde más se valida.** El job **`release-checks`** del CI (sección 8.5, obligatorio en `main`):
+     - la versión (`node tools/release.mjs --check`): mayor que el último tag, con su sección en el changelog y sin cambios que entraron a `develop` después de armarla. Si entró algo más, se corre `pnpm release` de nuevo: recalcula la versión y reemplaza su sección;
+     - lint, typecheck, tests y build de **todo** el monorepo, no solo lo afectado. Los tests de base corren contra un Postgres del propio CI con todas las migraciones aplicadas desde cero, sin secretos de Neon;
+     - `db:check` y `pnpm audit`;
+     - que **dev esté sano y corra esa misma versión**: espera hasta 10 minutos a que `/health` de dev dé `ok`, `env: dev` y `version.app` igual a la versión, y a que los frontends de dev respondan `200`. Lo que va a prod ya se probó en dev.
   4. **El PR `develop → main` se mergea con merge commit, nunca con squash:** con squash, `main` y `develop` se separan y la versión siguiente volvería a contar todo lo ya publicado.
-  5. Al mergear, el workflow **`release`** (sección 8.5) crea el tag `vX.Y.Z` sobre el commit de `main` y el Release de GitHub con la sección del changelog.
+  5. Al mergear, el workflow **`release`** (sección 8.5) corre tres jobs en orden: **`migrate-prod`** aplica las migraciones de prod (siempre; sin pendientes no hace nada; es el único que migra prod en un pase), **`release`** crea el tag `vX.Y.Z` sobre el commit de `main` y el Release de GitHub con la sección del changelog, y **`verify-prod`** espera hasta 15 minutos a que `/health` de prod dé `ok` con `version.app` igual a la versión, y falla en rojo si no. Si falla, se sigue la vuelta atrás de abajo.
 - **Cada versión redespliega todos los Workers.** El `package.json` de la raíz está en las rutas a vigilar de cada Worker (sección 8.5), así que el commit de la versión dispara el deploy de todos en `main`: cada Worker queda con un deploy por versión y `/health` muestra la versión nueva.
 - **`/health` dice qué versión corre:** `version.app` es la versión del producto y `version.id` la versión del Worker en Cloudflare (sección 3.10).
 - **`CHANGELOG.md` y la versión del `package.json` no se editan a mano, ni se crean tags a mano.** Los escriben el script y el workflow.
@@ -1030,7 +1116,7 @@ wrangler secret list                            --config apps/api/wrangler.auth.
 **Cómo se arman los tests de un Worker:**
 - `@cloudflare/vitest-plugin` (plugin `cloudflareTest()` en `vitest.config.ts`, con el `wrangler.jsonc` de la app). Reemplaza a `@cloudflare/vitest-pool-workers`, que está deprecado. Soporta Vitest 4 y 5.
 - **Hyperdrive en los tests:** el plugin toma la conexión de `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING>` (la misma variable que `wrangler dev`). `vitest.config.ts` la setea con la URL de la base de test.
-- **Base de test real, en una rama efímera de Neon:** un script (`test:db`) crea la rama desde la de dev, nunca desde prod, con `neon branches create --parent <dev> --expires-at <ahora + 1 h>`; el `globalSetup` de Vitest aplica las migraciones; al terminar, el script borra la rama. Si el proceso se corta, la rama vence sola. En CI, la URL llega como `TEST_DATABASE_URL`.
+- **Base de test real, en una rama efímera de Neon:** un script (`test:db`) crea la rama desde la de dev, nunca desde prod, con `neon branches create --parent <dev> --expires-at <ahora + 1 h>`; el `globalSetup` de Vitest aplica las migraciones; al terminar, el script borra la rama. Si el proceso se corta, la rama vence sola. En CI, la URL llega como `TEST_DATABASE_URL`: en el PR a `main` es un Postgres del propio CI, con todas las migraciones desde cero (`release-checks`, sección 8.5). Turborepo la deja pasar a los tests solo si está en `passThroughEnv` de `turbo.json`.
 - Sin base de test, `test` corre igual: los tests de base se saltean con aviso (`describe.runIf(hayBase)`), no fallan.
 - Los tests que comparten la base corren un archivo a la vez (`fileParallelism: false`) y limpian sus datos en `beforeEach`. Contra Neon, cada request abre su conexión desde la máquina: subir el `testTimeout` cuando hay base.
 - **JWT de prueba:** se firman con una clave Ed25519 generada en el test (`jose`), y el JWKS se mockea con un spy sobre `fetch`. Así se prueban sin token, token vencido, `iss` o `aud` ajenos y usuarios con distintos permisos, sin llamar a Neon Auth.
