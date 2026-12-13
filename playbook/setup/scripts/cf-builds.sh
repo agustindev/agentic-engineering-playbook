@@ -3,8 +3,9 @@
 #
 # Uso:
 #   playbook/setup/scripts/cf-builds.sh [app…]              Imprime la checklist del panel, con los valores de cada Worker.
-#   playbook/setup/scripts/cf-builds.sh <app> --api [--branch main]
+#   playbook/setup/scripts/cf-builds.sh <app> --api [--branch main] [--build-token <uuid>]
 #                                                           Intenta configurarlo por la API (SIN PROBAR en una cuenta real).
+#                                                           --build-token elige el build token si la cuenta tiene varios.
 #
 # Wrangler NO configura Workers Builds: no tiene comandos para el Root directory, el build, las ramas, las previews
 # ni los watch paths, y el login de Wrangler no tiene permiso para la API de Builds. En un proyecto real todos esos
@@ -21,28 +22,26 @@
 set -euo pipefail
 source "$(dirname "$0")/_lib.sh"
 
-apps=(); mode="checklist"; branch="main"
+apps=(); mode="checklist"; branch="main"; build_token=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --api) mode="api" ;;
-    --branch) branch="${2:?falta la rama}"; shift ;;
+    --branch) need_arg "$1" "${2:-}"; branch="$2"; shift ;;
+    --build-token) need_arg "$1" "${2:-}"; build_token="$2"; shift ;;
     -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
+    -*) die "Opción desconocida: $1 (ver --help)" ;;
     *) apps+=("$1") ;;
   esac
   shift
 done
 
-need_cmd jq
+need_cmd jq; need_cmd node "Instalá Node."
 root="$(repo_root)"
 
-# Lockfile y gestor de paquetes de la raíz.
-if [[ -f "$root/pnpm-lock.yaml" ]]; then lockfile="pnpm-lock.yaml"; pm="pnpm"
-else lockfile="package-lock.json"; pm="npm"; fi
-
-build_cmd_for() {
-  if [[ "$pm" == "pnpm" ]]; then printf 'cd ../.. && pnpm install --frozen-lockfile && pnpm --filter %s build' "$1"
-  else printf 'cd ../.. && npm ci && npm run build -w %s' "$1"; fi
-}
+# Lockfile y gestor de paquetes de la raíz (pnpm-lock.yaml → pnpm; si no, npm).
+pm_detect
+lockfile="$LOCKFILE"
+build_cmd_for() { pm_build_cmd "$1"; }
 
 # Watch paths de una app: los de infra.properties si están; si no, se calculan y se anotan.
 watch_paths_for() {
@@ -95,7 +94,7 @@ checklist() {
   printf '| 11 | Preview URLs | Settings → Domains & Routes | Enable |\n'
   printf '| 12 | API token | al conectar el repo | el que crea Cloudflare en ese paso; no se pega ninguno |\n'
   printf '| 13 | Cloudflare Access | — | no se activa |\n'
-  grep -Eq '"previews"[[:space:]]*:' "$cfg" || printf '\n**Ojo:** apps/%s/wrangler.jsonc no tiene el bloque `previews`: dev (los Worker Previews) no tendría sus bindings. Ver CI_CD.md, sección 3.3.\n' "$app"
+  [[ "$(jsonc_json "$cfg" | jq -r 'has("previews")')" == "true" ]] || printf '\n**Ojo:** apps/%s/wrangler.jsonc no tiene el bloque `previews`: dev (los Worker Previews) no tendría sus bindings. Ver CI_CD.md, sección 3.3.\n' "$app"
   grep -q '"upload:preview"' "$dir/package.json" 2>/dev/null || printf '\n**Ojo:** apps/%s/package.json no tiene el script `upload:preview` (`sh ../../scripts/upload-preview.sh`).\n' "$app"
   for aux in "$dir"/wrangler.*.jsonc; do
     [[ -f "$aux" ]] || continue
@@ -144,11 +143,17 @@ tokens="$(cf_api GET "$A/builds/tokens")" || fallback "El token no tiene permiso
 count="$(jq '.result | length' <<<"$tokens")"
 if [[ "$count" == "0" ]]; then
   fallback "La cuenta no tiene build tokens: se crea al conectar el primer Worker desde el panel."
+elif [[ -n "$build_token" ]]; then
+  jq -e --arg t "$build_token" '.result[] | select(.build_token_uuid == $t)' <<<"$tokens" >/dev/null \
+    || die "El build token $build_token no está en la cuenta. Corré sin --build-token para ver la lista."
+  bt="$build_token"
 elif [[ "$count" == "1" ]]; then
   bt="$(jq -r '.result[0].build_token_uuid' <<<"$tokens")"
 else
   info "Hay varios build tokens:"; jq -r '.result[] | "    \(.build_token_uuid)  \(.build_token_name)"' <<<"$tokens"
-  read -r -p "¿Cuál uso? (uuid) " bt
+  [[ -t 0 ]] || die "Hay varios build tokens y no hay terminal para preguntar: elegí uno y pasalo con --build-token <uuid>."
+  read -r -p "¿Cuál uso? (uuid) " bt || true
+  jq -e --arg t "$bt" '.result[] | select(.build_token_uuid == $t)' <<<"$tokens" >/dev/null || die "Ese build token no está en la lista."
 fi
 
 # 3. Repo de GitHub: de infra.properties o del remoto origin.

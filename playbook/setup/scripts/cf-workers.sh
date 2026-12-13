@@ -21,11 +21,12 @@ for a in "$@"; do
     --placeholder) mode="placeholder" ;;
     --deploy) redeploy=1 ;;
     -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    -*) die "Opción desconocida: $a (ver --help)" ;;
     *) apps+=("$a") ;;
   esac
 done
 
-need_cmd jq; need_cmd npx "Instalá Node."
+need_cmd jq; need_cmd curl; need_cmd node "Instalá Node."; need_cmd npx "Instalá Node."
 require_cf_env
 root="$(repo_root)"
 
@@ -52,18 +53,17 @@ for app in "${app_list[@]}"; do
     confirm "¿Creo el Worker $name como placeholder (Hello world, sin URL pública)?" || { info "Salteado: $name"; continue; }
     tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
     printf 'export default { fetch() { return new Response("Hello world"); } };\n' > "$tmp/index.js"
-    jq -n --arg n "$name" --arg a "$CLOUDFLARE_ACCOUNT_ID" --arg d "$(date +%F)" \
+    jq -n --arg n "$name" --arg a "$CLOUDFLARE_ACCOUNT_ID" --arg d "$(date -u +%F)" \
       '{name:$n, account_id:$a, main:"index.js", compatibility_date:$d, workers_dev:false, preview_urls:false}' > "$tmp/wrangler.json"
-    (cd "$tmp" && npx --yes wrangler deploy)
+    wrangler_en "$tmp" deploy
     rm -rf "$tmp"; trap - EXIT
   else
     confirm "¿Construyo y despliego $name desde apps/$app?" || { info "Salteado: $name"; continue; }
     pkg="$(jq -r '.name // empty' "$dir/package.json" 2>/dev/null || true)"
     if [[ -n "$pkg" ]] && jq -e '.scripts.build' "$dir/package.json" >/dev/null 2>&1; then
-      info "Build: npm run build -w $pkg"
-      (cd "$root" && npm run build -w "$pkg")
+      pm_build "$pkg"
     fi
-    (cd "$dir" && npx --yes wrangler deploy)
+    wrangler_en "$dir" deploy
   fi
 
   # Verificación: el Worker aparece en la cuenta del proyecto.
