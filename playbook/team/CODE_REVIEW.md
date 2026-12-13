@@ -11,7 +11,7 @@
 | Auth, permisos, archivos, secretos, endpoints públicos | **Revisor de Seguridad** |
 | Estructura, nuevas piezas de infra, cambios a guidelines | **Arquitecto** |
 | CI/CD, `wrangler.jsonc`, entornos | **DevOps** |
-| UI | **Diseñador UX/UI** (visual y accesibilidad) |
+| UI | **Diseñador UX/UI** (visual, accesibilidad y apego al estándar de UI del proyecto) |
 | Comportamiento visible para el usuario | **QA** verifica criterios de aceptación en dev |
 
 ## Cómo se corre la revisión
@@ -39,10 +39,11 @@ Si el agente no tiene subagentes, cada revisión se hace en una sesión aparte c
 
 **Guidelines**
 - [ ] Respeta estructura de carpetas, nombres y capas (lógica en `core`, handlers finos, componentes sin fetch).
+- [ ] En UI: sigue el estándar de UI del proyecto (`playbook/design/ESTANDAR_UI.md`, guidelines 4.6) y usa los patrones compuestos que existen en vez de reimplementarlos.
 - [ ] Un router por recurso en `apps/api` (y Worker propio solo para crons, colas, webhooks o lo pesado), validación con zod, formato de error estándar.
 
 **Seguridad**
-- [ ] `requireAuth` en rutas nuevas; acceso a datos por `withUser`.
+- [ ] Rutas nuevas cubiertas por el control de sesión (patrón 5.6; sin sumarlas a la lista de rutas públicas salvo justificación); acceso a datos por `withUser` y conexión por el módulo compartido de la base (14.8), sin credenciales en el código.
 - [ ] Tablas nuevas con RLS forzado y tests de aislamiento.
 - [ ] Sin secretos ni datos personales en código, logs o Sentry.
 

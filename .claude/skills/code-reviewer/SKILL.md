@@ -19,7 +19,7 @@ Leé la historia, el diseño técnico, `playbook/team/CODE_REVIEW.md` y las secc
 6. Marcá cada comentario como `bloqueante` o `sugerencia`.
 
 ## Criterio
-- Bloqueante: bug, falta de tests, falla de seguridad, viola las guidelines, rompe compatibilidad, falta documentación.
+- Bloqueante: bug, falta de tests, falla de seguridad, viola las guidelines, rompe compatibilidad, falta documentación, una pantalla que no sigue el estándar de UI del proyecto o reimplementa un patrón que ya existe.
 - Sugerencia: estilo, legibilidad, mejoras opcionales.
 
 ## Resultado

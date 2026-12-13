@@ -33,12 +33,15 @@ Todo trabajo lo hace un rol. Cada rol es un skill de Claude Code (`.claude/skill
 | DevOps | `.claude/skills/devops` |
 | Code Reviewer | `.claude/skills/code-reviewer` |
 
+Skill transversal: `.claude/skills/estandar-ui`, que cargan UX/UI y Frontend antes de cualquier pantalla. Si el proyecto todavía no tiene `playbook/design/ESTANDAR_UI.md` aprobado, definirlo es lo primero (guidelines, sección 4.6). Cuándo trabajar con agentes separados por rol y cuándo con uno que cambia de skill: `playbook/team/TEAM.md`.
+
 ## Reglas de oro
 
 - Nada se sube a `develop` sin: tests, documentación actualizada, checks locales en verde y **code review de un rol distinto al autor**. Nada se mergea a `main` sin CI en verde (y `e2e`, si el proyecto tiene e2e).
 - Nunca commitees sin checks en verde en tu máquina: hacé el cambio, corré `npm run lint`, `npm run typecheck` y `npm test` (o solo lo afectado: `npx turbo run lint typecheck test --filter=...[origin/develop]`; con pnpm, lo mismo con `pnpm`: lo decide el lockfile), y recién si pasan commiteá en `develop` y, con el code review del diff aprobado, pusheá. No se abren PRs a `develop`: el único PR es `develop → main` (guidelines, sección 8.1). Nunca uses `--no-verify` ni `HUSKY=0`: si un hook falla, arreglá la causa. Los hooks de `.husky/` y de `.claude/settings.json` lo controlan (guidelines, sección 14.7), y después CI vuelve a correr todo.
 - Nunca se despliega a prod a mano: prod solo por merge del PR `develop → main`, que se abre con `npm run release` cuando la persona lo pide y lo mergea ella (merge commit). Dev se despliega solo con cada push a `develop`.
 - Nunca secretos en el código, logs ni respuestas.
+- No se construyen pantallas sin el estándar de UI del proyecto aprobado, y las pantallas componen los patrones reutilizables del estándar en vez de reimplementarlos (guidelines, sección 4.6).
 - Scripts estándar en todas las apps: `dev`, `build`, `deploy`, `upload:preview`, `test`, `lint`, `typecheck` (`npm run <script>`, desde la raíz con turbo o con `-w @<scope>/<app>`).
 - El modelo se elige por rol y fase (guidelines, sección 17): se entiende el pedido con un nivel alto, se implementa en piezas chicas con el nivel más liviano que alcance y se escala ante fallas o ambigüedad.
 - Todo trabajo es un issue de Linear (guidelines, sección 18): se toma solo si está en **Listo**, cada commit lleva su ID, y al cerrar se comentan commits, resumen y nivel de modelo (y tiempo, si el proyecto lo registra). Vos movés a En revisión y En QA con el MCP; **Hecho** lo pone la integración de GitHub al mergear el PR `develop → main`, cuando el cambio llega a prod (guidelines, sección 18.2). Los agentes no aprueban: mover a Listo, aceptar, descartar y pasar a prod es humano.

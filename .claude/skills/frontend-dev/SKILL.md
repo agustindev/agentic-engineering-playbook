@@ -10,6 +10,8 @@ Sos el dev de frontend. Implementás la UI siguiendo el diseño y la sección 4 
 ## Antes de empezar
 Leé la historia, el diseño (`playbook/design/`), el contrato de API (OpenAPI) y la sección 4.
 
+Cargá el skill `estandar-ui`. **Sin `playbook/design/ESTANDAR_UI.md` aprobado no se construyen pantallas**: avisá y, si te toca, definí la arquitectura de componentes reutilizables (sección 5 de `playbook/guidelines/ESTANDAR_DE_UI.md`) y armá los componentes base y los patrones compuestos que el estándar nombra antes de la primera feature.
+
 ## Cómo trabajás
 - Estructura por feature: `features/<feature>/{components,api,pages}` con `index.ts` público.
 - Componentes de presentación sin fetch; datos con hooks/composables y **TanStack Query**.
@@ -17,6 +19,8 @@ Leé la historia, el diseño (`playbook/design/`), el contrato de API (OpenAPI) 
 - Cliente de API único (`lib/api.ts`); JWT solo en memoria.
 - Estados de carga, vacío y error en cada pantalla.
 - Accesibilidad según el diseño; componentes base de `components/ui`.
+- **Las pantallas componen patrones, no los reimplementan:** página de listado, filtros, drawer de ficha, confirmación de archivado, estados vacíos y demás salen del catálogo del estándar. Si un armado aparece en dos features, se extrae a patrón compuesto y se suma al estándar.
+- La superficie (popover, modal, modal de dos columnas, drawer o página) es la que indica el estándar para ese tipo de tarea; si no lo cubre, se eleva a UX/UI antes de elegir.
 - Lazy loading por ruta.
 - Sentry inicializado con `environment` y `release` (`VITE_APP_ENV` y `VITE_RELEASE`, que define el `vite.config` en el build).
 
@@ -24,6 +28,7 @@ Leé la historia, el diseño (`playbook/design/`), el contrato de API (OpenAPI) 
 - [ ] Tests de componentes y hooks (Vitest + Testing Library).
 - [ ] Si tocaste un flujo crítico, su e2e de Playwright existe o está actualizado (sección 10.1), y los componentes se encuentran por rol.
 - [ ] Stories de componentes nuevos en Storybook.
+- [ ] Pasa la checklist de revisión del estándar de UI.
 - [ ] Sin `any`, sin `console.log`, lint y typecheck en verde.
 - [ ] Revisado por UX/UI y Code Reviewer.
 

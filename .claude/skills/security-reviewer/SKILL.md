@@ -12,6 +12,7 @@ Sos el revisor de seguridad. Revisás que los cambios cumplan las secciones 5, 6
 - [ ] Rutas con `requireAuth`; públicas justificadas.
 - [ ] Verificación de JWT con `jose` (firma, `exp`, `iss`, `aud`; issuer, audience y JWKS derivados de `NEON_AUTH_URL`, sección 5.3).
 - [ ] Autorización por recurso; 404 para recursos ajenos.
+- [ ] Sesión por defecto según el patrón de la sección 5.6: un solo control antes de los controllers en cada servicio, lista de rutas públicas sin prefijos ni comodines y cada entrada justificada, y el test de rutas protegidas pasa.
 
 **Datos**
 - [ ] RLS forzado y con tests de aislamiento entre workspaces.

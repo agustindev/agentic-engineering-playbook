@@ -139,7 +139,7 @@ Reglas de repos separados:
 /packages
   /core           → lógica de negocio pura (sin Cloudflare)
   /db             → la base entera: cliente, esquema, repositorios, migraciones con RLS, seeds y config de Drizzle y Neon (sección 14.8)
-  /auth-guard     → middleware de verificación de JWT y permisos
+  /auth-guard     → middleware de sesión (JWT y rutas públicas) y permisos (5.3, 5.6)
   /queue          → interfaz encolar/consumir
   /storage        → interfaz de archivos (R2/S3)
   /shared         → tipos, esquemas zod, errores (compartido con el frontend)
@@ -192,6 +192,7 @@ Gestor de paquetes: **npm workspaces** (o pnpm, si el proyecto lo elige: lo deci
 | Pre-signed URLs | Storage (3.5) |
 | Webhook signature verification + async processing | Webhooks (3.7) |
 | Token-based auth (JWT + JWKS) | Autenticación (5) |
+| Protección por defecto (middleware de sesión + lista de rutas públicas) | Toda la API y el backoffice (5.6) |
 | Backup programado (Cron Trigger → Worker de backup → R2) | Backups de la base (3.8) |
 | Health check (endpoint `/health` + Cron Trigger) | Salud de la infraestructura (3.10) |
 
@@ -228,11 +229,14 @@ export const rutasTareas = new Hono<{ Bindings: Env; Variables: { user: AuthUser
 ```ts
 // apps/api/src/index.ts → el Worker HTTP: middleware y un router por recurso
 import { Hono } from "hono";
-import { requireAuth } from "@pkg/auth-guard";
+import { sessionGuard } from "@pkg/auth-guard";
+import { PUBLIC_ROUTES } from "./public-routes";
+import { rutasAuth } from "./routes/auth";
 import { rutasTareas } from "./routes/tareas";
 
 const app = new Hono<{ Bindings: Env; Variables: { user: AuthUser } }>().basePath("/v1");
-app.use("*", requireAuth);
+app.use("*", sessionGuard(PUBLIC_ROUTES));   // todo /v1 pide sesión, salvo PUBLIC_ROUTES (5.6)
+app.route("/auth", rutasAuth);
 app.route("/tareas", rutasTareas);
 
 export default app;
@@ -465,6 +469,15 @@ export function TareasPage() {
 - SPA: `public/_redirects` con `/* /index.html 200`.
 - No usar `dangerouslySetInnerHTML` / `v-html` con contenido de usuarios sin sanitizar.
 
+### 4.6 Estándar de UI del proyecto
+
+El playbook no fija una estética ni un sistema de diseño: cada proyecto define el suyo **antes de construir la primera pantalla**, y después todas las pantallas lo siguen. Qué hay que decidir, con opciones y criterios, una arquitectura de componentes reutilizables y la plantilla están en [`ESTANDAR_DE_UI.md`](ESTANDAR_DE_UI.md).
+
+- El estándar vive en `playbook/design/ESTANDAR_UI.md` del proyecto (archivo del proyecto: actualizar el playbook no lo pisa). Lo define el Diseñador UX/UI; la arquitectura de componentes, el Dev Frontend; la librería de componentes y la navegación principal quedan en un ADR.
+- Cubre cómo se ve (estética, tokens, librería), cómo se comporta (cuándo inline, popover, modal, modal de dos columnas, drawer o página; navegación; listados; formularios; confirmaciones y borrado lógico; estados; responsive) y cómo se construye (capas de componentes y catálogo de patrones compuestos).
+- La primera historia con pantallas no pasa a **Listo** sin el issue "Estándar de UI" en Hecho.
+- Cada patrón existe una sola vez en código (`components/ui` y patrones compuestos) y las features lo componen; un caso que el estándar no cubre lo decide UX/UI y se suma al estándar en el mismo commit que lo usa.
+
 ---
 
 ## 5. Autenticación
@@ -575,11 +588,46 @@ export const requirePermission = (...requeridos: string[]) =>
   });
 ```
 
+### 5.6 Protección por defecto: sesión y rutas públicas (patrón)
+
+Es el patrón para proteger una API entera, y con ella un backoffice: **todo exige sesión salvo lo que se declara público**. Así, una ruta nueva nace protegida aunque nadie se acuerde de protegerla, y lo público es una lista corta que se revisa de un vistazo.
+
+El playbook define **qué tiene que cumplir** la implementación, no trae el código: cada proyecto lo implementa con su stack y su estructura de repos. Una forma de hacerlo que ya funcionó está en [`playbook/referencias/proteccion-por-defecto/`](../referencias/proteccion-por-defecto/) (Hono en Workers, monorepo, Neon Auth). Es una referencia: se adapta, no se copia tal cual.
+
+**Requisitos (cualquier stack, cualquier estructura).**
+1. **Por defecto, todo exige sesión.** Cada ruta que expone la API, incluida una que todavía no existe, pide una sesión válida (el JWT de 5.3: firma, `exp`, `iss` y `aud` contra el JWKS).
+2. **Un solo punto de control, antes de cualquier controller.** Sin sesión válida responde `401` con el formato de error estándar, sin llegar al controller ni abrir conexión a la base. Se monta una vez por servicio, no ruta por ruta.
+3. **Una lista explícita de rutas públicas**, con **método + path exacto**. Nunca un prefijo ni un comodín: `/v1/auth/*` público dejaría abierto `/v1/auth/me`. Cada entrada lleva por qué es pública, y sumar una la revisa Seguridad.
+4. **Lo único que queda afuera** es el health check (`GET /health`, 3.10, sin datos sensibles) y el preflight de CORS (`OPTIONS`), que se responde antes del control de sesión.
+5. **Los controllers no declaran auth.** Un controller (por ejemplo, el de perfil con su CRUD REST) ya está protegido: solo suma permisos por acción (5.5) y el contexto de usuario para los datos (7.1).
+6. **Un controller de auth** con las rutas de la tabla de abajo. El frontend habla solo con la API, y estas rutas reenvían a endpoints fijos del proveedor de auth (el reenvío de 5.2, con el header `Origin` del navegador para su validación de CSRF).
+7. **Un test automático** que recorre todas las rutas registradas y comprueba que cada una que no está en la lista responde `401` sin token, y que la lista no nombra rutas que ya no existen. Corre en CI.
+8. **En el frontend (backoffice), el mismo criterio:** un guard global del router pide sesión para toda pantalla salvo las marcadas públicas (login, registro si está abierto, recuperar contraseña). Ante un `401`, el cliente (4.4) intenta una vez renovar el JWT con `GET /v1/auth/token`; si no puede, lleva al login con la pantalla de vuelta en `?redirect=`, aceptando solo paths relativos de la misma app (nunca una URL completa: sería un redirect abierto).
+
+| Ruta | Pública | Para qué |
+|---|---|---|
+| `POST /v1/auth/sign-in/email` | Sí, con rate limit (6.7) | Login: crea la sesión y devuelve la cookie (HttpOnly) |
+| `POST /v1/auth/sign-up/email` | Sí, con rate limit y Turnstile (6.1) | Registro. **Cerrado por defecto**: responde `404` salvo que el producto lo abra (`AUTH_ALLOW_SIGN_UP=true`); en un backoffice las cuentas las crea un admin |
+| `POST /v1/auth/sign-out` | Sí | Logout: revoca la sesión y borra la cookie |
+| `GET /v1/auth/session` | Sí | Sesión actual según la cookie |
+| `GET /v1/auth/token` | Sí | Canjea la cookie por el JWT corto (≤ 15 min) |
+| `POST /v1/auth/password/forgot` y `/reset` | Sí, con rate limit y Turnstile | Recuperar la contraseña |
+| `GET /v1/auth/me` | **No** | Usuario, roles y permisos efectivos (5.5), para que el frontend arme menús |
+
+Las rutas de sesión son públicas para el control de sesión porque no usan el JWT: las valida el proveedor de auth con su cookie.
+
+**Dónde vive el código.** Lo mejor es **una sola implementación compartida en runtime**: el middleware se escribe una vez y lo montan todos los servicios que exponen rutas; cada uno aporta solo su lista de rutas públicas y, el que corresponda, el controller de auth. Cómo se logra depende de la estructura del proyecto:
+- **Monorepo** (la estructura de la sección 2): un paquete interno, `packages/auth-guard`, junto a `requireAuth` y `requirePermission` (5.3 y 5.5). Nunca una copia por app.
+- **Multirepo:** el middleware se publica como paquete privado versionado y cada repo lo instala; si el proyecto no puede publicar paquetes, se implementa en cada repo que expone una API. En los dos casos cada repo tiene su lista y su test.
+- **Otro framework u otro proveedor de auth:** cambian los nombres (un guard, un filtro, un hook por request), no los requisitos.
+
+**Si el producto decide que la API acepte la cookie** en vez del Bearer (por ejemplo, para servir archivos a un `<img>`), es un ADR: el control de sesión valida contra el proveedor de auth y exige un `Origin` de la allowlist en todo método que escribe, por CSRF (6.8).
+
 ---
 
 ## 6. Seguridad de las APIs
 
-1. **Autenticación obligatoria** por defecto (`requireAuth` en `*`). Rutas públicas marcadas explícitamente.
+1. **Autenticación obligatoria** por defecto: un solo control de sesión antes de los controllers y una lista corta de rutas públicas, con método y path exactos (patrón de la sección 5.6). Ninguna ruta se protege a mano una por una, y un test comprueba que todas las demás responden `401` sin token.
 2. **Autorización en dos niveles:** por permiso (`requirePermission`, sección 5.5; o `requireRole` si el JWT trae el rol) y por recurso (filtro por usuario/workspace + RLS).
 3. **404 en vez de 403** para recursos de otro usuario.
 4. **Validación de entrada** con zod. Rechazar campos desconocidos.
@@ -1396,6 +1444,7 @@ Para no commitear código roto hay **dos controles**: uno local, en la máquina 
 packages/db/
 ├─ src/
 │  ├─ client.ts          → connectDb(): Drizzle con el driver pg (node-postgres)
+│  ├─ hono.ts            → withDb: la conexión por request para los Workers con Hono (`@<scope>/db/hono`; referencia en playbook/referencias/)
 │  ├─ schema/            → una tabla o dominio por archivo (tareas.ts, workspaces.ts)
 │  │  └─ index.ts        → reexporta todo el esquema (lo lee drizzle-kit)
 │  ├─ repositories/      → un repository por agregado (sección 3.4)
@@ -1440,22 +1489,17 @@ export async function connectDb(connectionString: string) {
 }
 ```
 
-```ts
-// apps/api/src/index.ts: una conexión por request, cerrada sin demorar la respuesta
-import { connectDb, type Db } from "@<scope>/db";
+**La conexión a la base (patrón).** Lo que tiene que cumplir cualquier implementación, con este stack o con otro:
+1. **Ninguna app arma conexiones ni lee credenciales.** Lo hace un solo módulo de la base, compartido en runtime por todos los Workers del proyecto (el HTTP, los crons y los consumers).
+2. **Las credenciales viven solo en Cloudflare**, en la **configuración de Hyperdrive** de cada entorno (la crea `playbook/setup/scripts/neon-hyperdrive.sh` con la URL del rol `app_user`, sección 8.2). Nunca en el código, en `vars` ni como secreto suelto de un Worker.
+3. **Todos los Workers usan el mismo binding** (`HYPERDRIVE`), que en prod apunta al Hyperdrive de prod y en el bloque `previews` al de dev. La credencial se carga una vez por entorno y la comparten todos: ningún Worker tiene la suya. Los nombres fijos (el binding, el rol `app_user`, el nombre de la base) pueden ir escritos en el código; lo que da acceso, nunca.
+4. **Una conexión por request**, cerrada al terminar sin demorar la respuesta (Hyperdrive hace el pool), y abierta **después** del control de sesión (5.6): sin sesión, no se abre conexión.
+5. **Si falta el binding, falla con un error claro.** Nunca cae a otra URL.
+6. **Fuera de Cloudflare** (CI, `tools/`, seeds), la URL sale de una variable de entorno (`DATABASE_URL_MIGRATIONS` en el CI, `packages/db/.env.local` en local), tampoco del código (sección 9).
 
-app.use("/v1/*", async (c, next) => {
-  const { db, close } = await connectDb(c.env.HYPERDRIVE.connectionString);
-  c.set("db", db);
-  try {
-    await next();
-  } finally {
-    c.executionCtx.waitUntil(close());
-  }
-});
-```
+**Dónde vive ese módulo.** En monorepo, en este paquete: `withDb` en un subpath aparte (`@<scope>/db/hono`, para que scripts y seeds no carguen Hono), y cada Worker lo monta con `app.use("/v1/*", withDb)` después del control de sesión. En multirepo, el paquete de la base se publica como paquete privado versionado o, si no se puede, el módulo se implementa en cada repo que toca la base; en cualquier caso todos los Workers apuntan al mismo Hyperdrive del entorno. Una forma de implementarlo que ya funcionó, con Hono e Hyperdrive, está en [`playbook/referencias/conexion-a-la-base/`](../referencias/conexion-a-la-base/): es una referencia, se adapta al stack del proyecto.
 
-**Quién lo importa.** Solo el código de servidor: `apps/api` (el Worker HTTP y los de `src/workers/`), los scripts de `tools/` y los seeds. Los frontends (`site`, `backoffice`, `web`) **nunca** importan `@<scope>/db`, porque corren en el navegador: leen y escriben a través de la API, y los tipos que comparten con el backend salen de `packages/shared`. Las apps lo declaran como dependencia de workspace (`"@<scope>/db": "workspace:*"`) y lo importan por su nombre, nunca por ruta. El `package.json` del paquete exporta el código fuente (`"exports": { ".": "./src/index.ts" }`): Wrangler lo empaqueta con cada Worker, sin build propio.
+**Quién lo importa.** Solo el código de servidor: `apps/api` (el Worker HTTP y los de `src/workers/`), los scripts de `tools/` y los seeds. Los frontends (`site`, `backoffice`, `web`) **nunca** importan `@<scope>/db`, porque corren en el navegador: leen y escriben a través de la API, y los tipos que comparten con el backend salen de `packages/shared`. Las apps lo declaran como dependencia de workspace (`"@<scope>/db": "workspace:*"`) y lo importan por su nombre, nunca por ruta. El `package.json` del paquete exporta el código fuente (`"exports": { ".": "./src/index.ts", "./hono": "./src/hono.ts" }`, con `hono` como `peerDependency`): Wrangler lo empaqueta con cada Worker, sin build propio.
 
 **`drizzle.config.ts`.**
 
@@ -1575,7 +1619,7 @@ npm run dev                  # levanta los frontends y la api (Turborepo)
 1. No crear un Worker por endpoint: agregar rutas al controller del recurso.
 2. No poner lógica de negocio en handlers, colas, crons ni componentes: va en `/packages/core` (back) o en hooks/composables (front).
 3. No importar bindings de Cloudflare fuera de los adaptadores.
-4. Todo endpoint nuevo usa `requireAuth` salvo que se marque público con justificación.
+4. Todo endpoint nuevo queda protegido por el control de sesión (patrón de la sección 5.6). Para hacerlo público se suma a la lista de rutas públicas con método, path exacto y justificación, y lo revisa Seguridad.
 5. Todo acceso a datos de usuario pasa por `withUser`.
 6. Toda tabla nueva con datos de usuario: RLS habilitado, forzado y con política, en la misma migración.
 7. Todo input se valida con zod, con esquemas compartidos en `/packages/shared`.
@@ -1600,6 +1644,7 @@ npm run dev                  # levanta los frontends y la api (Turborepo)
 26. Los specs de producto y técnicos los escriben el PO y el Arquitecto en nivel Máximo, cuando se los pide, como documentos de Linear vinculados al project o issue (sección 18.7). La persona solo los revisa y aprueba.
 27. Todo cambio de definición de producto o de arquitectura deja un ADR en `playbook/adr/` (sección 12.2), creado o actualizado en el mismo commit que aplica el cambio, aunque el spec ya esté en Linear. El ADR enlaza el spec o issue de Linear, y el spec enlaza el ADR.
 28. Nunca commitear sin lint, typecheck y tests en verde en local (sección 14.7). No usar `--no-verify` ni `HUSKY=0`: si un hook falla, se arregla la causa. Antes de dar por terminado un cambio, los checks locales tienen que pasar.
+29. No construir pantallas sin el estándar de UI del proyecto (sección 4.6). Usar los patrones compuestos que existen en vez de reimplementarlos; si el estándar no cubre el caso, elevarlo al Diseñador UX/UI antes de inventar uno.
 
 ---
 
