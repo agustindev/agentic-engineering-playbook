@@ -1,11 +1,9 @@
 import { createRoute, z, type OpenAPIHono } from '@hono/zod-openapi'
-import { requireAuth } from '../lib/auth.ts'
-import { withDb } from '../lib/db.ts'
+import { getUserAccess } from '@starter/auth-guard'
 import type { AppEnv } from '../lib/env.ts'
 import { AppError } from '../lib/errors.ts'
 import { forwardToNeonAuth } from '../lib/neon-auth.ts'
 import { bearerSecurity, createRouter, errors, json } from '../lib/openapi.ts'
-import { getUserAccess } from '../lib/permissions.ts'
 import { authRateLimit } from '../lib/rate-limit.ts'
 
 // Controller de autenticación: login, sesión y contraseñas contra Neon Auth (Better Auth gestionado).
@@ -13,7 +11,9 @@ import { authRateLimit } from '../lib/rate-limit.ts'
 // su respuesta (cookie de sesión incluida). El resto de la API usa el JWT corto: `Authorization: Bearer`.
 //
 // Flujo (guidelines, sección 5.2): sign-in → cookie de sesión → GET /token → JWT de 15 min → API con Bearer.
-// Las rutas de login y contraseñas son públicas a propósito, con rate limit por IP; `/me` exige JWT.
+// Qué rutas son públicas no se decide acá: lo dice `src/public-routes.ts` (login, sesión, token y recuperar la
+// contraseña, con rate limit por IP las que reciben credenciales). El resto (`/me`, cambiar la contraseña) exige
+// JWT por `sessionGuard`, como cualquier otra ruta de la API (guidelines, sección 5.6).
 
 const TAG = 'Auth'
 
@@ -59,7 +59,10 @@ const fromNeonAuth = (description: string) => ({ description: `${description} Re
 
 const body = <T extends z.ZodType>(schema: T) => ({ body: { content: { 'application/json': { schema } }, required: true } })
 
-/** Ruta que reenvía a Neon Auth: pública, con rate limit, sin esquema de respuesta propio. */
+/**
+ * Ruta que reenvía a Neon Auth, sin esquema de respuesta propio. Es pública solo si está en `src/public-routes.ts`;
+ * si no, `bearer` la documenta con JWT en el OpenAPI (el test de rutas protegidas revisa que coincidan).
+ */
 function proxyRoute<T extends z.ZodType | undefined>(opts: {
   method: 'get' | 'post'
   path: string
@@ -67,12 +70,14 @@ function proxyRoute<T extends z.ZodType | undefined>(opts: {
   ok: string
   schema?: T
   limited?: boolean
+  bearer?: boolean
 }) {
   return createRoute({
     method: opts.method,
     path: opts.path,
     tags: [TAG],
     summary: opts.summary,
+    ...(opts.bearer ? { security: bearerSecurity } : {}),
     middleware: opts.limited ? [authRateLimit] : [],
     request: opts.schema ? body(opts.schema) : undefined,
     responses: {
@@ -128,10 +133,11 @@ const resetPassword = proxyRoute({
 const changePassword = proxyRoute({
   method: 'post',
   path: '/password/change',
-  summary: 'Cambia la contraseña del usuario con sesión (cookie)',
+  summary: 'Cambia la contraseña del usuario con sesión (JWT y cookie)',
   ok: 'Contraseña cambiada.',
   schema: ChangePasswordBody,
   limited: true,
+  bearer: true,
 })
 
 const me = createRoute({
@@ -141,7 +147,6 @@ const me = createRoute({
   summary: 'Usuario del JWT con sus roles y permisos efectivos',
   description: 'Lo usa el frontend para armar menús y pantallas según los permisos.',
   security: bearerSecurity,
-  middleware: [requireAuth, withDb] as const,
   responses: { 200: json(MeResponse, 'Usuario, roles y permisos'), ...errors(401, 500) },
 })
 

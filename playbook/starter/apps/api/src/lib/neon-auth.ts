@@ -1,6 +1,7 @@
 import type { Context } from 'hono'
-import { neonAuthConfig } from './auth.ts'
+import { neonAuthConfig } from '@starter/auth-guard'
 import type { AppEnv } from './env.ts'
+import { AppError } from './errors.ts'
 
 // Headers del cliente que Better Auth necesita: cookies de sesión, origen (lo valida contra
 // los trusted origins como protección CSRF) y datos para su rate limit y auditoría de sesiones.
@@ -16,7 +17,9 @@ const FORWARDED_RESPONSE_HEADERS = ['content-type', 'cache-control', 'set-auth-j
  * @param path endpoint de Better Auth, ej. `/sign-in/email`. Solo rutas fijas definidas en el controller.
  */
 export async function forwardToNeonAuth(c: Context<AppEnv>, path: string): Promise<Response> {
-  const { baseUrl } = neonAuthConfig(c.env)
+  const config = neonAuthConfig(c.env)
+  if (!config) throw new AppError(500, 'auth_not_configured', 'La autenticación no está configurada')
+  const { baseUrl } = config
   const url = new URL(`${baseUrl}${path}`)
   url.search = new URL(c.req.url).search
 

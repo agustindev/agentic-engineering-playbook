@@ -16,18 +16,21 @@ Se copia tal cual, se renombra con un comando y compila, pasa lint y tests sin r
 ├─ apps/
 │  ├─ api/                 → Hono en Workers (`starter-api`)
 │  │  ├─ src/index.ts      → Sentry envolviendo la app
-│  │  ├─ src/app.ts        → middleware, errores, routers bajo /v1, OpenAPI y /v1/docs
+│  │  ├─ src/app.ts        → orden de montaje: middleware, /health, control de sesión, base, routers bajo /v1, OpenAPI
+│  │  ├─ src/public-routes.ts → lo único público de la API (método + path exactos, con por qué)
 │  │  ├─ src/routes/       → health.ts, auth.ts, access-control.ts, tareas.ts
-│  │  ├─ src/lib/          → env, errors, logger, auth (JWT), neon-auth, permissions, db, cors, rate-limit, openapi, neon
+│  │  ├─ src/lib/          → env, errors, logger, neon-auth, permissions (catálogo), cors, rate-limit, openapi, neon
 │  │  ├─ scripts/          → dev.mjs (wrangler dev contra la base de dev), test-db.mjs (rama efímera de Neon)
-│  │  ├─ test/             → vitest en el runtime de Workers, con JWKS y Neon Auth mockeados
+│  │  ├─ test/             → vitest en el runtime de Workers, con JWKS y Neon Auth mockeados; rutas-protegidas.test.ts
 │  │  └─ wrangler.jsonc    → raíz = prod, `previews` = dev
 │  ├─ backoffice/          → Vue 3 + Vite + TS + Tailwind, SPA (`starter-backoffice`)
 │  │  └─ src/              → app/ (router con guard), lib/ (api, auth, sentry), features/auth y features/tareas
 │  └─ site/                → página estática genérica con Vite (`starter-site`), con 404.html
 └─ packages/
+   ├─ auth-guard/          → la auth de todos los Workers (`@starter/auth-guard`)
+   │  └─ src/              → session.ts (sessionGuard), jwt.ts (requireAuth con jose), permissions.ts (requirePermission)
    └─ db/                  → Drizzle + pg (`@starter/db`)
-      ├─ src/              → client.ts (connectDb), health.ts (ping), with-user.ts (RLS), schema/, repositories/
+      ├─ src/              → client.ts (connectDb), hono.ts (withDb, `@starter/db/hono`), health.ts (ping), with-user.ts (RLS), schema/, repositories/
       ├─ migrations/       → 0000_inicial (tablas) y 0001_datos_y_rls (rol admin, permisos y RLS de tareas)
       ├─ seeds/            → tareas de ejemplo para dev
       ├─ test/             → migraciones y RLS contra PGlite (Postgres en memoria, sin red)
@@ -39,18 +42,20 @@ Lo que **no** trae, porque lo copia el arranque desde otro lado: `AGENTS.md` y `
 
 ### Los patrones, dónde están
 
-| Patrón (guidelines)                                           | Dónde                                                                                                      |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Un router por recurso, `/v1`, OpenAPI con zod (3.1, 12)       | `apps/api/src/routes/*.ts`, `src/lib/openapi.ts`                                                           |
-| Errores con clases propias y formato único (3.1, 14.5)        | `apps/api/src/lib/errors.ts`                                                                               |
-| `request_id`, logs JSON, Sentry (11)                          | `src/app.ts` (`requestId()`), `src/lib/logger.ts`, `src/index.ts`                                          |
-| Health check con entorno, versión y proyecto de Neon (3.10)   | `apps/api/src/routes/health.ts`, `src/lib/neon.ts`, `packages/db/src/health.ts`                            |
-| Login con Neon Auth a través de la API, JWT corto (5.2, 5.3)  | `src/routes/auth.ts`, `src/lib/auth.ts`, `src/lib/neon-auth.ts`                                            |
-| Roles y permisos en la base, primer admin (5.5)               | `src/routes/access-control.ts`, `src/lib/permissions.ts`, `packages/db/src/repositories/access-control.ts` |
-| Conexión por request vía Hyperdrive (14.8)                    | `apps/api/src/lib/db.ts`, `packages/db/src/client.ts`                                                      |
-| RLS con contexto de usuario por transacción (7.1)             | `packages/db/src/with-user.ts`, `migrations/0001_datos_y_rls.sql`                                          |
-| Front por feature, cliente único, JWT en memoria (4)          | `apps/backoffice/src/`                                                                                     |
-| Prod en la raíz del `wrangler.jsonc`, dev en `previews` (8.3) | `apps/*/wrangler.jsonc`                                                                                    |
+| Patrón (guidelines)                                              | Dónde                                                                                                          |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Un router por recurso, `/v1`, OpenAPI con zod (3.1, 12)          | `apps/api/src/routes/*.ts`, `src/lib/openapi.ts`                                                               |
+| Errores con clases propias y formato único (3.1, 14.5)           | `apps/api/src/lib/errors.ts`                                                                                   |
+| `request_id`, logs JSON, Sentry (11)                             | `src/app.ts` (`requestId()`), `src/lib/logger.ts`, `src/index.ts`                                              |
+| Health check con entorno, versión y proyecto de Neon (3.10)      | `apps/api/src/routes/health.ts`, `src/lib/neon.ts`, `packages/db/src/health.ts`                                |
+| Protección por defecto: sesión y rutas públicas (5.6)            | `packages/auth-guard/src/session.ts`, `apps/api/src/public-routes.ts`, `test/rutas-protegidas.test.ts`         |
+| Login con Neon Auth a través de la API, JWT corto (5.2, 5.3)     | `src/routes/auth.ts`, `src/lib/neon-auth.ts`, `packages/auth-guard/src/jwt.ts`                                 |
+| Roles y permisos en la base, primer admin (5.5)                  | `src/routes/access-control.ts`, `src/lib/permissions.ts` (catálogo), `packages/auth-guard/src/permissions.ts`  |
+| Conexión por request vía Hyperdrive, después de la sesión (14.8) | `packages/db/src/hono.ts` (`withDb`), `packages/db/src/client.ts`, montaje en `apps/api/src/app.ts`            |
+| RLS con contexto de usuario por transacción (7.1)                | `packages/db/src/with-user.ts`, `migrations/0001_datos_y_rls.sql`                                              |
+| Front por feature, cliente único, JWT en memoria (4)             | `apps/backoffice/src/`                                                                                         |
+| Guard global del router y vuelta al login ante un 401 (5.6)      | `apps/backoffice/src/app/router.ts`, `src/lib/api.ts` (`onSessionExpired`), `src/lib/auth.ts` (`safeRedirect`) |
+| Prod en la raíz del `wrangler.jsonc`, dev en `previews` (8.3)    | `apps/*/wrangler.jsonc`                                                                                        |
 
 ## Cómo se copia
 
@@ -100,7 +105,7 @@ Todo tiene que dar verde sin red ni base: los tests de la api que necesitan base
 2. RLS y datos base: `npm run db:custom -w @<scope>/db -- --name rls_<recurso>`, como `0001_datos_y_rls.sql`.
 3. Repository: `packages/db/src/repositories/tareas.ts`, exportado en `src/index.ts`.
 4. Permisos `<recurso>:read` y `<recurso>:write`: `apps/api/src/lib/permissions.ts` (y en la migración de datos).
-5. Controller: `apps/api/src/routes/tareas.ts`, montado en `src/app.ts`. Tests: `apps/api/test/tareas.test.ts`.
+5. Controller: `apps/api/src/routes/tareas.ts`, montado en `src/app.ts`. No declara auth: nace protegido por `sessionGuard` y solo suma `requirePermission` por acción. Si alguna ruta tiene que ser pública, va en `src/public-routes.ts` con su por qué (la revisa Seguridad). Tests: `apps/api/test/tareas.test.ts`; `test/rutas-protegidas.test.ts` ya cubre las rutas nuevas, sin tocarlo.
 6. Pantalla: `apps/backoffice/src/features/tareas/`, con sus rutas en `src/app/router.ts`.
 
 Cuando ya no sirva de ejemplo, se borra con una migración nueva (`DROP TABLE tareas`), nunca editando las que ya se aplicaron.

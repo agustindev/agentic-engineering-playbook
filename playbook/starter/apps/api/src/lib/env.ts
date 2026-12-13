@@ -1,3 +1,4 @@
+import type { AuthUser, UserAccess } from '@starter/auth-guard'
 import type { Db } from '@starter/db'
 
 /** Bindings y variables del Worker `starter-api` (wrangler.jsonc; en local, .dev.vars). */
@@ -26,19 +27,9 @@ export type Bindings = {
   CF_VERSION_METADATA?: WorkerVersionMetadata
 }
 
-/** Usuario autenticado, sacado del JWT de Neon Auth. */
-export type AuthUser = {
-  id: string
-  email: string | null
-  name: string | null
-}
+export type { AuthUser, UserAccess }
 
-/** Roles y permisos efectivos del usuario del request. */
-export type UserAccess = {
-  roles: string[]
-  permissions: string[]
-}
-
+/** Lo que dejan en el contexto `sessionGuard` (`user`), `withDb` (`db`) y `requirePermission` (`access`). */
 export type Variables = {
   user: AuthUser
   db: Db

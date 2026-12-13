@@ -1,12 +1,25 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NEON_PROJECTS } from '../src/lib/neon.ts'
-import { call, callJson, hasTestDb, mockNeonAuth } from './helpers.ts'
+import { call, callJson, hasTestDb, mockNeonAuth, signToken } from './helpers.ts'
 
 afterEach(() => vi.restoreAllMocks())
 
 describe('app', () => {
-  it('ruta inexistente: 404 con el formato de error estándar', async () => {
+  it('ruta inexistente sin sesión: 401, como cualquier ruta de /v1 (no dice qué existe)', async () => {
     const res = await callJson('/v1/no-existe')
+    expect(res.status).toBe(401)
+    expect(res.body.error.code).toBe('unauthorized')
+  })
+
+  it('ruta inexistente fuera de /v1: 404 con el formato de error estándar', async () => {
+    const res = await callJson('/no-existe')
+    expect(res.status).toBe(404)
+    expect(res.body).toEqual({ error: { code: 'not_found', message: 'Ruta no encontrada' } })
+  })
+
+  it.runIf(hasTestDb)('ruta inexistente con sesión: 404 con el formato de error estándar', async () => {
+    mockNeonAuth()
+    const res = await callJson('/v1/no-existe', { token: await signToken('u1') })
     expect(res.status).toBe(404)
     expect(res.body).toEqual({ error: { code: 'not_found', message: 'Ruta no encontrada' } })
   })
@@ -141,9 +154,8 @@ describe('app', () => {
       expect(res.body.version).toHaveProperty('app')
     })
 
-    it('no está bajo /v1 ni pide auth', async () => {
-      const res = await callJson('/v1/health')
-      expect(res.status).toBe(404)
+    it('no está bajo /v1: ahí es una ruta más, que pide sesión', async () => {
+      expect((await callJson('/v1/health')).status).toBe(401)
     })
   })
 })

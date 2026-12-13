@@ -3,8 +3,8 @@
 Web de gestión: Vue 3 + Vite + TypeScript + Tailwind, SPA servida por un Worker de archivos estáticos (`starter-backoffice`).
 
 - Estructura por feature (guidelines, sección 4.2): `src/features/<feature>/{api,components,pages}` y su `index.ts` con las rutas. Una feature no importa archivos internos de otra.
-- `src/lib/api.ts` es el único cliente de la API: JWT en memoria, renovación con la cookie de sesión y errores como `ApiError`. Los componentes no hacen `fetch`.
-- `src/lib/auth.ts` (`useAuth`) carga la sesión (`/v1/auth/me`) y el guard de `src/app/router.ts` manda al login lo que no es `meta.public`.
+- `src/lib/api.ts` es el único cliente de la API: JWT en memoria, renovación con la cookie de sesión y errores como `ApiError`. Ante un 401 renueva el JWT una vez; si no puede, avisa con `onSessionExpired` y el router lleva al login con la pantalla en `?redirect=`. Los componentes no hacen `fetch`.
+- `src/lib/auth.ts` (`useAuth`) carga la sesión (`/v1/auth/me`). El guard global de `src/app/router.ts` pide sesión para toda pantalla salvo las `meta.public` (login; recuperar contraseña o registro, si se suman). Después del login se vuelve solo a un path de la app (`safeRedirect`), nunca a una URL completa.
 - Datos del servidor con TanStack Query (`features/<feature>/api/`); componentes de presentación con props y eventos, sin llamadas a la API.
 - `VITE_API_URL` sale de `vite.config.ts` según el entorno del build (`local`, `dev`, `prod`). Nada secreto en el front.
 

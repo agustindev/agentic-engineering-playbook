@@ -1,16 +1,15 @@
 import { createRoute, z } from '@hono/zod-openapi'
 import type { Context } from 'hono'
 import { ESTADOS_TAREA, TareasRepository, withUser, type Tx } from '@starter/db'
-import { requireAuth } from '../lib/auth.ts'
-import { withDb } from '../lib/db.ts'
 import type { AppEnv } from '../lib/env.ts'
 import { NotFoundError } from '../lib/errors.ts'
 import { bearerSecurity, createRouter, errors, json, pageSchema, paginationQuery, uuidSchema } from '../lib/openapi.ts'
 import { PERMISSIONS, requirePermission } from '../lib/permissions.ts'
 
 // Controller de ejemplo del starter: CRUD de tareas del usuario (guidelines, sección 3.1). Muestra el patrón
-// completo de un recurso: esquemas zod que validan y documentan el OpenAPI, JWT, permisos por acción, conexión
-// por request y RLS con `withUser` (cada usuario ve solo sus tareas; las de otro dan 404, nunca 403).
+// completo de un recurso: esquemas zod que validan y documentan el OpenAPI, permisos por acción y RLS con
+// `withUser` (cada usuario ve solo sus tareas; las de otro dan 404, nunca 403). No declara auth: la sesión la
+// exige `sessionGuard` y la conexión la abre `withDb`, los dos montados una vez en app.ts (guidelines, 5.6 y 14.8).
 // Para un recurso nuevo: copiar este archivo, su repository en packages/db y su test, y montarlo en app.ts.
 
 const TAG = 'Tareas'
@@ -39,7 +38,7 @@ const canRead = requirePermission(PERMISSIONS.TAREAS_READ)
 const canWrite = requirePermission(PERMISSIONS.TAREAS_WRITE)
 const jsonBody = <T extends z.ZodType>(schema: T) => ({ body: { content: { 'application/json': { schema } }, required: true } })
 
-/** Base de cada ruta del controller: tag y JWT. */
+/** Base de cada ruta del controller: tag y JWT (en el OpenAPI; lo exige `sessionGuard`). */
 const route = <R extends Parameters<typeof createRoute>[0]>(config: R) => createRoute({ tags: [TAG], security: bearerSecurity, ...config })
 
 const listar = route({
@@ -85,8 +84,8 @@ const borrar = route({
 
 // ── Controller ─────────────────────────────────────────────────────────────
 
+// Sin auth propia: la sesión la exige `sessionGuard` y la conexión la abre `withDb`, en app.ts.
 export const tareasRoutes = createRouter()
-tareasRoutes.use('*', requireAuth, withDb)
 
 tareasRoutes
   .openapi(listar, async (c) => c.json(serialize(await conTareas(c, (repo) => repo.listar(c.req.valid('query')))), 200))

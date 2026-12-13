@@ -97,7 +97,6 @@ describe('sesión, token y contraseñas', () => {
     ['POST', '/v1/auth/sign-out', '/sign-out', undefined],
     ['POST', '/v1/auth/password/forgot', '/request-password-reset', { email: 'persona@test.local' }],
     ['POST', '/v1/auth/password/reset', '/reset-password', { token: 't', newPassword: 'nueva12345' }],
-    ['POST', '/v1/auth/password/change', '/change-password', { currentPassword: 'vieja', newPassword: 'nueva12345' }],
   ])('%s %s → %s', async (method, path, upstreamPath, body) => {
     const fetchSpy = mockNeonAuth(() => Response.json({ ok: true }, { headers: { 'set-auth-jwt': 'jwt-de-neon' } }))
     const res = await callJson(path, { method, body })
@@ -106,6 +105,30 @@ describe('sesión, token y contraseñas', () => {
     const sent = new Request(...(fetchSpy.mock.calls[0] as [RequestInfo, RequestInit]))
     expect(sent.url).toBe(`${TEST_AUTH_URL}${upstreamPath}`)
     expect(sent.method).toBe(method)
+  })
+
+  it('cambiar la contraseña no es público: sin JWT, 401 sin llamar a Neon Auth', async () => {
+    const fetchSpy = mockNeonAuth()
+    const body = { currentPassword: 'vieja', newPassword: 'nueva12345' }
+    const res = await callJson('/v1/auth/password/change', { method: 'POST', body })
+    expect(res.status).toBe(401)
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  // Con sesión, withDb abre la conexión: sin base de test no llega a reenviar.
+  it.runIf(hasTestDb)('con JWT, cambiar la contraseña reenvía a /change-password con la cookie', async () => {
+    const fetchSpy = mockNeonAuth(() => Response.json({ ok: true }))
+    const res = await callJson('/v1/auth/password/change', {
+      method: 'POST',
+      token: await signToken('u1'),
+      body: { currentPassword: 'vieja', newPassword: 'nueva12345' },
+      headers: { cookie: 'sesion=1' },
+    })
+    expect(res.status).toBe(200)
+    const sent = fetchSpy.mock.calls
+      .map((call) => new Request(...(call as [RequestInfo, RequestInit])))
+      .find((r) => r.url.endsWith('/change-password'))
+    expect(sent?.headers.get('cookie')).toBe('sesion=1')
   })
 
   it('reset con contraseña nueva corta: 400', async () => {

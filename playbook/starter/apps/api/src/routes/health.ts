@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { connectDb, ping } from '@starter/db'
+import { hyperdriveConnectionString } from '@starter/db/hono'
 import type { AppEnv } from '../lib/env.ts'
 import { log } from '../lib/logger.ts'
 import { neonProjectByAuthUrl, neonProjectById, type NeonProject } from '../lib/neon.ts'
@@ -99,7 +100,7 @@ export const healthRoutes = new Hono<AppEnv>().get('/', async (c) => {
   const [db, auth, workerChecks] = await Promise.all([
     check(
       (async () => {
-        const { db, close } = await connectDb(c.env.HYPERDRIVE.connectionString)
+        const { db, close } = await connectDb(hyperdriveConnectionString(c.env))
         try {
           const identity = await ping(db)
           const project = neonProjectById(identity.projectId)

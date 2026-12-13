@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/lib/api'
-import { useAuth } from '@/lib/auth'
+import { safeRedirect, useAuth } from '@/lib/auth'
 
 const { signIn } = useAuth()
 const route = useRoute()
@@ -18,8 +18,7 @@ async function submit() {
   sending.value = true
   try {
     await signIn(email.value, password.value)
-    const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') ? route.query.redirect : '/'
-    await router.push(redirect)
+    await router.push(safeRedirect(route.query.redirect))
   } catch (e) {
     error.value = e instanceof ApiError && e.status === 401 ? 'Email o contraseña incorrectos' : 'No se pudo iniciar sesión. Probá de nuevo.'
   } finally {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, clearAccessToken } from './api'
+import { api, ApiError, clearAccessToken, onSessionExpired, request } from './api'
 
 const API = import.meta.env.VITE_API_URL
 
@@ -32,6 +32,35 @@ describe('cliente de la API', () => {
     })
     await expect(api.get('/v1/tareas')).resolves.toEqual({ ok: true })
     expect(spy).toHaveBeenCalledTimes(4)
+  })
+
+  it('si no puede renovar el JWT, avisa una vez que la sesión se terminó y tira el 401', async () => {
+    const expired = vi.fn()
+    onSessionExpired(expired)
+    let tokens = 0
+    const spy = mockFetch((url) => {
+      if (url.endsWith('/v1/auth/token')) return ++tokens === 1 ? Response.json({ token: 'jwt-1' }) : new Response(null, { status: 401 })
+      return Response.json({ error: { code: 'unauthorized', message: 'x' } }, { status: 401 })
+    })
+    const error = await api.get('/v1/tareas').catch((e: unknown) => e)
+    expect(error).toMatchObject({ status: 401, code: 'unauthorized' })
+    expect(expired).toHaveBeenCalledOnce()
+    // token → API (401) → token (sin sesión): no reintenta sin JWT.
+    expect(spy).toHaveBeenCalledTimes(3)
+  })
+
+  it('sin sesión desde el principio también avisa; con notifyExpired: false, no', async () => {
+    const expired = vi.fn()
+    onSessionExpired(expired)
+    mockFetch((url) =>
+      url.endsWith('/v1/auth/token')
+        ? new Response(null, { status: 401 })
+        : Response.json({ error: { code: 'unauthorized', message: 'x' } }, { status: 401 }),
+    )
+    await api.get('/v1/tareas').catch(() => undefined)
+    expect(expired).toHaveBeenCalledOnce()
+    await request('/v1/auth/me', { notifyExpired: false }).catch(() => undefined)
+    expect(expired).toHaveBeenCalledOnce()
   })
 
   it('traduce el formato de error estándar a ApiError', async () => {

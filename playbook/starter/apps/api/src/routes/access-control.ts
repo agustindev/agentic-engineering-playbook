@@ -1,23 +1,15 @@
 import { createRoute, z } from '@hono/zod-openapi'
 import type { Context } from 'hono'
 import { AccessControlRepository } from '@starter/db'
-import { requireAuth } from '../lib/auth.ts'
-import { withDb } from '../lib/db.ts'
+import { getUserAccess, hasPermission, WILDCARD_PERMISSION } from '@starter/auth-guard'
 import type { AppEnv } from '../lib/env.ts'
 import { ConflictError, ForbiddenError, isUniqueViolation, NotFoundError, ValidationError } from '../lib/errors.ts'
 import { bearerSecurity, createRouter, errors, json, listSchema, pageSchema, paginationQuery, uuidSchema } from '../lib/openapi.ts'
-import {
-  getUserAccess,
-  hasPermission,
-  PERMISSION_CATALOG,
-  PERMISSIONS,
-  requirePermission,
-  WILDCARD_PERMISSION,
-} from '../lib/permissions.ts'
+import { PERMISSION_CATALOG, PERMISSIONS, requirePermission } from '../lib/permissions.ts'
 
 // Controller de control de acceso (RBAC): roles, permisos, qué permisos tiene cada rol y qué roles
-// tiene cada usuario de Neon Auth. Todo exige JWT; leer pide `access-control:read` y cambiar,
-// `access-control:write`.
+// tiene cada usuario de Neon Auth. Todo exige JWT (lo controla `sessionGuard`, en app.ts); leer pide
+// `access-control:read` y cambiar, `access-control:write`.
 //
 // Reglas:
 // - Nadie da lo que no tiene: para poner un permiso en un rol, o un rol a un usuario, quien lo hace
@@ -278,8 +270,8 @@ const removeUserRole = route({
 
 // ── Controller ─────────────────────────────────────────────────────────────
 
+// Sin auth propia: la sesión la exige `sessionGuard` y la conexión la abre `withDb`, en app.ts.
 export const accessControlRoutes = createRouter()
-accessControlRoutes.use('*', requireAuth, withDb)
 
 accessControlRoutes
   // Roles

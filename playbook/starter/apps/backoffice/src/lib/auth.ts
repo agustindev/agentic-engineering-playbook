@@ -16,7 +16,7 @@ async function ensureSession(): Promise<boolean> {
   if (loaded) return me.value !== null
   loaded = true
   try {
-    if (await refreshAccessToken()) me.value = await request<Me>('/v1/auth/me')
+    if (await refreshAccessToken()) me.value = await request<Me>('/v1/auth/me', { notifyExpired: false })
   } catch (error) {
     if (!(error instanceof ApiError)) throw error
     me.value = null
@@ -39,6 +39,12 @@ async function signOut() {
   loaded = true
 }
 
+/** Olvida el usuario cargado (la sesión se terminó): la próxima pantalla vuelve a pedir la sesión. */
+function forget() {
+  me.value = null
+  loaded = false
+}
+
 /** Sesión del usuario del backoffice (guidelines, sección 4.4). */
 export function useAuth() {
   return {
@@ -47,5 +53,17 @@ export function useAuth() {
     ensureSession,
     signIn,
     signOut,
+    forget,
   }
+}
+
+/**
+ * A dónde volver después del login (`?redirect=`): solo un path de esta app. Una URL completa, `//otro.sitio` o
+ * `/\otro.sitio` serían un redirect abierto (guidelines, sección 5.6, requisito 8): en esos casos, al inicio.
+ */
+export function safeRedirect(value: unknown): string {
+  if (typeof value !== 'string' || !value.startsWith('/')) return '/'
+  const origin = window.location.origin
+  const url = new URL(value, origin)
+  return url.origin === origin ? `${url.pathname}${url.search}${url.hash}` : '/'
 }

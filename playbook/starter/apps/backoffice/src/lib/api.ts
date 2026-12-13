@@ -1,6 +1,7 @@
 /**
  * Cliente único de la API (guidelines, sección 4.4). Agrega `Authorization: Bearer <JWT>`, pide un JWT nuevo
  * cuando vence y traduce los errores al formato estándar `{ error: { code, message, details? } }`.
+ * Si la sesión se terminó (401 aun después de renovar el JWT), avisa con `onSessionExpired` (guidelines, 5.6).
  *
  * El JWT de acceso (15 min) vive solo en memoria, nunca en localStorage. La sesión larga es la cookie HttpOnly
  * que deja `POST /v1/auth/sign-in/email` en el dominio de la API; con ella, `GET /v1/auth/token` da un JWT nuevo.
@@ -36,13 +37,33 @@ export function clearAccessToken() {
   accessToken = null
 }
 
-type RequestOptions = { method?: string; body?: unknown; auth?: boolean }
+let sessionExpiredHandler: (() => void) | null = null
+
+/**
+ * Qué hacer cuando la sesión se terminó: la API respondió 401 y no se pudo renovar el JWT con la cookie
+ * (guidelines, sección 5.6, requisito 8). Lo registra el router: lleva al login con la pantalla de vuelta.
+ */
+export function onSessionExpired(handler: () => void) {
+  sessionExpiredHandler = handler
+}
+
+type RequestOptions = {
+  method?: string
+  body?: unknown
+  auth?: boolean
+  /** `false` para no avisar que la sesión se terminó (lo usa el guard del router, que ya manda al login). */
+  notifyExpired?: boolean
+}
 
 /**
  * Llama a la API. Con `auth` (por defecto) manda el JWT y, si la API responde 401, pide uno nuevo y reintenta una vez.
+ * Si igual responde 401, la sesión se terminó: olvida el JWT y avisa a `onSessionExpired`.
  * Siempre manda las cookies (`credentials: 'include'`): las rutas de login las necesitan.
  */
-export async function request<T>(path: string, { method = 'GET', body, auth = true }: RequestOptions = {}): Promise<T> {
+export async function request<T>(
+  path: string,
+  { method = 'GET', body, auth = true, notifyExpired = true }: RequestOptions = {},
+): Promise<T> {
   const send = (token: string | null) =>
     fetch(`${API_URL}${path}`, {
       method,
@@ -59,6 +80,10 @@ export async function request<T>(path: string, { method = 'GET', body, auth = tr
   if (auth && res.status === 401 && token) {
     token = await refreshAccessToken()
     if (token) res = await send(token)
+  }
+  if (auth && res.status === 401) {
+    clearAccessToken()
+    if (notifyExpired) sessionExpiredHandler?.()
   }
   return parse<T>(res)
 }
