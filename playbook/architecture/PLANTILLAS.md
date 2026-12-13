@@ -14,7 +14,7 @@ Todas usan el stack de las guidelines (sección 1.1). Los proveedores opcionales
 
 - **Cuándo:** usuarios que entran con login y gestionan datos (ABMs, reportes, flujos internos).
 - **Componentes:** Worker con archivos estáticos (React o Vue) en `apps/backoffice`, la API en `apps/api` (Worker con Hono, un router por recurso, patrón controller), Neon + Neon Auth vía Hyperdrive, R2 para archivos, Queues y Cron Triggers para lo pesado o programado.
-- **Notas:** roles y permisos desde el día uno (secciones 5 y 6), RLS en las tablas con datos de usuario (sección 7), auditoría de cambios en lo sensible. Paneles internos de dev detrás de Cloudflare Access.
+- **Notas:** roles y permisos desde el día uno (secciones 5 y 6), RLS en las tablas con datos de usuario (sección 7), auditoría de cambios en lo sensible. Los paneles internos piden login con Neon Auth en la app (no se usa Cloudflare Access).
 
 ## 3. App mobile (Android / iOS)
 
@@ -36,7 +36,7 @@ Todas usan el stack de las guidelines (sección 1.1). Los proveedores opcionales
 
 ## Regla para todas: archivos en R2, datos en Neon
 
-Los **archivos** (estudios, PDFs, imágenes, adjuntos, exportaciones) van a un bucket de **R2**. La **base de Neon** guarda los datos y, para cada archivo, **solo su ruta** en el bucket (la clave del objeto) y sus metadatos: nombre, tipo, tamaño, quién lo subió y a qué registro pertenece. Nunca el archivo dentro de la base: la agranda, la encarece y la hace lenta, mientras que R2 cobra poco por GB y no cobra la descarga. Para que alguien lo baje, la API lo lee de R2 a través del binding (y controla permisos) o genera un link firmado con vencimiento.
+Los **archivos** (adjuntos de tareas, PDFs, imágenes, exportaciones) van a un bucket de **R2**. La **base de Neon** guarda los datos y, para cada archivo, **solo su ruta** en el bucket (la clave del objeto) y sus metadatos: nombre, tipo, tamaño, quién lo subió y a qué registro pertenece. Nunca el archivo dentro de la base: la agranda, la encarece y la hace lenta, mientras que R2 cobra poco por GB y no cobra la descarga. Para que alguien lo baje, la API lo lee de R2 a través del binding (y controla permisos) o genera un link firmado con vencimiento.
 
 ## Cómo elegir
 

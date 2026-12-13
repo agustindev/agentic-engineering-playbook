@@ -26,7 +26,7 @@ Qué es el producto en dos o tres frases y para quién es.
 ## 4. Diagrama
 Un diagrama de componentes y de cómo se comunican (Mermaid o imagen en `playbook/architecture/`). Se parte de `playbook/assets/infraestructura-v3.svg` y se dejan solo las piezas que lleva el producto.
 
-## 4.1 Plataformas
+### 4.1 Plataformas
 Web y, si hay, app móvil o de escritorio con la tecnología elegida y su ADR.
 
 ## 5. Datos
