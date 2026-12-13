@@ -28,7 +28,7 @@ Idea / bug de Sentry ──► [Triage] ──► PO acepta mirarlo [Idea]
 Product Owner ──► spec de producto en Linear + historias [En refinamiento]
       │
       ▼
-UX/UI ──► flujo y pantallas (si hay UI)
+UX/UI ──► estándar de UI del proyecto (una vez, antes de la primera pantalla) ──► flujo y pantallas (si hay UI)
       │
       ▼
 Arquitecto ──► spec técnico en Linear (si toca estructura) / ADR
@@ -58,3 +58,16 @@ PO acepta [Hecho] ──► npm run release ──► PR develop → main (la pe
 - Las decisiones se registran: specs en Linear, lo estable del producto en `playbook/business/`, decisiones de producto y de arquitectura en `playbook/adr/`, siempre en el repo y en el mismo commit que las aplica.
 - La documentación pública vive en Notion (sección 12.1 de las guidelines): el PO es dueño de los manuales, el Dev Backend de la API pública y DevOps del workspace. Un cambio visible para el usuario no se marca Hecho sin su página actualizada.
 - Cada rol usa el modelo que le corresponde según la fase (ver sección 17 de las guidelines): nivel alto para definir, niveles más livianos para implementar piezas chicas.
+- Antes de la primera pantalla del proyecto, UX/UI y Front dejan definido el estándar de UI (`playbook/design/ESTANDAR_UI.md`) y armados sus componentes reutilizables (sección 4.6 de las guidelines). Ningún rol lo trae resuelto de otro proyecto: se decide en cada uno.
+
+## ¿Un agente por rol o uno que cambia de skill?
+
+Los dos sirven; se elige según el tamaño del trabajo. Lo que no cambia: **quien revisa nunca es la misma sesión que hizo el trabajo**.
+
+| Trabajo | Cómo | Por qué |
+|---|---|---|
+| Grande o nuevo: el estándar de UI, una feature con pantallas nuevas, un flujo, algo que toca estructura | **Agentes separados**, uno por rol y cada uno con su skill (por ejemplo, subagentes o sesiones distintas): UX/UI diseña y entrega `playbook/design/<feature>.md`, Front implementa desde ese documento, y UX/UI y el Code Reviewer revisan | Cada uno trabaja con el contexto de su rol sin mezclar criterios, la entrega entre roles queda escrita, y la revisión es de verdad cruzada |
+| Chico y ya cubierto por el estándar: una variante, un ajuste de una pantalla, un estado que faltaba | **Un solo agente que cambia de skill**: carga `ux-ui-designer` + `estandar-ui` para decidir, deja la decisión escrita, y carga `frontend-dev` para implementar | Separar sesiones cuesta más que el cambio; la decisión ya está tomada en el estándar |
+| Cualquier tamaño, al revisar | Siempre **otra sesión** con el skill del revisor (Code Reviewer, UX/UI, Seguridad) | Una sesión no revisa con objetividad lo que acaba de producir |
+
+Señales para pasar de un agente a varios: el cambio necesita decidir algo que el estándar no cubre, toca más de una feature, o el agente lleva dos intentos fallidos con el mismo enfoque.

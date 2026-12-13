@@ -33,12 +33,15 @@ Todo trabajo lo hace un rol, con su skill cargado. Ver `playbook/team/TEAM.md`.
 | DevOps | `.claude/skills/devops` |
 | Code Reviewer | `.claude/skills/code-reviewer` |
 
+Skill transversal: `.claude/skills/estandar-ui`, que cargan UX/UI y Frontend antes de cualquier pantalla. Si el proyecto todavía no tiene `playbook/design/ESTANDAR_UI.md` aprobado, definirlo es lo primero (guidelines, sección 4.6). Cuándo trabajar con agentes separados por rol y cuándo con uno que cambia de skill: `playbook/team/TEAM.md`.
+
 ## Reglas de oro
 
 - Nada se sube a `develop` sin: tests, documentación actualizada, checks locales en verde y **code review de un rol distinto al autor**. Nada se mergea a `main` sin CI en verde.
 - Nunca commitees sin checks en verde en tu máquina: hacé el cambio, corré `pnpm lint`, `pnpm typecheck` y `pnpm test` (o solo lo afectado: `pnpm turbo run lint typecheck test --filter=...[origin/develop]`), y recién si pasan commiteá en `develop` y, con el code review del diff aprobado, pusheá. No se abren PRs a `develop`: el único PR es `develop → main` (guidelines, sección 8.1). Nunca uses `--no-verify` ni `HUSKY=0`: si un hook falla, arreglá la causa. Los hooks de `.husky/` y de `.claude/settings.json` lo controlan (guidelines, sección 14.7), y después CI vuelve a correr todo.
 - Nunca se despliega a prod a mano: prod solo por merge del PR `develop → main`, que se abre con `npm run release` cuando la persona lo pide y lo mergea ella (merge commit). Dev se despliega solo con cada push a `develop`.
 - Nunca secretos en el código, logs ni respuestas.
+- No se construyen pantallas sin el estándar de UI del proyecto aprobado, y las pantallas componen los patrones reutilizables del estándar en vez de reimplementarlos (guidelines, sección 4.6).
 - Comandos estándar en todas las apps: `pnpm dev`, `build`, `test`, `lint`, `typecheck`.
 - El modelo se elige por rol y fase (guidelines, sección 17): se entiende el pedido con un nivel alto, se implementa en piezas chicas con el nivel más liviano que alcance y se escala ante fallas o ambigüedad.
 - Todo trabajo es un issue de Linear (guidelines, sección 18): se toma solo si está en **Listo**, cada commit lleva su ID, y al cerrar se comentan commits, resumen, nivel de modelo y tiempo. Los agentes no aprueban: mover a Listo, descartar y pasar a prod es humano.

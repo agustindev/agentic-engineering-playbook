@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/PLANTILLAS.md`) y queda en un ADR.
 
-Versión 33 · 12/12/2026
+Versión 34 · 13/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -465,6 +465,15 @@ export function TareasPage() {
 - Headers en `public/_headers` (Workers con archivos estáticos, mismo formato que tenía Pages): CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
 - SPA: `public/_redirects` con `/* /index.html 200`.
 - No usar `dangerouslySetInnerHTML` / `v-html` con contenido de usuarios sin sanitizar.
+
+### 4.6 Estándar de UI del proyecto
+
+El playbook no fija una estética ni un sistema de diseño: cada proyecto define el suyo **antes de construir la primera pantalla**, y después todas las pantallas lo siguen. Qué hay que decidir, con opciones y criterios, una arquitectura de componentes reutilizables y la plantilla están en [`ESTANDAR_DE_UI.md`](ESTANDAR_DE_UI.md).
+
+- El estándar vive en `playbook/design/ESTANDAR_UI.md` del proyecto (archivo del proyecto: actualizar el playbook no lo pisa). Lo define el Diseñador UX/UI; la arquitectura de componentes, el Dev Frontend; la librería de componentes y la navegación principal quedan en un ADR.
+- Cubre cómo se ve (estética, tokens, librería), cómo se comporta (cuándo inline, popover, modal, modal de dos columnas, drawer o página; navegación; listados; formularios; confirmaciones y borrado lógico; estados; responsive) y cómo se construye (capas de componentes y catálogo de patrones compuestos).
+- La primera historia con pantallas no pasa a **Listo** sin el issue "Estándar de UI" en Hecho.
+- Cada patrón existe una sola vez en código (`components/ui` y patrones compuestos) y las features lo componen; un caso que el estándar no cubre lo decide UX/UI y se suma al estándar en el mismo commit que lo usa.
 
 ---
 
@@ -1614,6 +1623,7 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 26. Los specs de producto y técnicos los escriben el PO y el Arquitecto en nivel Máximo, cuando se los pide, como documentos de Linear vinculados al project o issue (sección 18.7). La persona solo los revisa y aprueba.
 27. Todo cambio de definición de producto o de arquitectura deja un ADR en `playbook/adr/` (sección 12.2), creado o actualizado en el mismo commit que aplica el cambio, aunque el spec ya esté en Linear. El ADR enlaza el spec o issue de Linear, y el spec enlaza el ADR.
 28. Nunca commitear sin lint, typecheck y tests en verde en local (sección 14.7). No usar `--no-verify` ni `HUSKY=0`: si un hook falla, se arregla la causa. Antes de dar por terminado un cambio, los checks locales tienen que pasar.
+29. No construir pantallas sin el estándar de UI del proyecto (sección 4.6). Usar los patrones compuestos que existen en vez de reimplementarlos; si el estándar no cubre el caso, elevarlo al Diseñador UX/UI antes de inventar uno.
 
 ---
 

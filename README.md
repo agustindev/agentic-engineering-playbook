@@ -139,10 +139,11 @@ Los diagramas están en inglés, con los nombres de los estados tal como se ven 
 │  ├─ architecture/COSTOS.md         → costos por servicio y por volumen, y costo de IA
 │  ├─ adr/0000-plantilla.md          → decisiones de producto y de arquitectura (ADRs), siempre en el repo
 │  ├─ guidelines/ENGINEERING_GUIDELINES.md  → stack, patrones, seguridad, despliegue, testing, convenciones
+│  ├─ guidelines/ESTANDAR_DE_UI.md   → qué define cada proyecto de su UI antes de construir pantallas: opciones, componentes reutilizables y plantilla
 │  ├─ team/TEAM.md                   → roles, responsabilidades y flujo de trabajo del equipo
 │  ├─ team/CODE_REVIEW.md            → proceso de code review entre roles
 │  └─ assets/                        → diagramas (SVG)
-├─ .claude/skills/<rol>/SKILL.md     → un skill por rol del equipo, más iniciar y actualizar-playbook
+├─ .claude/skills/<rol>/SKILL.md     → un skill por rol del equipo, más estandar-ui, iniciar y actualizar-playbook
 ├─ .claude/settings.json + hooks/    → hooks de Claude Code: checks antes de terminar y bloqueo de --no-verify
 ├─ .husky/pre-commit, pre-push       → hooks de git: lint, typecheck y tests antes de commitear y de subir
 └─ .github/pull_request_template.md  → plantilla del PR develop → main
