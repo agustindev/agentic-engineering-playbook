@@ -244,7 +244,7 @@ Only the person moves issues to `Todo`, and agents only pick up issues in `Todo`
 
 ## Versions
 
-The playbook is versioned with `vN` tags (the next one is **`v34`**), each with an entry in [`CHANGELOG.md`](CHANGELOG.md). Projects move to the latest tag by saying **actualizar el playbook** (update the playbook).
+The playbook is versioned with `vN` tags (the first published one is **`v35`**), each with an entry in [`CHANGELOG.md`](CHANGELOG.md). Projects move to the latest tag by saying **actualizar el playbook** (update the playbook).
 
 ## Contributing
 

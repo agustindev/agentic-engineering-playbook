@@ -12,7 +12,7 @@ Versión 1 · 13/12/2026
 2. [Cuándo se define y quién](#2-cuándo-se-define-y-quién)
 3. [Qué hay que decidir (checklist)](#3-qué-hay-que-decidir-checklist)
 4. [Opciones y criterios por tema](#4-opciones-y-criterios-por-tema)
-5. [Arquitectura de componentes reutilizables (React)](#5-arquitectura-de-componentes-reutilizables-react)
+5. [Arquitectura de componentes reutilizables](#5-arquitectura-de-componentes-reutilizables)
 6. [Plantilla del estándar del proyecto](#6-plantilla-del-estándar-del-proyecto)
 
 ---
@@ -45,7 +45,7 @@ El Diseñador UX/UI recorre esta lista; cada punto queda decidido en el estánda
 **Cómo se ve**
 - [ ] Estética y referencia visual (marca, tono, 2 o 3 productos de referencia).
 - [ ] Tokens: colores (incluido modo oscuro sí o no), tipografía, espaciado, radios, sombras, densidad.
-- [ ] Librería base de componentes (o propia).
+- [ ] Librería base de componentes (o propia), del ecosistema del framework que eligió el proyecto (React o Vue, decidido en el paso 2 del arranque).
 - [ ] Iconografía.
 
 **Cómo se comporta**
@@ -160,9 +160,9 @@ Mínimo WCAG 2.2 AA (skill de UX/UI). Para estas superficies: el foco entra al a
 
 Si se elige shadcn/ui, una correspondencia de referencia: `Tooltip`, `Popover` (+ `Command` para selectores con búsqueda), `DropdownMenu`, `Dialog`, `AlertDialog`, `Sheet` (drawer), `Drawer` de vaul (hoja en mobile), `Table` + TanStack Table, `Form` + React Hook Form + zod, `Sonner` (toast), `Alert`, `Skeleton`, `Sidebar`, `Breadcrumb`, `Command` (paleta), `Tabs`, `Badge`. Es referencia, no código para copiar (como en 5.6).
 
-## 5. Arquitectura de componentes reutilizables (React)
+## 5. Arquitectura de componentes reutilizables
 
-El objetivo es que **cada patrón del estándar exista una sola vez en código** y las features lo usen, en vez de reimplementarlo. Lo define el Dev Frontend al arrancar, junto con el estándar. En Vue es lo mismo con composables y slots.
+El objetivo es que **cada patrón del estándar exista una sola vez en código** y las features lo usen, en vez de reimplementarlo. Lo define el Dev Frontend al arrancar, junto con el estándar, en el framework que eligió el proyecto (`PLANTILLAS.md`, sección 6). El ejemplo está en React; en Vue es lo mismo con componentes, composables y slots.
 
 ### 5.1 Capas
 

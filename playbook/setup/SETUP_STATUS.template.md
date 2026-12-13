@@ -19,6 +19,8 @@
 | Repo | |
 | Gestor de paquetes y scope (`@<scope>`) | |
 | Apps (`apps/…`) | |
+| Framework del frontend web (React o Vue) y por qué | |
+| Mobile y escritorio (tecnología elegida, si hay) | |
 | Workers de Cloudflare | |
 | Workspace y team de Linear | |
 | Organización y proyectos de Sentry | |
@@ -41,7 +43,7 @@ Estados: `pendiente` · `en curso` · `esperando a la persona` · `hecho` · `he
 | 1.1 | Documentos de negocio recibidos (o “no hay”) | persona | pendiente | | |
 | 1.2 | Documento de negocio `playbook/business/README.md` | los dos | pendiente | | |
 | 1.3 | Documento funcional (opcional) | los dos | pendiente | | |
-| 2.1 | Plantilla, plataformas y piezas elegidas | los dos | pendiente | | |
+| 2.1 | Plantilla, plataformas, framework del frontend y piezas elegidas | los dos | pendiente | | |
 | 2.2 | `playbook/architecture/README.md` y ADR `0001` | los dos | pendiente | | |
 | 3.1 | Organización de GitHub del proyecto | persona | pendiente | | |
 | 3.2 | Repo del proyecto **en la organización** | los dos | pendiente | | |

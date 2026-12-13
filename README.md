@@ -262,7 +262,7 @@ Es lo que recorre el agente cuando decís **iniciar**:
 ## Stack y procesos
 
 **Stack que asume**
-- Frontend: React o Vue (Vite + TypeScript) en Cloudflare Workers con archivos estáticos.
+- Frontend: React o Vue (Vite + TypeScript) en Cloudflare Workers con archivos estáticos. El framework no viene fijo: se elige en el arranque según el producto. Mobile (nativo, React Native, Capacitor o PWA) y escritorio (Electron) también son opciones.
 - Backend: Cloudflare Workers con Hono, Cron Triggers, Queues, R2 y Durable Objects.
 - Datos: Neon Postgres (pgvector + RLS) vía Hyperdrive.
 - Auth: Neon Auth; la API valida el JWT con `jose`.
@@ -328,7 +328,7 @@ Si no está, abrí un [issue](https://github.com/beaglecoder/agentic-engineering
 
 ## Versiones del playbook
 
-- El playbook se versiona con tags `vN` (la próxima es **`v34`**). Cada versión tiene su entrada en el [`CHANGELOG.md`](CHANGELOG.md), con lo que cambia, lo que rompe y los arreglos.
+- El playbook se versiona con tags `vN` (la primera publicada es **`v35`**). Cada versión tiene su entrada en el [`CHANGELOG.md`](CHANGELOG.md), con lo que cambia, lo que rompe y los arreglos.
 - La versión de la que salió tu proyecto queda en el encabezado de `SETUP_STATUS.md`.
 - Para traer lo nuevo, decís **actualizar el playbook**: el agente trae el último tag y te muestra lo que rompe antes de aplicarlo.
 

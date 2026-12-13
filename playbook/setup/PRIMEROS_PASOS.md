@@ -68,7 +68,8 @@ Antes de hablar de tecnología: qué problema resuelve, para quién y qué tiene
 Recién con el relevamiento aprobado se elige la arquitectura, partiendo de las propuestas de [`playbook/architecture/PLANTILLAS.md`](../architecture/PLANTILLAS.md).
 
 - [ ] Elegir la plantilla que mejor cubre lo relevado y ajustarla.
-- [ ] Decidir las **plataformas**: web, app móvil (Android nativo con Android Studio, iOS nativo o React Native para las dos), app de escritorio (Electron), extensión. El playbook define en detalle solo la web; lo demás queda en un ADR.
+- [ ] Decidir las **plataformas**: web, app móvil (Android nativo, iOS nativo, React Native, la web empaquetada con Capacitor o una PWA), app de escritorio (Electron), extensión. Criterios en la sección 7 de [`PLANTILLAS.md`](../architecture/PLANTILLAS.md). El playbook define en detalle solo la web; lo demás queda en un ADR.
+- [ ] Elegir el **framework del frontend web**, React o Vue, recorriendo el documento funcional con los criterios de la sección 6 de [`PLANTILLAS.md`](../architecture/PLANTILLAS.md). No hay uno fijo.
 - [ ] Decidir qué **piezas de Cloudflare** lleva el producto: Workers con archivos estáticos si tiene web; Workers, auth y Neon si tiene API o usuarios; Queues, Cron Triggers, R2, AI Gateway o Durable Objects según lo que haga (tabla del paso 2 de [`BOOTSTRAP_AGENT.md`](BOOTSTRAP_AGENT.md)).
 - [ ] Elegir los **proveedores opcionales** que haga falta, solo si el producto los usa ([`PROVEEDORES.md`](../architecture/PROVEEDORES.md)).
 - [ ] Escribir `playbook/architecture/README.md` (diseño inicial, partiendo del diagrama de infraestructura del README) y `playbook/adr/0001-stack-inicial.md`.

@@ -7,10 +7,12 @@ Cada entrada tiene tres secciones:
 - **Rompe:** lo que obliga a un proyecto existente a hacer algo al actualizar, con qué hacer.
 - **Arreglos:** lo que estaba mal y ahora está bien.
 
-## v34 (2026-12-13)
+## v35 (2026-12-13)
 
 ### Cambia
 
+- **Framework del frontend elegido en el arranque** (paso 2): React o Vue según el documento funcional, con los criterios de `PLANTILLAS.md` (sección 6), y queda en la arquitectura, el ADR 0001 y `SETUP_STATUS.md`. El starter trae Vue.
+- **Escritorio y mobile**: Electron para escritorio (sale Tauri); Capacitor o PWA como opciones de mobile además de React Native.
 - **`withDb` se monta solo con sesión** (14.8 y `referencias/conexion-a-la-base`): `onlyWithSession(withDb)`, porque `sessionGuard` deja pasar las rutas públicas y con `withDb` a secas el login abría conexión.
 - **El repo pasa a la organización [`beaglecoder`](https://github.com/beaglecoder)**: todos los enlaces apuntan a `github.com/beaglecoder/agentic-engineering-playbook`. GitHub redirige la URL vieja, pero conviene actualizar el `origin` de los clones (`git remote set-url origin https://github.com/beaglecoder/agentic-engineering-playbook`).
 - **Foco en la empresa de una persona**: el README, su versión en inglés y `TEAM.md` presentan el playbook como el de una persona con un equipo de agentes, con todas las premisas (infraestructura escalable y segura, arquitectura y patrones definidos, dev y prod, operación, costo cero al inicio). Más personas pueden sumarse con el mismo proceso.

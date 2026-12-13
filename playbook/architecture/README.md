@@ -26,8 +26,9 @@ Qué es el producto en dos o tres frases y para quién es.
 ## 4. Diagrama
 Un diagrama de componentes y de cómo se comunican (Mermaid o imagen en `playbook/architecture/`). Se parte del diagrama Mermaid de infraestructura del README del playbook (sección “La infraestructura”) y se dejan solo las piezas que lleva el producto.
 
-### 4.1 Plataformas
-Web y, si hay, app móvil o de escritorio con la tecnología elegida y su ADR.
+### 4.1 Plataformas y frontend
+- Framework del frontend web (React o Vue) y por qué: qué módulos o casos de uso del funcional lo decidieron (`PLANTILLAS.md`, sección 6).
+- Si hay, app móvil o de escritorio con la tecnología elegida (`PLANTILLAS.md`, sección 7) y su ADR.
 
 ## 5. Datos
 - Base: Neon, con los esquemas principales y qué guarda cada uno. Todo vive en `packages/db` con la estructura estándar (guidelines, sección 14.8); si este producto se aparta, va un ADR.

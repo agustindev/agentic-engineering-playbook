@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/PLANTILLAS.md`) y queda en un ADR.
 
-Versión 34 · 13/12/2026
+Versión 35 · 13/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -394,7 +394,7 @@ Buena práctica para saber que la infraestructura responde, gratis y dentro de C
 
 ## 4. Frontend (React / Vue)
 
-Cada proyecto elige **React o Vue** y lo declara en su documento de arquitectura. Los patrones son los mismos.
+El framework **no viene fijo**: cada proyecto elige **React o Vue** en el paso 2 del arranque (arquitectura), recorriendo su documento funcional con los criterios de [`PLANTILLAS.md`, sección 6](../architecture/PLANTILLAS.md#6-opciones-de-frontend-web) (por ejemplo, Vue por simple y rápido; React si el producto pide un sistema de componentes amplio o bibliotecas del negocio que en React están mejor resueltas), y lo deja en su arquitectura y en el ADR `0001`. Los patrones de esta sección son los mismos para los dos.
 
 ### 4.1 Stack de frontend
 
@@ -1899,7 +1899,6 @@ Cómo crearlas: *Views › New view* → nombre y descripción (la de la tabla) 
 
 - Límites exactos de Cron Triggers por plan.
 - Plan y costos de Neon a la escala esperada.
-- React o Vue como default.
 - Límites vigentes de minutos de GitHub Actions y de builds de Cloudflare por plan.
 - Cada proyecto declara en su arquitectura: monorepo o repos separados, y patrón de CI/CD.
 - Idioma del código (inglés o español) por proyecto.

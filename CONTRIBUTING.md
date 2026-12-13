@@ -60,7 +60,7 @@ Si el arreglo cambia una regla o un script, arreglá también la regla o el scri
 
 ## Versiones
 
-- El playbook se versiona con tags `vN` (`v33`, `v34`, …), el mismo número que el encabezado de las guidelines.
+- El playbook se versiona con tags `vN` (`v35`, `v36`, …), el mismo número que el encabezado de las guidelines.
 - Cada versión tiene su entrada en el [`CHANGELOG.md`](CHANGELOG.md) con tres secciones: **Cambia**, **Rompe** y **Arreglos**.
 - **Rompe** es todo lo que obliga a un proyecto existente a hacer algo al actualizar: un archivo que se mueve, un secreto que cambia de lugar, un comando que se renombra. Decí qué hacer, no solo qué cambió.
 - El tag lo crea quien mantiene el repo, después del merge.

@@ -85,7 +85,8 @@ Con eso escribís `playbook/business/README.md`: problema, usuarios, propuesta d
 Con el relevamiento aprobado, se elige la arquitectura de **este** proyecto. Partí de [`playbook/architecture/PLANTILLAS.md`](../architecture/PLANTILLAS.md): son propuestas de referencia, no decisiones tomadas. Proponé la que mejor cubra lo relevado, explicá en dos líneas por qué, y ajustala con la persona.
 
 **2.1 Lo que se decide.**
-- **Plataformas:** web, app móvil, app de escritorio, extensión del navegador. Para cada una que no sea web, explicá en una línea qué implica cada opción (móvil: Android nativo con Android Studio y Kotlin, iOS nativo, o React Native con Expo para las dos; escritorio: Electron). La elección queda en un ADR: el playbook define en detalle solo la parte web, y las apps usan la misma API.
+- **Plataformas:** web, app móvil, app de escritorio, extensión del navegador. Para cada una que no sea web, explicá en una línea qué implica cada opción (móvil: Android nativo con Kotlin, iOS nativo con Swift, React Native con Expo, la web empaquetada con Capacitor o una PWA; escritorio: Electron), con los criterios de la sección 7 de `PLANTILLAS.md`. La elección queda en un ADR: el playbook define en detalle solo la parte web, y las apps usan la misma API.
+- **Framework del frontend web (React o Vue):** no viene fijo. Recorré el documento funcional módulo por módulo y proponé uno con los criterios de la sección 6 de `PLANTILLAS.md`: Vue si el producto es acotado y se busca simple y rápido; React si pide un sistema de componentes amplio, bibliotecas específicas del negocio que en React están mejor resueltas, o compartir con una app en React Native. Explicá en dos líneas qué módulo o caso de uso inclina la balanza y dejá que la persona elija.
 - **Piezas de backend** según lo que hace el producto (tabla de abajo).
 - **Proveedores opcionales**, solo si el producto los necesita, desde [`playbook/architecture/PROVEEDORES.md`](../architecture/PROVEEDORES.md).
 - Dominio a usar, si ya existe, y quién lo tiene registrado (puede no haber todavía: se empieza en `*.workers.dev`).
@@ -104,7 +105,7 @@ Con el relevamiento aprobado, se elige la arquitectura de **este** proyecto. Par
 
 **2.2 Documentos que produce [auto].**
 - `playbook/architecture/README.md`: diseño inicial con componentes, plataformas, piezas de Cloudflare elegidas, proveedores, datos, autenticación, asincronía y dominios por entorno. El diagrama parte del de infraestructura del README (Mermaid) y deja solo las piezas que lleva el producto.
-- `playbook/adr/0001-stack-inicial.md`, desde `playbook/adr/0000-plantilla.md`: la plantilla elegida, el stack, las plataformas y por qué.
+- `playbook/adr/0001-stack-inicial.md`, desde `playbook/adr/0000-plantilla.md`: la plantilla elegida, el stack, el framework del frontend, las plataformas y por qué (con las opciones consideradas).
 
 Se los mostrás a la persona y esperás su aprobación. Los documentos de los pasos 1 y 2 se suben al repo en el primer commit del paso 3.3.
 

@@ -86,7 +86,7 @@ Además del registro, cada proyecto tiene **`infra.properties` en la raíz del r
    - **Copia clonada del playbook:** `origin` apunta a la URL del playbook (el campo “URL del playbook” de [`SETUP_STATUS.template.md`](SETUP_STATUS.template.md)), o el `README.md` empieza con `# Agentic Engineering Playbook` y el historial trae los tags del playbook (`v34`, `v35`…: un solo número). Es un proyecto nuevo sobre un clon del playbook o de un fork: **no se pushea nunca a ese `origin`**. El historial y el remoto se rehacen en el paso 3.3.
    - **Creado con “Use this template” de GitHub:** el `README.md` es el del playbook y existe `playbook/setup/ARRANQUE_GUIADO.md`, pero el historial es nuevo (sin tags del playbook) y `origin` es el repo del proyecto. Se conserva: el paso 3.3 solo verifica.
    - **Repo que ya existía**, al que se le trajo el playbook (sección 4): `origin` es el del proyecto y se conserva.
-   En los dos últimos casos, la versión del playbook sale del encabezado de las guidelines (`Versión 34` es el tag `v34`) y su commit de `git ls-remote <url-del-playbook> 'refs/tags/v34^{}'`.
+   En los dos últimos casos, la versión del playbook sale del encabezado de las guidelines (`Versión 35` es el tag `v35`) y su commit de `git ls-remote <url-del-playbook> 'refs/tags/v34^{}'`.
 3. **¿Hay registro?**
    - Si existe `SETUP_STATUS.md`: leelo, mostrá en tres líneas dónde quedó (qué bloques están hechos, qué falta, cuál es el próximo paso) y seguí desde el **primer paso** que no esté en `hecho`, `hecho antes`, `no aplica` ni `después`.
    - Si no existe: copiá la plantilla, completá el encabezado y pasá a **detectar lo que ya está hecho** (3.2).
@@ -194,7 +194,7 @@ Cada paso tiene un ID fijo, quién lo hace y cómo se verifica. El detalle de c�
 
 | ID | Paso | Quién | Cómo se verifica |
 |---|---|---|---|
-| 2.1 | Plantilla, plataformas y piezas elegidas | los dos | la persona eligió y quedó en “Datos del proyecto” |
+| 2.1 | Plantilla, plataformas, framework del frontend y piezas elegidas | los dos | la persona eligió y quedó en “Datos del proyecto”, con el porqué del framework |
 | 2.2 | `playbook/architecture/README.md` y ADR `0001` | los dos | los dos archivos existen y la persona los aprobó |
 
 **No se pasa al bloque 3 sin 1.2 y 2.2 en `hecho` o `hecho antes`.**
