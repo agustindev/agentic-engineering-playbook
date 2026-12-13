@@ -17,9 +17,8 @@
 #   2. Avisa si un Hyperdrive con ese nombre quedó en OTRA cuenta (pasó en un proyecto real: wrangler eligió otra cuenta).
 #   3. Anota hyperdrive.<entorno>.id/.name/.account_id en infra.properties y, desde packages/db/.neon, neon.org_id
 #      y neon.dev.project_id. Avisa si .neon apunta al proyecto de prod.
-#   4. Comprueba que el id esté en apps/<app>/wrangler.jsonc (prod en la raíz, dev en env.dev); si no, muestra el bloque.
-# Las previews de las ramas usan la raíz del wrangler.jsonc, o sea el Hyperdrive de prod: pendiente por proyecto
-# (ver WRANGLER_Y_NEON.md, trampa 9).
+#   4. Comprueba que el id esté en apps/<app>/wrangler.jsonc (prod en la raíz, dev en env.preview y en env.dev);
+#      si no, muestra el bloque. Las previews usan env.preview (mismo name que la raíz): ver BASE_DE_DATOS.md, sección 4.
 # Comandos que usa: ver playbook/setup/WRANGLER_Y_NEON.md.
 set -euo pipefail
 source "$(dirname "$0")/_lib.sh"
@@ -111,9 +110,11 @@ prop_set "hyperdrive.$env_name.account_id" "$CLOUDFLARE_ACCOUNT_ID"
 if grep -q "$hd_id" "$cfg"; then
   ok "apps/$app/wrangler.jsonc ya tiene el id de $hd_name."
 else
-  if [[ "$env_name" == "prod" ]]; then where="en la raíz del archivo (prod)"; else where="dentro de \"env\": { \"dev\": { … } }"; fi
+  if [[ "$env_name" == "prod" ]]; then where="en la raíz del archivo (prod)"; else where="dentro de \"env\": { \"preview\": { \"name\": <el de la raíz>, … } } (y de \"dev\" si el proyecto usa develop)"; fi
   warn "Falta el binding en apps/$app/wrangler.jsonc. Agregá $where:"
   printf '  "hyperdrive": [{ "binding": "%s", "id": "%s" }]\n' "$binding" "$hd_id"
 fi
-[[ "$env_name" == "prod" ]] && warn "Pendiente por proyecto: las previews de las ramas usan este Hyperdrive de prod (WRANGLER_Y_NEON.md, trampa 9)."
+if [[ "$env_name" == "prod" ]] && ! grep -Eq '"preview"[[:space:]]*:[[:space:]]*\{' "$cfg"; then
+  warn "apps/$app/wrangler.jsonc no tiene env.preview: las previews de las ramas usarían este Hyperdrive de prod. Ver BASE_DE_DATOS.md, sección 4."
+fi
 exit 0

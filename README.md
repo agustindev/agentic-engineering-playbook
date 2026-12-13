@@ -124,6 +124,7 @@ Los diagramas están en inglés, con los nombres de los estados tal como se ven 
 │  ├─ setup/CLOUDFLARE_WORKERS_BUILDS.md → ficha campo por campo del panel de Cloudflare: Root directory, comandos, ramas, previews y errores típicos
 │  ├─ setup/CLOUDFLARE_AUTOMATIZADO.md → lo mismo hecho por el agente con Wrangler y la API: token, Workers, secretos, Neon, Hyperdrive, R2, dominio
 │  ├─ setup/WRANGLER_Y_NEON.md       → referencia de comandos de Wrangler y del CLI de Neon, cuándo usar cada uno y trampas conocidas
+│  ├─ setup/BASE_DE_DATOS.md         → ejemplo completo y verificado: Neon en dos proyectos, app_user por SQL, Hyperdrive por entorno, previews contra dev, packages/db y /health
 │  ├─ setup/scripts/                 → scripts bash del bloque 6: cf-check, cf-workers, cf-builds, cf-secrets, neon-hyperdrive
 │  ├─ setup/infra.properties.example → formato de infra.properties: todos los IDs de infraestructura del proyecto, a mano
 │  ├─ setup/MONOREPO_CLOUDFLARE.md   → guía de monorepo con un Worker por app

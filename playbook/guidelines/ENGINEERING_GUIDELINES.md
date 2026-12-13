@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/PLANTILLAS.md`) y queda en un ADR.
 
-Versión 29 · 12/12/2026
+Versión 30 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -369,6 +369,12 @@ Patrón: **Cron Trigger → Worker de backup → R2**, la pareja del health chec
 Buena práctica para saber que la infraestructura responde, gratis y dentro de Cloudflare:
 
 - **Cada servicio expone `GET /health`**, sin auth y sin datos sensibles. Prueba sus dependencias con lo mínimo: un `SELECT 1` a la base vía Hyperdrive, una llamada liviana a cada API externa que usa y la hora en que procesó por última vez su cola o su cron. Responde `200` si todo está bien y `503` con el detalle si algo falla.
+- **Cómo se arma en la api** (ejemplo completo en `playbook/setup/BASE_DE_DATOS.md`, sección 6):
+  - Un router propio, `apps/api/src/routes/health.ts`, montado en la **raíz** (`app.route('/health', healthRoutes)`), fuera de `/v1`: el health check no tiene versión.
+  - El SQL vive en `packages/db`: `ping(db)` hace el `select 1`. El handler no importa `drizzle-orm`.
+  - Cada dependencia pasa por un `check()` con timeout de 5 segundos que nunca tira: devuelve `{ ok, ms }`, manda el error al log y no a la respuesta.
+  - La respuesta dice el entorno: `{ "ok": true, "env": "prod", "checks": { "db": { "ok": true, "ms": 12 } } }`, con `env` de la variable `APP_ENV` (`prod`, `dev`, `local` o `test`). Así se ve contra qué base corre cada deploy: una preview que dice `prod` está mal configurada.
+  - Tests: sin base, `503` con `checks.db.ok: false`; con la rama efímera de Neon, `200` (sección 10).
 - **Un Worker de health check con Cron Trigger** (`apps/api/src/workers/crons`) llama a esos endpoints cada pocos minutos y reporta cada falla a **Sentry**, que ya alerta y crea el issue en Linear (sección 11.4).
 - Cada llamada tiene un timeout corto (unos 5 segundos) y se reporta recién después de dos fallas seguidas, para no generar ruido. El reporte lleva el entorno y el servicio.
 - **También vigila el backup** (desde prod fase 2): lee el último manifiesto de `<app>-backups` y reporta si tiene más de 26 horas (3.8).
@@ -559,6 +565,7 @@ La configuración queda en un ADR, y la revisa el rol de seguridad.
   - `app_owner`: dueño del esquema, solo para migraciones (lo usa el CI).
   - `app_user`: el de los Workers vía Hyperdrive. **Sin `BYPASSRLS`**, sin DDL.
   - `app_service`: jobs de sistema, permisos acotados.
+- **`app_user` se crea con SQL**, nunca desde el panel de Neon ni con `neon roles create`: Neon hace a esos roles miembros de `neon_superuser`, que tiene `BYPASSRLS`, `CREATEROLE` y `CREATEDB`, y con eso RLS no protege nada. `CREATE ROLE app_user WITH LOGIN … NOBYPASSRLS`, los `GRANT` sobre `public` y los `ALTER DEFAULT PRIVILEGES` para las tablas que creen las migraciones, en cada proyecto y con otra contraseña. En prod lo corre la persona en el *SQL Editor* de Neon. El SQL completo y la verificación están en `playbook/setup/BASE_DE_DATOS.md`, sección 2.
 - **RLS habilitado y forzado** en todas las tablas con datos de usuarios:
 
 ```sql
@@ -633,7 +640,12 @@ wrangler hyperdrive create <app>-db-prod --connection-string="$DATABASE_URL_APP_
 
 Las dos URL son del rol `app_user` (sin `BYPASSRLS`), **directas** (sin `-pooler`: Hyperdrive hace el pooling) y de su proyecto. La persona las exporta en su terminal solo para crear el Hyperdrive y después las borra (`unset`): no se guardan en archivos. `playbook/setup/scripts/neon-hyperdrive.sh` las lee así y avisa si el rol no es `app_user`.
 
-**Pendiente, a resolver en cada proyecto: las previews usan los bindings de prod.** El build de las ramas (`npx wrangler versions upload`, sin `--env`) toma la raíz del `wrangler.jsonc`, que es prod: una preview de la api lee y escribe la base de prod a través del Hyperdrive de prod (y usa el R2 y las colas de prod). El playbook todavía no tiene una receta probada para que usen dev. Hasta que el proyecto lo resuelva y lo anote en un ADR, tené en cuenta que probar en una preview es probar contra prod.
+**Las previews usan dev.** Sin configurar nada, el build de las ramas (`npx wrangler versions upload`, sin `--env`) toma la raíz del `wrangler.jsonc`, que es prod, y una preview de la api lee y escribe la base de prod. La receta, probada en un proyecto real:
+- En el `wrangler.jsonc` de cada Worker con bindings, un entorno `env.preview` con el **mismo `name`** que la raíz (el mismo Worker) y los bindings y `vars` de dev: Hyperdrive `<app>-db-dev`, `APP_ENV: "dev"` y la `NEON_AUTH_URL` de dev (sección 8.3).
+- En Workers Builds, el deploy de las otras ramas (campo 6 de `playbook/setup/CLOUDFLARE_WORKERS_BUILDS.md`) es `npx wrangler versions upload --env preview`. El de `main` sigue siendo `npx wrangler deploy`.
+- Se verifica con `GET /health` de la preview: tiene que decir `"env":"dev"` (sección 3.10).
+
+Límites: los secretos son del Worker y una preview ve los de prod; una versión de preview nunca se promueve a producción, porque llevaría los bindings de dev (`playbook/setup/BASE_DE_DATOS.md`, sección 4).
 
 ### 8.3 Workers (API, auth, crons, consumers, webhooks)
 
@@ -646,7 +658,7 @@ Cada Worker define sus entornos en su `wrangler.jsonc`:
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  // La raíz es PROD: la usan `wrangler deploy` (rama main) y `wrangler versions upload` (las previews).
+  // La raíz es PROD: la usa `wrangler deploy` (rama main). Las previews usan env.preview.
   "routes": [{ "pattern": "api.<dominio>/*", "zone_name": "<dominio>" }],
   "vars": { "APP_ENV": "prod", "AUTH_ISSUER": "<origen de NEON_AUTH_URL de prod>", "AUTH_AUDIENCE": "<origen de NEON_AUTH_URL de prod>",
             "AUTH_JWKS_URL": "<NEON_AUTH_URL de prod>/.well-known/jwks.json" },
@@ -654,6 +666,15 @@ Cada Worker define sus entornos en su `wrangler.jsonc`:
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "<app>-prod" }],
   "queues": { "producers": [{ "binding": "RESUMENES", "queue": "resumenes" }] },
   "env": {
+    // Previews de las ramas: el MISMO Worker con los bindings de dev (`wrangler versions upload --env preview`).
+    "preview": {
+      "name": "<app>-api",
+      "vars": { "APP_ENV": "dev", "AUTH_ISSUER": "<origen de NEON_AUTH_URL de dev>", "AUTH_AUDIENCE": "<origen de NEON_AUTH_URL de dev>",
+                "AUTH_JWKS_URL": "<NEON_AUTH_URL de dev>/.well-known/jwks.json" },
+      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<hyperdrive-dev-id>" }],
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "<app>-dev" }],
+      "queues": { "producers": [{ "binding": "RESUMENES", "queue": "resumenes-dev" }] }
+    },
     "dev": {
       "name": "<app>-api-dev",
       "routes": [{ "pattern": "api-dev.<dominio>/*", "zone_name": "<dominio>" }],
@@ -667,9 +688,10 @@ Cada Worker define sus entornos en su `wrangler.jsonc`:
 }
 ```
 
-- **La raíz es prod y `env.dev` es dev.** Así `npx wrangler deploy` (la rama `main` en Workers Builds) despliega prod sin `--env`, y dev se despliega con `--env dev`.
-- Los bindings **no se heredan**: `env.dev` declara todos los suyos.
-- Las previews de las ramas usan la raíz, o sea los bindings de prod: es un pendiente por proyecto (sección 8.2).
+- **La raíz es prod, `env.preview` son las previews y `env.dev` es dev.** Así `npx wrangler deploy` (la rama `main` en Workers Builds) despliega prod sin `--env`, las otras ramas suben una versión con `npx wrangler versions upload --env preview` y dev se despliega con `--env dev`.
+- **`env.preview` lleva el mismo `name` que la raíz**: sin `name`, Wrangler sube a un Worker nuevo (`<app>-api-preview`).
+- Los bindings y los `vars` **no se heredan**: `env.preview` y `env.dev` declaran todos los suyos. Cada variable nueva va en los tres lugares.
+- Un `wrangler deploy` sin `--env` avisa “Multiple environments are defined…”: es esperable, la raíz es prod.
 - Crons: `"triggers": { "crons": ["0 3 * * *"] }` en la raíz y en `env.dev`.
 - Consumers: `"queues": { "consumers": [{ "queue": "resumenes-dev", "max_retries": 5, "dead_letter_queue": "resumenes-dev-dlq" }] }`.
 
@@ -733,7 +755,7 @@ wrangler queues create resumenes     && wrangler queues create resumenes-dlq
 | Migraciones de Neon | GitHub Actions | En push a `develop` (dev) y a `main` (prod, con aprobación) |
 | Build y deploy de cada Worker | Cloudflare **Workers Builds** (integración Git) | En push a `develop` / `main`, solo si cambian sus rutas |
 | Build y deploy de cada frontend | Cloudflare **Workers Builds** (Worker con archivos estáticos, sección 8.4) | En push a `develop` / `main`, solo si cambian sus rutas; preview en cada PR |
-| Previews de PR | Workers Builds (*preview builds*, `wrangler versions upload`) | Automático |
+| Previews de PR | Workers Builds (*preview builds*, `wrangler versions upload --env preview` en los Workers con bindings) | Automático |
 | Pruebas end to end (Playwright) | GitHub Actions | `@smoke` en cada PR contra el preview; suite completa después de cada deploy a dev y en el PR `develop → main` (sección 10.1) |
 
 **Configuración de cada Worker en Workers Builds:**
@@ -1326,13 +1348,14 @@ packages/db/
 │  │  └─ index.ts        → reexporta todo el esquema (lo lee drizzle-kit)
 │  ├─ repositories/      → un repository por agregado (sección 3.4)
 │  ├─ with-user.ts       → transacción con contexto de usuario para RLS (sección 7.1)
-│  └─ index.ts           → API pública: connectDb, withUser, esquema, repositories y tipos
+│  ├─ health.ts          → ping(db): el `select 1` del health check (sección 3.10)
+│  └─ index.ts           → API pública: connectDb, ping, withUser, esquema, repositories y tipos
 ├─ migrations/           → SQL generado por drizzle-kit, más las migraciones a mano (RLS, roles, extensiones)
 │  └─ meta/              → journal y snapshots de drizzle-kit: se commitean, no se editan a mano
 ├─ seeds/                → datos de prueba deterministas (sección 15.4)
 ├─ test/                 → migraciones que aplican limpio y tests de RLS (sección 10)
 ├─ drizzle.config.ts     → esquema, carpeta de migraciones y URL de conexión
-├─ neon.ts               → política de Neon como código (la crea `neon init`): se commitea
+├─ neon.ts               → política de Neon como código (la crea `neon init`): se commitea. `auth: false` APAGA Neon Auth en el próximo `neon deploy`
 ├─ .neon                 → contexto local del CLI de Neon (org, proyecto y rama): en .gitignore
 ├─ .env.local            → URLs de la rama de Neon que escribe `neon env pull`: en .gitignore
 ├─ package.json          → "name": "@<scope>/db", scripts db:* (abajo)
@@ -1390,6 +1413,8 @@ export default defineConfig({
   dialect: "postgresql",
   schema: "./src/schema/index.ts",
   out: "./migrations",
+  // Solo public: las tablas de Neon Auth (esquema neon_auth) no se migran.
+  schemaFilter: ["public"],
   // Siempre la URL directa, sin pooler: en CI la del rol app_owner; en local, la de la rama de dev.
   dbCredentials: { url: process.env.DATABASE_URL_MIGRATIONS ?? process.env.DATABASE_URL_UNPOOLED ?? "" },
   migrations: { table: "__drizzle_migrations", schema: "drizzle" },
