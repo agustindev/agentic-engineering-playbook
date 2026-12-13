@@ -177,7 +177,7 @@ curl -s "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers" \
     "previews_enabled": true,
     "previews_base_config": {
       "build_command": "cd ../.. && npm ci && npm run build -w @<scope>/site",
-      "deploy_command": "npx wrangler versions upload",
+      "deploy_command": "npm run upload:preview",
       "root_directory": "apps/site",
       "path_includes": ["apps/site/*", "package.json", "package-lock.json"],
       "build_token_uuid": "<build token>"
@@ -185,11 +185,11 @@ curl -s "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/workers" \
   }'
 ```
 
-- Mismo build command en producción y en previews; solo cambia el deploy command.
-- El ejemplo es el `site`, sin bindings. En la api, `previews_base_config.deploy_command` es `npx wrangler versions upload --env preview`, para que las previews usen la base de dev ([`BASE_DE_DATOS.md`](BASE_DE_DATOS.md), sección 4).
+- Mismo build command en producción y en los Previews; solo cambia el comando final. `previews_base_config.deploy_command` es el Preview command, `npm run upload:preview` en todas las apps (`scripts/upload-preview.sh`: `wrangler preview --name dev` en `develop`). Los bindings de dev salen del bloque `previews` del `wrangler.jsonc` ([`CI_CD.md`](CI_CD.md), sección 3.3).
+- La configuración base se copia solo a los Previews nuevos: para aplicar un cambio a los que ya existen (el `dev`), `PATCH /accounts/<id>/builds/workers/<tag>?patch_existing_previews=true` **(verificar** la ruta completa**)**.
 - `previews_enabled: true` es lo mismo que activar los builds de las otras ramas en *Branch control*.
 - **(verificar)** El formato exacto de los IDs (número o texto) y de `path_includes` no está en la documentación: probarlo con el primer Worker y corregir esta guía.
-- En el modelo nuevo de **Worker Previews**, Cloudflare propone `npx wrangler preview` como comando de las previews (crea una preview con link fijo por rama). La configuración que se probó en un proyecto real es `npx wrangler versions upload` con las Preview URLs activadas; si se cambia, actualizar esta guía y la ficha.
+- Con **Worker Previews**, el comando de las ramas tiene que crear Previews (`npx wrangler preview`): con `npx wrangler versions upload` el build falla (*“The name in your wrangler.jsonc file must match the name of your Worker”*). Probado en un proyecto real.
 
 ### 6.3 Verificar y corregir
 
@@ -260,7 +260,7 @@ Usá la URL **directa, sin pooler**, del rol `app_user`: el pooling lo hace Hype
 
 Verificación: `npx wrangler hyperdrive list` muestra las dos, y el health check de la api llega a la base.
 
-**Las previews de la api usan el Hyperdrive de dev** a través de `env.preview`, un entorno con el mismo `name` que la raíz y los bindings de dev, y con `npx wrangler versions upload --env preview` como deploy de las otras ramas en Workers Builds. Receta completa y verificación: [`BASE_DE_DATOS.md`](BASE_DE_DATOS.md), sección 4.
+**Dev (los Worker Previews de la api) usa el Hyperdrive de dev** a través del bloque `previews` del `wrangler.jsonc`, con `npm run upload:preview` como Preview command en Workers Builds. Receta completa y verificación: [`BASE_DE_DATOS.md`](BASE_DE_DATOS.md), sección 4.
 
 ### 8.3 Smart Placement (opcional, en la api)
 

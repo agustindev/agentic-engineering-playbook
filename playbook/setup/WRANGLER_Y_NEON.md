@@ -35,9 +35,11 @@ Con eso, un `deploy`, un `hyperdrive create` o un `secret put` nunca caen en otr
 | Comando | Cuándo | Qué mirar |
 |---|---|---|
 | `npx wrangler deploy` | Primer deploy (crea el Worker) y deploys a mano de producción | La URL que imprime y el `Version ID`. Crear un Worker nuevo pide permiso de Admin de Workers; desplegar uno existente, Editor. |
-| `npx wrangler versions upload` | Subir una versión **sin** ponerla en producción (es lo que hace el build de las ramas) | Imprime la Preview URL de esa versión si `preview_urls` está activo. |
+| `npx wrangler preview --name dev` | Crear o actualizar el Worker Preview `dev` (el entorno dev), con la configuración del bloque `previews`. Lo corre Workers Builds en cada push a `develop` (`scripts/upload-preview.sh`) | Imprime la URL `dev-<worker>.<subdominio>.workers.dev`. Sin `--name`, el Preview toma el nombre de la rama de git. Necesita `preview_urls: true`. |
+| `npx wrangler preview delete <nombre>` | Borrar un Preview que ya no se usa (el de una rama vieja) | Nunca el `dev`. |
+| `npx wrangler versions upload` | Subir una versión **sin** ponerla en producción | **No** se usa como comando de las ramas: con Worker Previews el build falla (*“The name in your wrangler.jsonc file must match…”*). |
 | `npx wrangler versions list` | Ver las últimas versiones subidas | |
-| `npx wrangler deployments list` | Confirmar que el Worker existe y qué versión sirve tráfico | Si falla con “not found”, el Worker no existe en esa cuenta. |
+| `npx wrangler deployments list` | Confirmar que el Worker existe, qué versión sirve tráfico y a cuál volver (`npx wrangler rollback <version-id>`, guidelines 8.7) | Si falla con “not found”, el Worker no existe en esa cuenta. |
 | `npx wrangler deployments status` | Ver qué está en producción ahora | |
 | `npx wrangler tail [<worker>]` | Ver logs en vivo de un Worker desplegado mientras se prueba | Filtros útiles: `--status error`, `--search <texto>`, `--format pretty`. Cortalo con Ctrl+C. |
 | `npx wrangler dev` | Correr la app en local | Lee `.dev.vars` o `.env` para secretos locales (ignorados por git). |
@@ -51,7 +53,7 @@ Con eso, un `deploy`, un `hyperdrive create` o un `secret put` nunca caen en otr
 | `npx wrangler secret list` | Verificar | Muestra **solo los nombres**, nunca los valores. Con `--format json` se puede procesar. |
 | `npx wrangler secret delete <NOMBRE>` | Sacar uno que ya no se usa | Pide confirmación. |
 
-Con `--env dev` cada comando actúa sobre el entorno `dev` del `wrangler.jsonc`.
+Esos comandos son de **prod** (la raíz). Dev, el Worker Preview `dev`, tiene sus propios secretos: `npx wrangler preview secret put <NOMBRE> --name dev`, y lo mismo con `list`, `delete` y `bulk`.
 
 ### 1.4 Hyperdrive (Postgres de Neon desde los Workers)
 
@@ -133,12 +135,12 @@ Con el alta cerrada, el primer usuario de prod se crea desde el panel de Neon (A
 6. **Driver.** La api usa `pg` (node-postgres) con drizzle a través del binding de Hyperdrive; la prueba es `npm run dev -w @<scope>/api` y un `GET /health` que llegue a Neon.
 7. **Workers Builds no se configura con Wrangler.** Una sesión intentó dejar los builds listos con Wrangler: no hay comandos para el Root directory, el build, las ramas, las previews ni los watch paths, y el permiso de `wrangler login` no alcanza para la API de Builds. Se cargaron los 13 campos a mano en el panel. Arreglo: `scripts/cf-builds.sh` imprime la checklist con los valores de cada Worker; la vía por API necesita un token de usuario con permiso de Workers Builds y está sin probar.
 8. **Un solo proyecto de Neon.** Las guidelines piden dos proyectos (prod y dev) pero la primera versión de los scripts suponía uno, y buscaba `.neon` en la raíz. Ahora: `neon.project_id` es prod, `neon.dev.project_id` es dev, `.neon` vive en `packages/db` y apunta a dev. `scripts/neon-hyperdrive.sh` avisa si `.neon` apunta a prod o si los dos ids son el mismo.
-9. **Las previews usaban el Hyperdrive de prod.** El build de las ramas corría `npx wrangler versions upload` sin `--env` y tomaba la raíz del `wrangler.jsonc`, que es prod: la preview de la api leía y escribía la base de prod. Arreglo, probado: `env.preview` con el **mismo `name`** que la raíz y los bindings de dev, y `npx wrangler versions upload --env preview` como deploy de las otras ramas. Sin `name` en `env.preview`, Wrangler crea otro Worker (`<producto>-api-preview`). `hyperdrive` y `vars` no se heredan: van completos en `env.preview`. Ver [`BASE_DE_DATOS.md`](BASE_DE_DATOS.md), sección 4.
+9. **Las previews usaban el Hyperdrive de prod, y después el build de las ramas dejó de andar.** Primero el build de las ramas corría `npx wrangler versions upload` sin `--env` y tomaba la raíz, que es prod; se arregló con un `env.preview`. Cuando Cloudflare pasó los builds de las ramas a **Worker Previews**, `versions upload` empezó a fallar (*“The name in your wrangler.jsonc file must match the name of your Worker”*) y los push a `develop` no llegaban a dev. Arreglo, probado: el bloque `previews` del `wrangler.jsonc` con todos los bindings y `vars` de dev (no hereda nada de la raíz) y Preview command `npm run upload:preview` (`wrangler preview --name dev` en `develop`). Ver [`BASE_DE_DATOS.md`](BASE_DE_DATOS.md), sección 4, y [`CI_CD.md`](CI_CD.md).
 10. **`app_user` con `BYPASSRLS`.** Un rol creado desde el panel de Neon o con `neon roles create` es miembro de `neon_superuser`, que tiene `BYPASSRLS`, `CREATEROLE` y `CREATEDB`: con él, RLS no filtra nada. Arreglo: crearlo con SQL y verificar con `pg_has_role('app_user', 'neon_superuser', 'member')` (`BASE_DE_DATOS.md`, sección 2).
 11. **`auth: false` en `neon.ts` apaga Neon Auth.** No quiere decir “no tocar”: el próximo `neon deploy` lo desactiva. Si el proyecto usa Neon Auth, `auth: true`.
 12. **`neon init` configuró los agentes de la máquina.** Sin `--no-agent-setup`, instala plugins de Neon en Claude Code, Codex y otros. No es parte del proyecto.
 13. **`/health` decía `prod` en la máquina.** `wrangler dev` toma los `vars` de la raíz, que es prod. Arreglo: el script de dev pasa `--var APP_ENV:local` (`BASE_DE_DATOS.md`, sección 7).
-14. **Promover una versión de preview.** Con `env.preview`, las versiones de las ramas llevan los bindings de dev: si una se despliega (`wrangler versions deploy` o *Deploy* en el panel), prod queda contra la base de dev. Prod sale solo del deploy de `main`; el rollback es `wrangler rollback`.
+14. **Cambiar la configuración de builds de los Previews.** Workers Builds la copia solo a los Previews nuevos: el Preview `dev`, que ya existía, siguió con la vieja. Arreglo: aplicarla también a los existentes (API de Builds, `PATCH /builds/workers/<tag>?patch_existing_previews=true`) o a mano. Prod sale solo del deploy de `main`; el rollback es `wrangler rollback`.
 
 15. **Neon Auth "activado" pero sin poder loguearse.** El proyecto de prod tenía Neon Auth activo con el login por email y contraseña apagado, y ninguno de los dos proyectos tenía dominios de confianza: todo login desde el frontend volvía `INVALID_ORIGIN`. Además prod aceptaba orígenes `localhost`. Arreglo: la configuración de la sección 2.1 en los dos proyectos, con su chequeo.
 16. **URL de Neon Auth con `neon env pull` de prod.** Para leer la URL de Neon Auth de prod se pensó en `neon env pull --branch production`, que escribe las credenciales de la base de prod en `.env.local`. No hace falta: `neon api /projects/<proyecto>/branches/<rama>/auth` la devuelve sin credenciales. La URL es pública y va en `vars`, no en `wrangler secret`.

@@ -1,0 +1,105 @@
+# Checks en cada push a develop y en cada PR (guidelines, sección 8.5). A develop se sube sin PR (sección 8.1):
+# el único PR es develop → main, el pase a prod.
+# Lo afectado se filtra contra el commit anterior (push) o contra la rama base del PR (main en el pase a prod).
+# Funciona con npm y con pnpm: lo decide el lockfile de la raíz.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [develop]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # turbo necesita el historial para calcular lo afectado.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        if: hashFiles('pnpm-lock.yaml') != ''
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
+      - name: Instalar dependencias
+        run: if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else npm ci; fi
+      - name: lint, typecheck y tests de lo afectado
+        env:
+          BASE: ${{ github.event_name == 'push' && github.event.before || format('origin/{0}', github.base_ref) }}
+        run: |
+          # En el primer push de una rama, `before` es todo ceros: se corre todo.
+          if [ "$BASE" = "0000000000000000000000000000000000000000" ]; then npx turbo run lint typecheck test
+          else npx turbo run lint typecheck test --filter="...[$BASE]"; fi
+      - name: Auditoría de dependencias
+        run: if [ -f pnpm-lock.yaml ]; then pnpm audit --prod; else npm audit --omit=dev; fi
+
+  # El PR develop → main es el pase a prod (sección 8.7): acá se valida todo, no solo lo afectado.
+  # - La versión: mayor que el último tag y con su sección en CHANGELOG.md (`npm run release`).
+  # - Todo el monorepo: lint, typecheck, tests (los de base, contra un Postgres del propio CI con todas las
+  #   migraciones aplicadas desde cero) y build de cada app.
+  # - Las migraciones coinciden con el esquema (`db:check`) y no hay vulnerabilidades en dependencias de prod.
+  # - Dev está sano y corre esta misma versión: lo que va a prod ya se probó en dev.
+  release-checks:
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        if: hashFiles('pnpm-lock.yaml') != ''
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
+      - name: Instalar dependencias
+        run: if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else npm ci; fi
+      - name: Versión nueva
+        run: node scripts/release.mjs --check
+      - name: Lint, typecheck, tests con base y build de todo el monorepo
+        env:
+          # turbo.json la deja pasar a los tests (`passThroughEnv` de la tarea test, sección 10).
+          TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/test
+        run: npx turbo run lint typecheck test build
+      - name: Migraciones al día con el esquema
+        working-directory: packages/db
+        run: npm run db:check
+      - name: Auditoría de dependencias
+        run: if [ -f pnpm-lock.yaml ]; then pnpm audit --prod; else npm audit --omit=dev; fi
+      - name: Dev está sano y corre esta versión
+        # El push de la release a develop dispara el deploy a dev: se le dan hasta 10 minutos.
+        run: node scripts/verify-deploy.mjs dev --version "$(node -p "require('./package.json').version")" --minutes 10
+
+  # A main solo se llega desde develop (sección 8.1). Bloquea si se marca como check obligatorio en una regla de
+  # main; con el plan Free de GitHub y un repo privado no hay reglas de rama, así que avisa pero no bloquea.
+  solo-desde-develop:
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: El PR a main sale de develop
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" != "develop" ] || [ "$HEAD_REPO" != "$REPO" ]; then
+            echo "::error::A main solo se mergea desde develop. Este PR sale de $HEAD_REPO:$HEAD_REF: cambiá la base a develop."
+            exit 1
+          fi

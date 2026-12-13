@@ -1,0 +1,59 @@
+# Migraciones de Neon con Drizzle (guidelines, secciones 8.5 y 14.8).
+# - Push a develop que toca migraciones → se aplican en dev (proyecto <producto>-dev).
+# - Prod (proyecto <producto>-prod) se migra en cada pase a prod, desde el workflow `release` (sección 8.7),
+#   antes de crear el tag.
+# - Manual (workflow_dispatch) → para aplicar en el entorno elegido, siempre desde CI.
+# La URL es la directa (sin pooler) del rol dueño del esquema (app_owner), cargada por una persona como secreto
+# DATABASE_URL_MIGRATIONS en cada Environment de GitHub. Prod nunca se migra desde una máquina.
+# Funciona con npm y con pnpm: lo decide el lockfile de la raíz.
+name: migrate
+on:
+  push:
+    branches: [develop]
+    paths: ["packages/db/migrations/**"]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Entorno a migrar
+        type: choice
+        options: [dev, prod]
+        default: dev
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.environment || (github.ref_name == 'main' && 'prod' || 'dev') }}
+    # Nunca dos migraciones a la vez sobre la misma base.
+    concurrency:
+      group: migrate-${{ github.event_name == 'workflow_dispatch' && inputs.environment || (github.ref_name == 'main' && 'prod' || 'dev') }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: packages/db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        if: hashFiles('pnpm-lock.yaml') != ''
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
+      - name: Instalar dependencias
+        working-directory: .
+        run: if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else npm ci; fi
+      - run: npm run db:check
+      - name: Verificar el secreto
+        env:
+          DATABASE_URL_MIGRATIONS: ${{ secrets.DATABASE_URL_MIGRATIONS }}
+        run: |
+          if [ -z "$DATABASE_URL_MIGRATIONS" ]; then
+            echo "::error::Falta el secreto DATABASE_URL_MIGRATIONS en el Environment de GitHub."
+            exit 1
+          fi
+      # drizzle.config.ts lee DATABASE_URL_MIGRATIONS (guidelines, sección 14.8).
+      - run: npm run db:migrate
+        env:
+          DATABASE_URL_MIGRATIONS: ${{ secrets.DATABASE_URL_MIGRATIONS }}

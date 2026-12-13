@@ -61,11 +61,10 @@ watch_paths_for() {
   printf '%s' "$out"
 }
 
-# Deploy de las otras ramas: con env.preview en el wrangler.jsonc (Workers con bindings de datos, como la api),
-# las previews usan los bindings de dev; si no, la raíz (BASE_DE_DATOS.md, sección 4).
+# Preview command de las otras ramas: Worker Previews con el bloque "previews" del wrangler.jsonc
+# (scripts/upload-preview.sh; en develop, el Preview "dev"). Ver CI_CD.md, sección 3.
 preview_cmd_for() {
-  if grep -Eq '"preview"[[:space:]]*:[[:space:]]*\{' "$1"; then printf 'npx wrangler versions upload --env preview'
-  else printf 'npx wrangler versions upload'; fi
+  printf 'npm run upload:preview'
 }
 
 # Imprime la checklist del panel para una app, con los valores ya resueltos.
@@ -88,7 +87,7 @@ checklist() {
   printf '| 3 | Root directory | Build configuration (al crear: Advanced settings → Path) | `apps/%s` |\n' "$app"
   printf '| 4 | Build command | Build configuration | `%s` |\n' "$bc"
   printf '| 5 | Deploy command | Build configuration | `npx wrangler deploy` |\n'
-  printf '| 6 | Non-production branch deploy command | Build configuration | `%s` |\n' "$(preview_cmd_for "$cfg")"
+  printf '| 6 | Preview command (otras ramas) | Build configuration | `%s` |\n' "$(preview_cmd_for "$cfg")"
   printf '| 7 | Production branch | Branch control | `%s` |\n' "$branch"
   printf '| 8 | Builds for non-production branches | Branch control | activado (todas las ramas) |\n'
   printf '| 9 | Build watch paths → Include | Build watch paths | %s |\n' "$(sed -E 's/([^,]+)/`\1`/g; s/,/, /g' <<<"$wp")"
@@ -96,12 +95,14 @@ checklist() {
   printf '| 11 | Preview URLs | Settings → Domains & Routes | Enable |\n'
   printf '| 12 | API token | al conectar el repo | el que crea Cloudflare en ese paso; no se pega ninguno |\n'
   printf '| 13 | Cloudflare Access | — | no se activa |\n'
+  grep -Eq '"previews"[[:space:]]*:' "$cfg" || printf '\n**Ojo:** apps/%s/wrangler.jsonc no tiene el bloque `previews`: dev (los Worker Previews) no tendría sus bindings. Ver CI_CD.md, sección 3.3.\n' "$app"
+  grep -q '"upload:preview"' "$dir/package.json" 2>/dev/null || printf '\n**Ojo:** apps/%s/package.json no tiene el script `upload:preview` (`sh ../../scripts/upload-preview.sh`).\n' "$app"
   for aux in "$dir"/wrangler.*.jsonc; do
     [[ -f "$aux" ]] || continue
-    printf '\nWorker auxiliar `%s` (%s): mismos campos 2, 3, 4, 7 a 10; deploy `npx wrangler deploy -c %s` y en las otras ramas `npx wrangler versions upload -c %s`.\n' \
+    printf '\nWorker auxiliar `%s` (%s): mismos campos 2, 3, 4, 7 a 10; deploy `npx wrangler deploy -c %s` y Preview command `npm run upload:preview -- -c %s`.\n' \
       "$(jsonc_field "$aux" name)" "$(basename "$aux")" "$(basename "$aux")" "$(basename "$aux")"
   done
-  printf '\nNo tocar **Disable builds**. Después: paso 6.4.4 (rama de prueba) y 6.4.5 (la persona confirma estos 13 campos).\n'
+  printf '\nNo tocar **Disable builds**. Después: paso 6.4.4 (dev publicado desde develop) y 6.4.5 (la persona confirma estos 13 campos).\n'
 }
 
 if [[ ${#apps[@]} -eq 0 ]]; then

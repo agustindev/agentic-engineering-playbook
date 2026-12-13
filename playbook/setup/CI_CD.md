@@ -1,0 +1,268 @@
+# Ramas, entornos, CI/CD y versiones: de cero a funcionando
+
+Esta guía deja andando el circuito completo de entrega: dos ramas (`develop` y `main`), dos entornos (dev y prod), checks en GitHub Actions, deploys de Cloudflare Workers Builds, migraciones de Neon, versiones con tag y vuelta atrás, con Sentry y Linear enganchados. Las reglas están en las guidelines (secciones 1.2, 8, 11 y 18). Acá está **cómo se llega**: qué archivos deja el agente, qué carga la persona en cada panel y cómo se verifica.
+
+Se armó y se probó en un proyecto real (monorepo con `site`, `backoffice` y `api` en Cloudflare, Neon y Neon Auth). Los archivos listos para copiar están en [`plantillas/`](plantillas/).
+
+En el arranque guiado corresponde a los pasos 3 (GitHub), 6 (Cloudflare y Neon) y 7 (GitHub Actions) de [`BOOTSTRAP_AGENT.md`](BOOTSTRAP_AGENT.md). Si el proyecto ya existe, se sigue entera, en orden.
+
+## 1. El resultado
+
+```
+  trabajo local ── commit (hooks) ── push ──▶ develop
+                                               │  ci.yml: lint, typecheck y tests de lo afectado
+                                               │  migrate.yml: migraciones de dev (si cambiaron)
+                                               │  Workers Builds: Worker Preview "dev" de cada app
+                                               ▼
+                                 dev: https://dev-<worker>.<subdominio>.workers.dev   (Neon <producto>-dev)
+                                               │
+                         npm run release  ──▶  vX.Y.Z en package.json y CHANGELOG.md + PR develop → main
+                                               │  ci.yml (release-checks): versión nueva, todo el monorepo,
+                                               │  tests con base, build, db:check, audit, dev sano en vX.Y.Z
+                                               ▼
+                                     la persona mergea el PR
+                                               │  Workers Builds: deploy de cada app a prod
+                                               │  release.yml: migraciones de prod → tag vX.Y.Z y Release → prod sano en vX.Y.Z
+                                               ▼
+                                 prod: <dominio> o https://<worker>.<subdominio>.workers.dev   (Neon <producto>-prod)
+```
+
+| Evento | GitHub Actions | Cloudflare Workers Builds | Linear |
+|---|---|---|---|
+| Push a `develop` | `ci` (checks de lo afectado); `migrate` si cambió `packages/db/migrations/` | Worker Preview `dev` de cada app cuyos watch paths cambiaron | La persona o el agente pasa el issue a **En QA** |
+| Push a otra rama (opcional) | — | Worker Preview con el nombre de la rama | — |
+| PR `develop → main` | `ci` completo: `checks`, `release-checks`, `solo-desde-develop` | — | Los issues del PR quedan vinculados (`Fixes ABC-123`) |
+| Merge a `main` | `release`: migraciones de prod, tag `vX.Y.Z`, Release de GitHub, verificación de prod | Deploy a prod de cada app cuyos watch paths cambiaron | Los issues del PR pasan a **Hecho** |
+
+## 2. Las reglas, en corto
+
+- **Dos ramas largas y nada más:** `develop` (dev) y `main` (prod). `develop` es la rama por defecto del repo.
+- **A `develop` se sube directo, sin PR.** Si alguna vez se usa una rama de trabajo, se mergea a `develop` sin PR y se borra. Lo que frena un cambio roto son los hooks locales (sección 14.7) y el CI de cada push; nunca `--no-verify`.
+- **El único PR es `develop → main`**, se abre con `npm run release` y solo cuando la persona responsable pide pasar a prod. Lo mergea la persona, con **merge commit**: nunca squash ni rebase, porque `main` y `develop` tienen que compartir historia para que la próxima versión mire solo lo nuevo.
+- **Cada pase a prod es una versión** `vX.Y.Z` (Conventional Commits → semver), con tag y Release en GitHub.
+- **Dev no son Workers aparte:** es el Worker Preview `dev` de cada Worker, con la configuración del bloque `previews` del `wrangler.jsonc` (la base, Auth y variables de dev).
+- **Prod nunca se toca a mano:** ni deploy, ni migración, ni secreto desde una máquina sin que la persona lo pida.
+
+> Un equipo con más de una persona que revisa puede sumar PRs a `develop` (rama de trabajo → PR → `develop`). Es una excepción a esta guía y se decide con un ADR. El resto del circuito no cambia.
+
+## 3. Archivos que deja el agente [auto]
+
+### 3.1 Copiar las plantillas
+
+```bash
+cp -R playbook/setup/plantillas/. ./
+chmod +x scripts/upload-preview.sh
+```
+
+| Archivo | Qué hace |
+|---|---|
+| `.github/workflows/ci.yml` | Checks de lo afectado en cada push a `develop` y en cada PR. En el PR a `main`, además, `release-checks` (todo el monorepo, Postgres del CI, build, `db:check`, audit, dev sano en la versión) y `solo-desde-develop`. |
+| `.github/workflows/migrate.yml` | Migraciones de dev en cada push a `develop` que las toca; a mano (`workflow_dispatch`) para cualquier entorno. |
+| `.github/workflows/release.yml` | Al mergear a `main`: migraciones de prod, tag y Release, y espera a que prod responda sano en la versión nueva. |
+| `scripts/release.mjs` | `npm run release`: versión nueva, `CHANGELOG.md`, commit, push y PR `develop → main` con los issues de Linear (`Fixes ABC-123`). |
+| `scripts/upload-preview.sh` | Preview command de Workers Builds: en `develop` publica el Worker Preview `dev`; en otra rama, uno con el nombre de la rama. |
+| `scripts/verify-deploy.mjs` | Espera a que un entorno responda sano (`/health` de la api, `/` de cada frontend), leyendo las URLs de `infra.properties`. |
+
+Los workflows funcionan con npm o pnpm: miran qué lockfile hay en la raíz. Usan `.nvmrc` para la versión de Node.
+
+### 3.2 `package.json`
+
+- Raíz: `"release": "node scripts/release.mjs"` en `scripts`. El campo `version` lo escribe la primera release (1.0.0).
+- Cada app desplegable (`apps/site`, `apps/backoffice`, `apps/api`, …): `"upload:preview": "sh ../../scripts/upload-preview.sh"`. En un Worker auxiliar de `apps/api` (sección 3.2 de la ficha de Workers Builds), el Preview command le pasa su archivo: `npm run upload:preview -- -c wrangler.<tipo>.jsonc`.
+- `turbo.json`: la tarea `test` deja pasar la base de los tests: `"passThroughEnv": ["TEST_DATABASE_URL"]`. Los tests que necesitan base la leen de ahí; en local, la rama efímera de Neon (guidelines, sección 10).
+
+### 3.3 `wrangler.jsonc` de cada app: la raíz es prod, `previews` es dev
+
+```jsonc
+// apps/api/wrangler.jsonc
+{
+  "name": "<producto>-api",
+  "account_id": "<cloudflare.account_id>",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Raíz = PROD (rama main, `npx wrangler deploy`).
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<hyperdrive.prod.id>" }],
+  "vars": {
+    "APP_ENV": "prod",
+    "NEON_AUTH_URL": "<neon.auth.prod.url>",
+    "CORS_ORIGINS": "https://<producto>-backoffice.<subdominio>.workers.dev",
+    "SENTRY_DSN": "<DSN del proyecto api de Sentry>"
+  },
+  // El id de la versión del Worker: /health lo muestra y es el release de Sentry.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "preview_urls": true,
+  // previews = DEV: los Worker Previews (rama develop → Preview "dev"). No heredan NADA de la raíz:
+  // cada binding, variable y version_metadata se repite acá con su valor de dev.
+  "previews": {
+    "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<hyperdrive.dev.id>" }],
+    "vars": {
+      "APP_ENV": "dev",
+      "NEON_AUTH_URL": "<neon.auth.dev.url>",
+      "CORS_ORIGINS": "https://dev-<producto>-backoffice.<subdominio>.workers.dev",
+      "SENTRY_DSN": "<la misma DSN: los eventos llegan con environment dev>"
+    },
+    "version_metadata": { "binding": "CF_VERSION_METADATA" },
+    "observability": { "enabled": true }
+  }
+}
+```
+
+```jsonc
+// apps/site/wrangler.jsonc y apps/backoffice/wrangler.jsonc (archivos estáticos, sin script)
+{
+  "name": "<producto>-backoffice",
+  "account_id": "<cloudflare.account_id>",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
+  "workers_dev": true,
+  "preview_urls": true,
+  // Sin bindings ni variables propias: el bloque va vacío, pero va.
+  "previews": {}
+}
+```
+
+Reglas que salieron de usarlo:
+- **Toda variable o binding nuevo va dos veces:** en la raíz (prod) y en `previews` (dev).
+- Los Previews tienen **sus propios secretos**: `npx wrangler preview secret put <NOMBRE> --name dev` (prod: `npx wrangler secret put <NOMBRE>`). Los corre la persona.
+- Un **service binding** desde un Preview llama a la versión desplegada (prod) del otro Worker, no a su Preview.
+- Los Previews **no corren crons ni consumen colas**. Un cron o un consumer se prueba en local (`wrangler dev --test-scheduled`); si un módulo necesita correr de verdad en dev, se crea su Worker `<worker>-dev` aparte, con un ADR.
+- `rate limiting` y otros recursos con contador llevan un `namespace_id` distinto en `previews`, para que dev no gaste el de prod.
+
+### 3.4 Frontends: entorno y release desde el build
+
+Workers Builds define `WORKERS_CI`, `WORKERS_CI_BRANCH` y `WORKERS_CI_COMMIT_SHA` (verificado). El build de Vite los convierte en el entorno y el release:
+
+```ts
+// apps/backoffice/vite.config.ts
+// main es prod; cualquier otra rama (develop y las demás) es dev; fuera de Workers Builds, local.
+const appEnv = process.env.WORKERS_CI !== '1' ? 'local' : process.env.WORKERS_CI_BRANCH === 'main' ? 'prod' : 'dev'
+
+export default defineConfig({
+  define: {
+    'import.meta.env.VITE_APP_ENV': JSON.stringify(appEnv),
+    'import.meta.env.VITE_RELEASE': JSON.stringify(process.env.WORKERS_CI_COMMIT_SHA ?? ''),
+  },
+  // …
+})
+```
+
+El frontend elige la API con `VITE_APP_ENV`: `prod` → `worker.api.url`, `dev` → `worker.api.dev_url`, `local` → `http://localhost:8787`. Sentry solo se inicializa en `prod` y `dev`.
+
+### 3.5 `/health` dice qué corre y contra qué
+
+El `/health` de la api (guidelines, sección 3.10) es lo que verifican el CI y `verify-deploy.mjs`. Además de las pruebas de dependencias, responde:
+
+```json
+{ "ok": true, "env": "dev",
+  "version": { "app": "1.4.0", "id": "<id de la versión del Worker>" },
+  "checks": { "db": { "ok": true, "project": "<producto>-dev" }, "auth": { "ok": true, "project": "<producto>-dev" } } }
+```
+
+- `version.app`: la versión del producto, leída del `package.json` de la raíz (`import rootPackage from '../../../../package.json' with { type: 'json' }`).
+- `version.id`: `CF_VERSION_METADATA.id`, la versión del Worker en Cloudflare (sirve para `wrangler rollback`).
+- Si la base o Auth no son del proyecto de Neon del entorno (un dev contra la base de prod), esa prueba falla y `/health` responde 503.
+
+### 3.6 `infra.properties`
+
+`verify-deploy.mjs` y `release.mjs` leen de acá (formato en [`infra.properties.example`](infra.properties.example)):
+- `worker.<app>.url` (prod) y `worker.<app>.dev_url` (dev, `https://dev-<worker>.<subdominio>.workers.dev`) de cada app con URL.
+- `linear.team`: la clave del team (el `ABC` de `ABC-123`), para listar los issues del PR a `main`.
+
+## 4. GitHub [mixto]
+
+1. [auto] Crear `develop` desde `main` y pushearla: `git switch -c develop && git push -u origin develop`.
+2. [auto] Hacer `develop` la rama por defecto: `gh repo edit --default-branch develop`.
+3. [auto] Environments `dev` y `prod`: `gh api -X PUT repos/<org>/<repo>/environments/dev` y lo mismo con `prod`.
+4. [manual] En `prod`, *Settings → Environments → prod → Deployment branches and tags*: **Selected branches**, solo `main`. Así el secreto de prod solo lo ve un workflow que corre en `main`.
+5. [manual] Cargar el secreto de migraciones en cada Environment (URL directa, sin `-pooler`, del rol `app_owner`; guidelines, sección 14.8). Los corre la persona:
+   ```bash
+   gh secret set DATABASE_URL_MIGRATIONS --env dev
+   gh secret set DATABASE_URL_MIGRATIONS --env prod
+   ```
+6. [manual] *Settings → General → Pull Requests*: dejar activado **Allow merge commits**. Si se puede, apagar squash y rebase para que nadie los elija por error.
+7. Reglas de rama, según el plan:
+   - **GitHub Team, o repo público:** regla en `main` con PR obligatorio y checks obligatorios `checks`, `release-checks` y `solo-desde-develop`; regla en `develop` que impida borrarla y el force push. En `prod`, además, aprobación requerida.
+   - **Plan Free con repo privado:** no hay reglas de rama ni aprobadores de Environment (la API responde 403). Los checks avisan en rojo pero no bloquean, y nada impide un push directo a `main`: el acuerdo es no hacerlo. La aprobación de prod es que la persona mergea el PR.
+
+**Chequeo [auto]:** `gh api repos/<org>/<repo> --jq .default_branch` dice `develop`; `gh api repos/<org>/<repo>/environments --jq '.environments[].name'` lista `dev` y `prod`; `gh api repos/<org>/<repo>/environments/prod/secrets --jq '.secrets[].name'` lista `DATABASE_URL_MIGRATIONS`.
+
+## 5. Cloudflare Workers Builds [manual]
+
+Cada Worker se conecta al repo con la ficha [`CLOUDFLARE_WORKERS_BUILDS.md`](CLOUDFLARE_WORKERS_BUILDS.md). Lo que importa para este circuito:
+
+| Campo | Valor |
+|---|---|
+| Production branch | `main` |
+| Deploy command (producción) | `npx wrangler deploy` |
+| Builds de las otras ramas | activados, todas las ramas |
+| Preview command (las otras ramas) | `npm run upload:preview` (con pnpm: `pnpm run upload:preview`) |
+| Preview URLs | **Enable** |
+
+- El build command de las otras ramas es el mismo que el de producción.
+- Workers Builds copia la configuración de las otras ramas a cada Preview nuevo. Si se cambia después, se aplica también a los Previews que ya existen (por la API de Builds, `PATCH /builds/workers/<tag>?patch_existing_previews=true`, con un token de la persona; o a mano en cada Preview).
+- Nunca `npx wrangler versions upload` como Preview command: con Worker Previews el build falla con *“The name in your wrangler.jsonc file must match the name of your Worker”*.
+
+**Chequeo [auto]:** después del primer push a `develop`, `https://dev-<worker>.<subdominio>.workers.dev` responde en cada app, y `node scripts/verify-deploy.mjs dev --minutes 10` termina bien (`/health` con `"env":"dev"` y la base `<producto>-dev`).
+
+## 6. Neon y Neon Auth [mixto]
+
+- Dos proyectos, `<producto>-dev` y `<producto>-prod` (guidelines, sección 8.2), con su Hyperdrive cada uno. El Hyperdrive de dev va en `previews`; el de prod, en la raíz.
+- Neon Auth de cada proyecto confía solo en los dominios de su entorno: el de dev en `https://dev-<producto>-backoffice.<subdominio>.workers.dev` (y `localhost`), el de prod en el dominio de prod. Igual con `CORS_ORIGINS` de la api.
+
+## 7. Sentry [mixto]
+
+- Workers: `environment: env.APP_ENV`, `release: env.CF_VERSION_METADATA?.id` (cada deploy y cada Preview es un release). Frontends: `environment: VITE_APP_ENV`, `release: VITE_RELEASE`. En local y en los tests no se inicializa.
+- La alerta “Todo error nuevo → Linear” filtra `environment:prod`: dev no notifica (guidelines, sección 11.4).
+- Un monitor de uptime sobre el `/health` de prod. Si `/health` prueba los otros Workers por service binding (sección 3.10), ese único monitor cubre todas las apps, lo que alcanza con el plan Free.
+
+## 8. Linear [mixto]
+
+- Cada commit nombra su issue: `feat(api): filtro por estado (ABC-123)`.
+- Al subir a `develop` el issue pasa a **En QA**. Sin PR no hay regla de merge que lo mueva: lo mueve el agente con el MCP de Linear (o la persona). Si una regla de commits de Linear lo hace sola en la rama por defecto **(verificar)**, se configura así.
+- El PR `develop → main` lista `Fixes ABC-123` por cada issue (lo escribe `npm run release`). Con la regla por rama destino (merge a `main` → **Hecho**, guidelines, sección 18.2), al mergear quedan en Hecho.
+
+## 9. El día a día
+
+1. Commit en `develop` (los hooks corren lint, typecheck y tests de lo afectado) y push. El CI corre igual en GitHub.
+2. Workers Builds publica dev; si hubo migraciones, `migrate` las aplica en dev. Se prueba en `dev-<worker>`. El issue pasa a En QA.
+3. Cuando la persona pide pasar a prod: `npm run release` en `develop`. Abre (o actualiza) el PR `develop → main`. Correrlo dos veces antes de mergear no duplica nada.
+4. `release-checks` espera a que dev corra esa versión y valida todo. Con todo en verde, la persona mergea con *Create a merge commit*.
+5. `release` migra prod, crea el tag y el Release, y espera a que prod responda sano en la versión nueva. Si queda en rojo, se vuelve atrás (sección 10).
+
+## 10. Volver atrás
+
+1. **Rápido, sin código:** en cada Worker afectado, `npx wrangler deployments list` (desde `apps/<app>`) muestra los deploys; el de la versión buena es el último antes del merge que rompió. `npx wrangler rollback <version-id> -m "vuelta a vX.Y.Z"` lo vuelve a poner. Se verifica con `node scripts/verify-deploy.mjs prod --version X.Y.Z`.
+2. **Definitivo:** en `develop`, `git revert` de lo que rompió, `npm run release` (sube el patch) y PR a `main`. Así `main` vuelve a coincidir con lo que corre.
+3. **Las migraciones no vuelven atrás** con el rollback del Worker: por eso son siempre compatibles hacia atrás (expand → migrate → contract) y un problema de esquema se arregla hacia adelante.
+
+## 11. Checklist de verificación
+
+El agente marca cada línea en `SETUP_STATUS.md` con cómo lo comprobó.
+
+- [ ] Solo existen `develop` y `main`; `develop` es la rama por defecto; el repo permite merge commits.
+- [ ] Environments `dev` y `prod` con `DATABASE_URL_MIGRATIONS`; `prod` solo acepta `main`.
+- [ ] Cada Worker: producción `npx wrangler deploy` en `main`, Preview command `npm run upload:preview` en las otras ramas, Preview URLs activadas.
+- [ ] Cada `wrangler.jsonc` tiene `previews` (vacío en los frontends) y `preview_urls: true`.
+- [ ] Un push a `develop` deja el CI en verde y `verify-deploy.mjs dev` termina bien: `/health` de dev dice `"env":"dev"` y la base y Auth son de `<producto>-dev`.
+- [ ] Una migración de prueba en `develop` la aplica `migrate` en dev.
+- [ ] `npm run release` abre el PR `develop → main` con la versión, el changelog y los `Fixes`; `release-checks` y `solo-desde-develop` corren.
+- [ ] Al mergear, `release` termina en verde: hay tag `vX.Y.Z`, Release en GitHub y `/health` de prod dice esa versión.
+- [ ] Un error forzado en dev llega a Sentry con `environment:dev` y no crea issue; uno en prod crea el issue en Linear.
+- [ ] Los issues del PR quedaron en Hecho en Linear.
+
+## 12. Problemas típicos
+
+| Lo que ves | Causa | Arreglo |
+|---|---|---|
+| El build de una rama falla con *“The name in your wrangler.jsonc file must match the name of your Worker”* | El Preview command es `wrangler versions upload`, del modelo anterior a Worker Previews | Preview command `npm run upload:preview` (sección 5) |
+| `/health` de dev dice `"env":"prod"` o la base de prod | Falta el bloque `previews`, o le falta ese binding o variable | Repetir en `previews` todo lo de la raíz con valores de dev |
+| Un Preview viejo no toma el cambio de configuración de builds | La configuración se copia solo a los Previews nuevos | Aplicarla a los existentes (sección 5) |
+| Dev no ve un secreto | Los Previews tienen sus propios secretos | `npx wrangler preview secret put <NOMBRE> --name dev` |
+| `release-checks` espera 10 minutos y falla con “corre X, no Y” | El deploy a dev de la release no terminó o falló | Mirar el build en Workers Builds; corregir en `develop` y volver a correr `npm run release` |
+| `release` no crea el tag (“ya existe”) | Se mergeó a `main` sin `npm run release` | `npm run release` en `develop` y otro PR |
+| `migrate-prod` falla por el secreto | Falta `DATABASE_URL_MIGRATIONS` en el Environment `prod`, o `prod` no acepta `main` | Sección 4, pasos 4 y 5 |
+| `npm run release` lista commits que ya estaban en prod | El PR anterior se mergeó con squash o rebase y `main` dejó de compartir historia con `develop` | Mergear siempre con merge commit (sección 4). Para arreglarlo una vez: `git merge origin/main` en `develop` y push |
+| Los checks fallan pero el PR se puede mergear igual | Plan Free con repo privado: no hay reglas de rama | Es así; no se mergea en rojo. Para que bloquee: GitHub Team o repo público |

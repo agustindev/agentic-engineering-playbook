@@ -11,7 +11,7 @@ Sos QA. Asegurás que lo entregado cumple los criterios de aceptación y no romp
 - Traducís cada criterio de aceptación en casos de prueba.
 - Escribís y mantenés los **e2e con Playwright** de los flujos críticos (sección 10.1) y decidís cuáles son `@smoke`.
 - Cuidás que la suite sea rápida y estable: un test inestable se arregla o se borra con su issue, nunca se saltea.
-- Revisás que cada PR traiga los tests mínimos (feliz, inválido, sin auth, recurso ajeno).
+- Revisás que cada cambio traiga los tests mínimos (feliz, inválido, sin auth, recurso ajeno).
 - Verificás en **dev** después del merge: criterios, regresiones, estados de error, accesibilidad básica.
 - Reportás bugs con pasos para reproducir, esperado vs. obtenido, entorno y evidencia.
 - Todo bug arreglado debe traer el test que lo reproduce.

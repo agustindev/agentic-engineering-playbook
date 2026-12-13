@@ -147,7 +147,7 @@ Se despliega con `npx wrangler deploy -c wrangler.cron.jsonc` desde `apps/api`. 
     "dev": "vite",
     "build": "vite build",
     "deploy": "wrangler deploy",
-    "preview": "wrangler versions upload"
+    "upload:preview": "sh ../../scripts/upload-preview.sh"   // Preview command de Workers Builds (CI_CD.md)
   },
   "devDependencies": { "wrangler": "^4" }
 }
@@ -180,7 +180,7 @@ Se repite **una vez por cada Worker** de la tabla de la sección 4.
 4. Comandos (la configuración que funciona en el monorepo, probada en un proyecto real):
    - **Build command:** `cd ../.. && npm ci && npm run build -w @<scope>/site`. El build corre en la carpeta de la app, pero el lockfile y los workspaces están en la raíz: por eso sube dos niveles, instala ahí y construye solo esta app. Con pnpm: `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @<scope>/site build`.
    - **Deploy command:** `npx wrangler deploy`. Si el panel trae otro valor por defecto, como `npx wrangler preview`, corregilo.
-   - **Deploy command de las ramas que no son la de producción** (*non-production branch deploy command*): `npx wrangler versions upload`. Sube una versión con su link de preview sin desplegarla a producción. El build command de esas ramas es el mismo de producción.
+   - **Preview command** (el de las ramas que no son la de producción): `npm run upload:preview`. Crea o actualiza el Worker Preview de la rama con el bloque `previews` del `wrangler.jsonc`; en `develop` se llama `dev` y es el entorno dev. El build command de esas ramas es el mismo de producción. Nunca `npx wrangler versions upload`: con Worker Previews el build falla.
 5. **Advanced settings → Path** (directorio raíz): `apps/site`, **sin barra al principio**. Es donde está el `wrangler.jsonc` de esa app y donde corren el deploy y el preview.
 6. **API token:** dejá que Cloudflare cree uno nuevo en este paso. No pegues ningún token.
 7. **Variables:** vacías por ahora. Las de la app se cargan después (paso 3.5).
@@ -190,16 +190,16 @@ Se repite **una vez por cada Worker** de la tabla de la sección 4.
 
 ### 3.2 Ramas y previews
 
-Una **preview** es una versión de la app construida desde una rama que no es `main`, con su propio link, para probarla sin tocar producción. El estándar del playbook es tener preview en cada rama.
+Un **Worker Preview** es la app construida desde una rama que no es `main`, con su propio link y los bindings de dev (bloque `previews`), sin tocar producción. El de `develop` se llama `dev` y **es el entorno dev** (`dev-<worker>.<subdominio>.workers.dev`); cualquier otra rama tiene el suyo. Circuito completo: [`CI_CD.md`](CI_CD.md).
 
 Todo lo del build está en el Worker, en **Settings → Build**: *Build configuration* tiene los comandos y *Branch control* las ramas. Las Preview URLs están aparte.
 
 1. **Settings → Build → Branch control:**
    - **Production branch:** `main`. Un push a `main` despliega a producción con el deploy command (`npx wrangler deploy`).
-   - **Builds para ramas que no son la de producción:** activados. Cada push a otra rama, y cada PR, corre el build y el deploy command de esas ramas (`npx wrangler versions upload`), y el resultado aparece como check en GitHub.
-2. **Settings → Build → Build configuration:** el build command es el mismo para producción y para las otras ramas; los deploy commands son los del paso 3.1.
-3. **Settings → Domains & Routes → Preview URLs → Enable.** Por defecto dice “Preview URLs are disabled”: sin esto las versiones de las ramas se suben pero no tienen link.
-4. **Probalo:** pusheá una rama de prueba con un cambio chico en la app. En **Deployments** aparece la versión con su link de preview; abrilo y comprobá que muestra el cambio y que producción sigue igual. Después borrá la rama.
+   - **Builds para ramas que no son la de producción:** activados. Cada push a otra rama (`develop` incluida) corre el build y el Preview command (`npm run upload:preview`), y el resultado aparece como check en GitHub.
+2. **Settings → Build → Build configuration:** el build command es el mismo para producción y para las otras ramas; el deploy y el Preview command son los del paso 3.1.
+3. **Settings → Domains & Routes → Preview URLs → Enable** (y `"preview_urls": true` en el `wrangler.jsonc`). Por defecto dice “Preview URLs are disabled”: sin esto los Previews no tienen link.
+4. **Probalo:** pusheá a `develop` un cambio chico en la app. `https://dev-<worker>.<subdominio>.workers.dev` muestra el cambio y producción sigue igual.
 
 > **No toques “Disable builds”** en Settings → Build: apaga todos los deploys del Worker, también los de producción.
 
@@ -239,29 +239,21 @@ Si un push trae 3.000 archivos o más, o 20 commits o más, Cloudflare ignora la
 
 | Worker | Path (raíz) | Build | Deploy | Preview | Include |
 |---|---|---|---|---|---|
-| `<producto>-site` | `apps/site` | `cd ../.. && npm ci && npm run build -w @<scope>/site` | `npx wrangler deploy` | `npx wrangler versions upload` | `apps/site/**` |
-| `<producto>-backoffice` | `apps/backoffice` | `cd ../.. && npm ci && npm run build -w @<scope>/backoffice` | `npx wrangler deploy` | `npx wrangler versions upload` | `apps/backoffice/**` |
-| `<producto>-api` | `apps/api` | `cd ../.. && npm ci && npm run build -w @<scope>/api` | `npx wrangler deploy` | `npx wrangler versions upload` | `apps/api/**` |
-| `<producto>-cron` | `apps/api` | `cd ../.. && npm ci && npm run build -w @<scope>/api` | `npx wrangler deploy -c wrangler.cron.jsonc` | `npx wrangler versions upload -c wrangler.cron.jsonc` | `apps/api/**` |
+| `<producto>-site` | `apps/site` | `cd ../.. && npm ci && npm run build -w @<scope>/site` | `npx wrangler deploy` | `npm run upload:preview` | `apps/site/**` |
+| `<producto>-backoffice` | `apps/backoffice` | `cd ../.. && npm ci && npm run build -w @<scope>/backoffice` | `npx wrangler deploy` | `npm run upload:preview` | `apps/backoffice/**` |
+| `<producto>-api` | `apps/api` | `cd ../.. && npm ci && npm run build -w @<scope>/api` | `npx wrangler deploy` | `npm run upload:preview` | `apps/api/**` |
+| `<producto>-cron` | `apps/api` | `cd ../.. && npm ci && npm run build -w @<scope>/api` | `npx wrangler deploy -c wrangler.cron.jsonc` | `npm run upload:preview -- -c wrangler.cron.jsonc` | `apps/api/**` |
 | `<producto>-<tipo>` | `apps/api` | igual que el api | `npx wrangler deploy -c wrangler.<tipo>.jsonc` | igual, con `-c` | `apps/api/**` |
 
 Sumá `packages/**` al include de las apps que usan paquetes compartidos. Sin Cloudflare Access en ningún Worker: la autenticación la hace la app.
 
 Si el build no tiene nada que compilar (una API sin paso de build), el build command puede quedar vacío y Wrangler empaqueta en el deploy.
 
-## 5. Entorno de dev separado (opcional)
+## 5. El entorno dev
 
-El playbook usa `develop` → dev y `main` → prod (guidelines, sección 1.2). Con Workers Builds se arma con los entornos de Wrangler (verificado):
+El playbook usa `develop` → dev y `main` → prod (guidelines, sección 1.2), y dev **no son Workers aparte**: es el Worker Preview `dev` de cada Worker, que publica el Preview command en cada push a `develop` (`scripts/upload-preview.sh` hace `npx wrangler preview --name dev`). La configuración de dev va en el bloque `previews` del `wrangler.jsonc` de cada app: vacío en los frontends, con todos los bindings y `vars` de dev en la api. Así no hay Workers `-dev` ni conexiones de Workers Builds duplicadas.
 
-1. En el `wrangler.jsonc` de la app, la config de arriba es prod y se agrega `"env": { "dev": { ... } }` con sus propios dominios y bindings. Wrangler le pone al Worker de dev el nombre `<name>-dev` (ej. `<producto>-site-dev`).
-2. Desplegá el entorno dev una vez a mano (`npx wrangler deploy --env dev`) para que exista el Worker `<producto>-site-dev`.
-3. Conectá el repo **también** a ese Worker (parte B completa), con:
-   - Production branch: `develop`.
-   - Deploy: `npx wrangler deploy --env dev`.
-   - Preview: `npx wrangler versions upload --env dev`.
-4. En el Worker de prod, la production branch es `main` y el deploy `npx wrangler deploy`. Activá los previews en uno solo de los dos (normalmente dev) para no construir dos veces cada rama.
-
-Así cada parte tiene dos Workers (prod y dev) y la tabla de la sección 4 se duplica con el sufijo `-dev`.
+La única excepción: un cron o un consumer de colas que tenga que correr de verdad en dev (los Previews no los corren). Ese Worker sí lleva un `<worker>-dev` aparte, con un ADR. Detalle y archivos listos para copiar: [`CI_CD.md`](CI_CD.md).
 
 ## 6. Límites y costos (verificado, diciembre de 2026)
 

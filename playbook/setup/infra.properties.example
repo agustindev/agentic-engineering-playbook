@@ -21,19 +21,24 @@ cloudflare.account_id=<32 caracteres hex>
 cloudflare.workers_subdomain=<subdominio>.workers.dev
 cloudflare.zone_id=
 
-# Un bloque por app (site, backoffice, api…). url = la de workers.dev o el custom domain.
+# Un bloque por app (site, backoffice, api…). url = prod: la de workers.dev o el custom domain.
+# dev_url = dev: el Worker Preview "dev" de la rama develop, https://dev-<worker>.<subdominio>.workers.dev.
+# scripts/verify-deploy.mjs las usa para verificar cada entorno (la api, en /health).
 # watch_paths = Build watch paths (Include) separados por coma; si queda vacío, scripts/cf-builds.sh los calcula y los anota.
 worker.site.name=<producto>-site
 worker.site.tag=
 worker.site.url=
+worker.site.dev_url=https://dev-<producto>-site.<subdominio>.workers.dev
 worker.site.watch_paths=
 worker.backoffice.name=<producto>-backoffice
 worker.backoffice.tag=
 worker.backoffice.url=
+worker.backoffice.dev_url=https://dev-<producto>-backoffice.<subdominio>.workers.dev
 worker.backoffice.watch_paths=
 worker.api.name=<producto>-api
 worker.api.tag=
 worker.api.url=
+worker.api.dev_url=https://dev-<producto>-api.<subdominio>.workers.dev
 worker.api.watch_paths=
 
 # Hyperdrive: el id va también en apps/api/wrangler.jsonc. account_id deja constancia de en qué cuenta quedó.
@@ -69,6 +74,7 @@ neon.auth.dev.url=https://<ep>.neonauth.<región>.neon.tech/<base>/auth
 # URL del workspace del proyecto (https://linear.app/<slug>). El servidor `linear` de .mcp.json tiene que estar autenticado en este workspace.
 linear.workspace=<workspace>
 # Clave del team: el prefijo de los issues (ej. ABC en ABC-123), en Settings → Teams.
+# `npm run release` la usa para listar en el PR develop → main los issues que lleva (Fixes <KEY>-123).
 linear.team=<KEY>
 
 # --- Sentry ---

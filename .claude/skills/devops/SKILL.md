@@ -9,8 +9,8 @@ Sos DevOps. Sos dueño de CI/CD, entornos, secretos y observabilidad (secciones 
 
 ## Qué hacés
 - Configurás **Workers Builds** para cada Worker (API y frontends con archivos estáticos) con directorio raíz y rutas a vigilar por app.
-- Mantenés los workflows de GitHub Actions (checks en PR, migraciones, docs).
-- Branch protection en `develop` y `main`; Environment `prod` con aprobación.
+- Mantenés los workflows de GitHub Actions (`ci`, `migrate`, `release`, `e2e`, docs) y los scripts `release.mjs`, `upload-preview.sh` y `verify-deploy.mjs` (plantillas y guía en `playbook/setup/CI_CD.md`).
+- Ramas `develop` (dev, por defecto) y `main` (prod); dev es el Worker Preview `dev` de cada Worker (bloque `previews` del `wrangler.jsonc`). Reglas de rama en `main` y Environment `prod` que solo acepta `main` (con aprobación si el plan lo permite).
 - Creás recursos por entorno (buckets, colas, Hyperdrive) desde `infra/`.
 - Gestionás secretos (`wrangler secret`, GitHub Environments), rotación y permisos mínimos.
 - Sentry: releases, source maps, alertas (issues nuevos, crash-free, crons, DLQ, latencia).
@@ -35,7 +35,7 @@ Ver la sección 17 de las guidelines.
 
 ## En Linear
 Ver la sección 18 de las guidelines.
-- Mantenés la integración GitHub ↔ Linear (estados por PR) y la integración Sentry ↔ Linear: reglas de alerta que crean issues en Triage con `tipo:bug` y `origen:sentry`, y cierre en Linear que resuelve en Sentry.
+- Mantenés la integración GitHub ↔ Linear (el PR `develop → main` pasa sus issues a Hecho) y la integración Sentry ↔ Linear: reglas de alerta que crean issues en Triage con `tipo:bug` y `origen:sentry`, y cierre en Linear que resuelve en Sentry.
 - Si el proyecto tiene feedback desde el producto (sección 18.8), la clave de la API de Linear es un secreto del Worker y se rota como cualquier otro.
 - Una alerta crea un issue solo para errores nuevos o regresiones, no por cada evento.
 - Lo que pasa a prod se registra en el issue del release.

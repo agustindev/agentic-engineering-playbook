@@ -1,0 +1,92 @@
+# Pase a prod (guidelines, sección 8.7). Cada push a main es el merge de un PR develop → main, que ya pasó los
+# release-checks del CI y trae la versión nueva en package.json y su sección en CHANGELOG.md (`npm run release`).
+# 1. Migraciones de prod (proyecto <producto>-prod), siempre: sin pendientes no hace nada.
+# 2. Tag vX.Y.Z sobre el commit de main y Release de GitHub con el changelog: el registro de qué salió a prod
+#    y desde dónde volver.
+# 3. Verificación: prod responde /health ok con esa versión (el deploy lo hace Workers Builds en paralelo).
+# Funciona con npm y con pnpm: lo decide el lockfile de la raíz.
+name: release
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  migrate-prod:
+    runs-on: ubuntu-latest
+    # El Environment prod guarda DATABASE_URL_MIGRATIONS de prod y solo acepta la rama main.
+    environment: prod
+    # Nunca dos migraciones a la vez sobre la misma base (mismo grupo que migrate.yml).
+    concurrency:
+      group: migrate-prod
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: packages/db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        if: hashFiles('pnpm-lock.yaml') != ''
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
+      - name: Instalar dependencias
+        working-directory: .
+        run: if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else npm ci; fi
+      - run: npm run db:check
+      - name: Verificar el secreto
+        env:
+          DATABASE_URL_MIGRATIONS: ${{ secrets.DATABASE_URL_MIGRATIONS }}
+        run: |
+          if [ -z "$DATABASE_URL_MIGRATIONS" ]; then
+            echo "::error::Falta el secreto DATABASE_URL_MIGRATIONS en el Environment prod de GitHub."
+            exit 1
+          fi
+      - run: npm run db:migrate
+        env:
+          DATABASE_URL_MIGRATIONS: ${{ secrets.DATABASE_URL_MIGRATIONS }}
+
+  release:
+    needs: migrate-prod
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Tag y Release de la versión de package.json
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "::warning::v$VERSION ya existe: este push a main no trae versión nueva (¿se mergeó sin \`npm run release\`?)."
+            exit 0
+          fi
+          node scripts/release.mjs --notes > notes.md
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md
+
+  verify-prod:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Prod sano en la versión nueva
+        # Workers Builds despliega main en paralelo: se le dan hasta 15 minutos. Si falla, vuelta atrás: sección 8.7.
+        run: node scripts/verify-deploy.mjs prod --version "${{ needs.release.outputs.version }}" --minutes 15

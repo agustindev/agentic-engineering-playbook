@@ -40,5 +40,5 @@ Ver la sección 17 de las guidelines.
 ## En Linear
 Ver la sección 18 de las guidelines.
 - Tomás solo issues `rol:front` en **Listo**: los movés a **En curso** y la rama lleva el ID del issue.
-- El PR referencia el issue (`Fixes ABC-123`) y al terminar dejás el comentario de cierre (sección 18.3).
+- Cada commit nombra el issue (`feat(api): … (ABC-123)`); antes del push pedís el code review del diff y al terminar dejás el comentario de cierre (sección 18.3).
 - Si el proyecto usa feedback desde el producto (sección 18.8), el botón de reportar manda al Worker solo el texto, la pantalla, la versión y el ID técnico: nunca datos personales ni la clave de Linear.

@@ -37,27 +37,24 @@ Arquitecto ──► spec técnico en Linear (si toca estructura) / ADR
 Aprobación humana del spec ──► [Listo]
       │
       ▼
-Devs (front / back / datos) ──► código + tests + docs en una rama feature/<ID> [En curso]
+Devs (front / back / datos) ──► código + tests + docs en commits locales sobre develop, con su ID [En curso]
       │
       ▼
-PR ──► CI (lint, typecheck, tests, docs) [En revisión]
+Checks locales (hooks) + code review del diff (ver CODE_REVIEW.md) ──► Code Reviewer + revisores obligatorios [En revisión]
       │
       ▼
-Code review (ver CODE_REVIEW.md) ──► Code Reviewer + revisores obligatorios
+Push a develop ──► CI + deploy automático a dev ──► QA verifica criterios [En QA]
       │
       ▼
-Merge a develop ──► deploy automático a dev ──► QA verifica criterios [En QA]
-      │
-      ▼
-PO acepta [Hecho] ──► PR develop → main (aprobación humana) ──► prod ──► DevOps monitorea (Sentry → Linear)
+PO acepta [Hecho] ──► npm run release ──► PR develop → main (la persona mergea) ──► prod vX.Y.Z ──► DevOps monitorea (Sentry → Linear)
 ```
 
 ## Reglas
 
 - Un rol no hace el trabajo de otro: si un dev detecta un problema de producto, lo eleva al PO; si detecta algo estructural, al Arquitecto.
 - Cada tarea es un issue de Linear con el label `rol:*` del rol que la toma, y declara qué roles la revisan.
-- Un agente solo toma issues en **Listo**; al terminar deja el comentario de cierre (PR, resumen, nivel de modelo, tiempo). Las puertas de aprobación humana están en la sección 18.6 de las guidelines.
+- Un agente solo toma issues en **Listo**; al terminar deja el comentario de cierre (commits, resumen, nivel de modelo, tiempo). Las puertas de aprobación humana están en la sección 18.6 de las guidelines.
 - Los specs los escriben los agentes (PO y Arquitecto) como documentos de Linear cuando se les pide; la persona los revisa y los aprueba (sección 18.7 de las guidelines).
-- Las decisiones se registran: specs en Linear, lo estable del producto en `playbook/business/`, decisiones de producto y de arquitectura en `playbook/adr/`, siempre en el repo y en el mismo PR que las aplica.
+- Las decisiones se registran: specs en Linear, lo estable del producto en `playbook/business/`, decisiones de producto y de arquitectura en `playbook/adr/`, siempre en el repo y en el mismo commit que las aplica.
 - La documentación pública vive en Notion (sección 12.1 de las guidelines): el PO es dueño de los manuales, el Dev Backend de la API pública y DevOps del workspace. Un cambio visible para el usuario no se marca Hecho sin su página actualizada.
 - Cada rol usa el modelo que le corresponde según la fase (ver sección 17 de las guidelines): nivel alto para definir, niveles más livianos para implementar piezas chicas.

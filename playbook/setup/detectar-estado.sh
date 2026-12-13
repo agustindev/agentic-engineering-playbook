@@ -54,10 +54,17 @@ else
           if gh api "repos/$slug/branches/$rama" >/dev/null 2>&1; then
             ok "rama $rama existe"
             gh api "repos/$slug/branches/$rama/protection" >/dev/null 2>&1 \
-              && ok "rama $rama protegida (3.5)" || no "rama $rama sin protección (3.5)"
+              && info "rama $rama con regla de protección" || info "rama $rama sin regla de protección (con el plan Free y repo privado no se puede; CI_CD.md, sección 4)"
           else
             no "rama $rama no existe (3.5)"
           fi
+        done
+        defecto=$(gh api "repos/$slug" --jq .default_branch 2>/dev/null || true)
+        [ "$defecto" = "develop" ] && ok "rama por defecto: develop (3.5)" || no "rama por defecto: ${defecto:-?}, tiene que ser develop (3.5)"
+        otras=$(gh api "repos/$slug/branches" --paginate --jq '.[].name' 2>/dev/null | grep -vxE 'main|develop' | tr '\n' ' ' || true)
+        [ -z "$otras" ] && ok "solo existen develop y main (3.5)" || info "otras ramas: $otras(se mergean a develop y se borran)"
+        for f in .github/workflows/ci.yml .github/workflows/migrate.yml .github/workflows/release.yml scripts/release.mjs scripts/upload-preview.sh scripts/verify-deploy.mjs; do
+          [ -f "$f" ] && ok "$f (7.1)" || no "falta $f: copiar de playbook/setup/plantillas/ (7.1)"
         done
         if envs=$(gh api "repos/$slug/environments" --jq '[.environments[].name] | join(", ")' 2>/dev/null) && [ -n "$envs" ] && [ "${envs#\{}" = "$envs" ]; then
           info "environments: $envs (3.6)"

@@ -90,7 +90,7 @@ Con el relevamiento aprobado, se elige la arquitectura de **este** proyecto. Par
 
 | Si el producto… | Lleva |
 |---|---|
-| Tiene web | Dominio y DNS en Cloudflare, un Worker con archivos estáticos por frontend (`<dominio>` y `dev.<dominio>`) |
+| Tiene web | Dominio y DNS en Cloudflare, un Worker con archivos estáticos por frontend (prod en `<dominio>`, dev en su Preview `dev-<worker>.<subdominio>.workers.dev`) |
 | Tiene API o usuarios | Workers con Hono, Neon Auth, Neon vía Hyperdrive |
 | Hace trabajo pesado o masivo | Queues, con su dead letter queue |
 | Hace algo programado | Cron Triggers (que solo encolan) |
@@ -113,13 +113,13 @@ Guardá lo elegido (sin datos personales innecesarios) en “Datos del proyecto�
 - [manual] Crear la organización de GitHub si no existe. Una organización de GitHub se conecta a un solo workspace de Linear.
 - [auto] `gh repo create <org>/<repo> --private` (preguntá antes si lo quiere público).
 - [manual] Si el repo ya existe en una cuenta personal, la persona lo transfiere a la organización (*Settings → General → Transfer ownership*). Lo que estaba conectado al repo (Workers Builds, Linear) se vuelve a conectar después.
-- [auto] Copiar el playbook a la raíz, crear `main` y `develop`, primer commit.
+- [auto] Copiar el playbook a la raíz, primer commit en `main`, crear `develop` desde `main` y hacerla la rama por defecto (`gh repo edit --default-branch develop`). Desde acá todo se sube directo a `develop`, sin PR; el único PR es `develop → main` ([`CI_CD.md`](CI_CD.md), sección 2).
 - [auto] Estructura del monorepo: `package.json` raíz con `workspaces` y `packageManager`, `turbo.json`, lockfile en la raíz, y una carpeta por app desplegable: `apps/site`, `apps/backoffice` (o `apps/web`) y `apps/api` (una sola API con Hono, un router por recurso y los Workers auxiliares en `src/workers/<tipo>/`). Cada app con `package.json` (`@<scope>/<app>`) y `wrangler.jsonc`.
 - [auto] Paquete de la base `packages/db` (`@<scope>/db`), con la estructura de la sección 14.8 de las guidelines: cliente `connectDb` con pg y Drizzle, `src/schema/`, `migrations/`, `seeds/`, `drizzle.config.ts` y los scripts `db:generate`, `db:migrate`, `db:check` y `db:seed`, también expuestos en el `package.json` raíz. Lo importa `apps/api`; los frontends nunca. Antes, `.neon` y `.env.local` (sin barra al principio) en el `.gitignore` de la raíz.
-- [auto] Branch protection en `main` y `develop` y Environments `dev` y `prod` (con aprobación en `prod`) vía `gh api`.
+- [auto] Environments `dev` y `prod` vía `gh api`; [manual] `prod` solo acepta la rama `main`. Reglas de rama en `main` y aprobación en `prod` solo si el plan lo permite (GitHub Team o repo público): con el plan Free y repo privado la API responde 403 y queda como acuerdo ([`CI_CD.md`](CI_CD.md), sección 4).
 - [manual] Instalar la app de GitHub de Claude en la organización y darle acceso **solo** a los repos del proyecto.
 
-**Chequeo [auto]:** `gh api repos/<org>/<repo>/branches/main/protection` responde; un push directo a `main` es rechazado.
+**Chequeo [auto]:** solo existen `develop` y `main`; `gh api repos/<org>/<repo> --jq .default_branch` dice `develop`; `gh api repos/<org>/<repo>/environments --jq '.environments[].name'` lista `dev` y `prod`. Si el plan tiene reglas de rama, un push directo a `main` es rechazado.
 
 ## Paso 4. Linear [mixto]
 
@@ -131,42 +131,42 @@ Guardá lo elegido (sin datos personales innecesarios) en “Datos del proyecto�
 - [manual] Dejar apagados el agente de código de Linear y las automatizaciones que consumen créditos; notificaciones al mínimo; en GitHub, acceso de las apps solo a los repos del proyecto. Si hay una herramienta anterior, revocar sus tokens y archivarla.
 - [manual] Crear las tres vistas estándar de workspace, Product development, User reports e Incidentes (sección 18.9). Guiar a la persona paso a paso; si el MCP de Linear permite crear vistas de workspace, hacerlo así **(verificar)**.
 - [manual] Crear las plantillas de issue y la de spec (sección 18.7). Pasale el texto listo para pegar.
-- [manual] Conectar GitHub con Linear siguiendo `PRIMEROS_PASOS.md`, paso 4, “Conectar GitHub con Linear”, en su orden: activar la integración en Linear; en GitHub, darle a la app de Linear acceso a `<repo>` (*Configure → Repository access*); configurar las automatizaciones (PR abierto → En revisión, merge a `develop` → En QA, con reglas por rama destino). No se usan issues de GitHub: Linear es la fuente única.
+- [manual] Conectar GitHub con Linear siguiendo `PRIMEROS_PASOS.md`, paso 4, “Conectar GitHub con Linear”, en su orden: activar la integración en Linear; en GitHub, darle a la app de Linear acceso a `<repo>` (*Configure → Repository access*); configurar la regla por rama destino: merge a `main` → **Hecho**. En revisión y En QA los mueve el agente con el MCP (a `develop` se sube sin PR; guidelines, sección 18.2). Anotar en `infra.properties` `linear.team` (la clave del team): `npm run release` la usa para listar los issues del PR a `main`. No se usan issues de GitHub: Linear es la fuente única.
 
-**Chequeo [auto]:** listar statuses y labels del team con el MCP y compararlos con la sección 18; crear un issue de prueba en Linear, una rama con su ID y un PR a `develop`, y ver que el issue pasa a En revisión; al mergear, que pasa a En QA. Después cerrar y borrar lo de prueba.
+**Chequeo [auto]:** listar statuses y labels del team con el MCP y compararlos con la sección 18. La regla de merge a `main` se prueba en el paso 11, con la primera versión.
 
 ## Paso 5. Sentry [mixto]
 
 - [manual] Crear o elegir la organización de Sentry.
 - [auto si hay MCP o CLI de Sentry, si no manual] Crear un proyecto de Sentry por componente (cada Worker, cada frontend, cada app). Anotar los slugs en el estado.
 - [manual] Instalar la integración en Sentry (*Organization Settings → Integrations → Linear*) y activarla en Linear (*Settings → Workspace → Integrations → Sentry*).
-- [mixto] Crear la alerta recomendada **“Todo error nuevo → Linear”** (ver `PRIMEROS_PASOS.md`, paso 5). Si la API o el MCP de Sentry permiten crear una alerta con la acción Linear **(verificar)**, hacelo vos; si no, guiá a la persona.
-- [auto] Cargar cada DSN como variable del componente (no es secreto, pero tampoco va en el código).
+- [mixto] Crear la alerta recomendada **“Todo error nuevo → Linear”** (ver `PRIMEROS_PASOS.md`, paso 5), filtrada a `environment:prod`, y un monitor de uptime sobre el `/health` de prod. Si la API o el MCP de Sentry permiten crear una alerta con la acción Linear **(verificar)**, hacelo vos; si no, guiá a la persona.
+- [auto] Cargar cada DSN como variable del componente (no es secreto). `environment` y `release` salen del entorno: en los Workers, `APP_ENV` y `CF_VERSION_METADATA.id`; en los frontends, `VITE_APP_ENV` y `VITE_RELEASE` del build ([`CI_CD.md`](CI_CD.md), secciones 3.4 y 7).
 
-**Chequeo:** forzar un error en dev; aparece en Sentry y como issue en Triage de Linear; completarlo en Linear y ver que se resuelve en Sentry.
+**Chequeo:** forzar un error en dev: aparece en Sentry con `environment:dev` y no crea issue. El de prod (paso 11) crea el issue en Triage de Linear; completarlo en Linear y ver que se resuelve en Sentry.
 
 ## Paso 6. Cloudflare y Neon [mixto]
 
 - Las cuentas ya existen desde el paso 0.
 - [manual] Dominio: si no existe, comprarlo en Cloudflare Registrar (es pago: preguntá antes). Si ya existe en otro registrador, agregarlo a Cloudflare y cambiar sus nameservers por los que indica Cloudflare (o transferirlo). Esperar a que la zona quede activa.
-- [mixto] Crear solo las piezas elegidas en el paso 2 y sus dominios por entorno (guidelines, sección 1.2): `<dominio>` y `dev.<dominio>` en los Workers de los frontends; `api.<dominio>` y `api-dev.<dominio>` en los Workers, como custom domains. Neon Auth se activa en el proyecto de Neon de cada entorno.
+- [mixto] Crear solo las piezas elegidas en el paso 2 (guidelines, sección 1.2). Prod: `<dominio>` en los Workers de los frontends y `api.<dominio>` en la api, como custom domains (o `*.workers.dev` hasta tener dominio). Dev no lleva dominio ni Workers propios: es el Worker Preview `dev` de cada Worker (`dev-<worker>.<subdominio>.workers.dev`), con el bloque `previews` del `wrangler.jsonc` ([`CI_CD.md`](CI_CD.md), sección 3.3). Anotar `worker.<app>.url` y `worker.<app>.dev_url` en `infra.properties`. Neon Auth se activa en el proyecto de Neon de cada entorno y confía solo en los dominios de su entorno.
 - [manual] `wrangler login` (autorización de la persona).
 - [mixto] Neon: crear `<app>-dev` y `<app>-prod` con `neonctl` si la persona te da acceso, o guiarla en la consola. Crear los roles `app_owner` y `app_user`. Las contraseñas las guarda la persona.
 - [auto] Vincular el repo con Neon **desde `packages/db`** (`cd packages/db && neon init …`, después `neon env pull`): `.neon`, `neon.ts` y `.env.local` quedan en el paquete de la base. Probar con `pnpm db:migrate` contra la rama de dev.
-- [manual] La persona crea los Hyperdrive con el connection string directo (sin pooling): le das el comando `npx wrangler hyperdrive create <app>-db-dev --connection-string="..."` para que lo corra ella. Vos anotás los IDs (no son secretos) en el estado y en los `wrangler.jsonc`.
+- [manual] La persona crea los Hyperdrive con el connection string directo (sin pooling): le das el comando `npx wrangler hyperdrive create <app>-db-dev --connection-string="..."` para que lo corra ella. Vos anotás los IDs (no son secretos) en el estado y en los `wrangler.jsonc`: el de prod en la raíz y el de dev en `previews`.
 - [auto] Crear buckets de R2 y colas por entorno con `wrangler`.
-- [manual] Cargar los secretos de cada Worker: le das los comandos `wrangler secret put <NOMBRE> --env dev|prod` para que los corra ella.
-- [manual] Conectar cada Worker, de la API y de los frontends, a Workers Builds desde el dashboard, con directorio raíz y rutas a vigilar (sección 8.5).
+- [manual] Cargar los secretos de cada Worker: le das los comandos `npx wrangler preview secret put <NOMBRE> --name dev` (dev) y `npx wrangler secret put <NOMBRE>` (prod) para que los corra ella.
+- [manual] Conectar cada Worker, de la API y de los frontends, a Workers Builds desde el dashboard, con directorio raíz, rutas a vigilar y Preview command `npm run upload:preview` (guidelines, sección 8.5; [`CLOUDFLARE_WORKERS_BUILDS.md`](CLOUDFLARE_WORKERS_BUILDS.md)).
 - [auto] Health check (guidelines, sección 3.10) en `apps/api/src/workers/crons`. Todo en planes gratis: dev cuesta 0.
 - Backup (sección 3.8): no se activa en el arranque. Es de prod fase 2 y necesita Workers Paid (5 USD por mes); dejalo anotado como pendiente en el issue “Bootstrap” y se activa cuando la persona lo pida.
 
-**Chequeo [auto]:** push a `develop`, esperar el deploy y llamar al endpoint de salud; responde y llega a Neon. Cada dominio de dev responde con TLS.
+**Chequeo [auto]:** push a `develop` y `node scripts/verify-deploy.mjs dev --minutes 10`: cada app de dev responde y `/health` dice `"env":"dev"`, con la base y Auth de `<app>-dev`.
 
 **Workers Builds en el monorepo: la configuración que funciona.** Un Worker por app, cada uno conectado al mismo repo (*Workers & Pages → Create application → Continue with GitHub*). Por cada uno, la persona carga en el panel:
 - Nombre del Worker igual al `name` del `wrangler.jsonc` de la app (`<producto>-<app>`).
 - Root directory: `apps/<app>`, sin barra al principio.
 - Build command: `cd ../.. && npm ci && npm run build -w @<scope>/<app>` (con pnpm: `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @<scope>/<app> build`). El `cd ../..` hace falta porque el lockfile está en la raíz: sin eso el build no instala las dependencias del workspace.
-- Production branch `main` con deploy command `npx wrangler deploy`. Builds de las otras ramas activados en *Branch control*, con el mismo build command y deploy `npx wrangler versions upload`.
+- Production branch `main` con deploy command `npx wrangler deploy`. Builds de las otras ramas activados en *Branch control*, con el mismo build command y Preview command `npm run upload:preview` (en `develop` publica el Preview `dev`). Nunca `npx wrangler versions upload`: con Worker Previews el build falla.
 - Preview URLs activadas en *Settings → Domains & Routes* (por defecto vienen apagadas). No toques “Disable builds”: apaga todos los deploys.
 - Build watch paths: `apps/<app>/*`, cada paquete que usa (`packages/<pkg>/*`), el `package.json` y el lockfile de la raíz (ficha `CLOUDFLARE_WORKERS_BUILDS.md`, sección 3.1; `scripts/cf-builds.sh` los calcula).
 - Sin Cloudflare Access: la autenticación la hace la app con Neon Auth.
@@ -176,22 +176,22 @@ Guardá lo elegido (sin datos personales innecesarios) en “Datos del proyecto�
 
 La tabla con todos los campos está en [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md), bloque 6.
 
-## Paso 7. GitHub Actions [mixto]
+## Paso 7. CI/CD y versiones [mixto]
 
-- [auto] Agregar los workflows de la sección 8.5 y marcarlos como checks obligatorios.
-- [manual] Cargar los secretos por Environment: le das los comandos `gh secret set <NOMBRE> --env dev|prod` para que los corra ella.
+- [auto] Copiar las plantillas (`cp -R playbook/setup/plantillas/. ./`): workflows `ci`, `migrate` y `release`, y scripts `release.mjs`, `upload-preview.sh` y `verify-deploy.mjs`. Sumar `"release": "node scripts/release.mjs"` al `package.json` raíz, `"upload:preview": "sh ../../scripts/upload-preview.sh"` a cada app y `passThroughEnv: ["TEST_DATABASE_URL"]` a la tarea `test` de `turbo.json`. Todo el detalle en [`CI_CD.md`](CI_CD.md), sección 3. Si el plan tiene reglas de rama, marcar `checks`, `release-checks` y `solo-desde-develop` como obligatorios en `main`.
+- [manual] Cargar los secretos por Environment: le das los comandos `gh secret set DATABASE_URL_MIGRATIONS --env dev` y `--env prod` (y los demás que haga falta) para que los corra ella.
 - [auto] Control local (guidelines, sección 14.7): `pnpm add -D husky lint-staged` en la raíz, script `"prepare": "husky"` y bloque `lint-staged` en el `package.json` raíz, y `pnpm install` para instalar los hooks. Dejar `.husky/pre-commit`, `.husky/pre-push`, `.claude/settings.json` y `.claude/hooks/` como vienen con el playbook.
-- [auto] Playwright (guidelines, sección 10.1): crear `apps/e2e/` con `playwright.config.ts`, un primer test `@smoke` del login y el workflow `e2e.yml`, y marcarlo como check obligatorio en `develop` y `main`.
+- [auto] Playwright (guidelines, sección 10.1): crear `apps/e2e/` con `playwright.config.ts`, un primer test `@smoke` del login y el workflow `e2e.yml`, (corre después de cada push a `develop` y en el PR a `main`).
 - [manual] Cargar la contraseña del usuario de prueba de dev con `gh secret set E2E_USER_PASSWORD --env dev`.
 - Desde este paso, vos tampoco commiteás sin checks en verde ni usás `--no-verify`.
 
-**Chequeo [auto]:** en una rama de prueba, un commit con un error de tipos es rechazado por el hook y un push con un test roto también; un `git commit --no-verify` queda bloqueado por el hook de Claude Code. Un PR con un test roto queda bloqueado en CI; un PR sano pasa. Después borrar la rama.
+**Chequeo [auto]:** en local, un commit con un error de tipos es rechazado por el hook y un push con un test roto también; un `git commit --no-verify` queda bloqueado por el hook de Claude Code (después se descartan esos cambios). Un push sano a `develop` deja `ci` en verde; una migración de prueba la aplica `migrate` en dev.
 
 ## Paso 8. Feedback desde la app (opcional) [mixto]
 
 Preguntá si lo quiere. Si sí:
-- [manual] La persona crea la clave de API de Linear y la carga con `wrangler secret put LINEAR_API_KEY --env dev|prod`.
-- [auto] Implementar el endpoint del Worker y el botón del frontend (sección 18.8), por el flujo normal de issues y PR.
+- [manual] La persona crea la clave de API de Linear y la carga con `npx wrangler preview secret put LINEAR_API_KEY --name dev` (dev) y `npx wrangler secret put LINEAR_API_KEY` (prod).
+- [auto] Implementar el endpoint del Worker y el botón del frontend (sección 18.8), por el flujo normal de issues.
 
 **Chequeo [auto]:** un reporte de prueba en dev llega a Triage sin datos personales.
 
@@ -212,19 +212,19 @@ Preguntá si lo quiere. Si sí:
 
 ## Paso 11. Ciclo de prueba de punta a punta [mixto]
 
-Seguí el paso 11 de `PRIMEROS_PASOS.md`: pedido → spec en Linear → aprobación de la persona (Listo) → implementación → PR → CI → review → dev → QA → Hecho → `develop → main` con aprobación → prod, más un error forzado Sentry → Linear → resuelto.
+Seguí el paso 11 de `PRIMEROS_PASOS.md`: pedido → spec en Linear → aprobación de la persona (Listo) → implementación en `develop` → code review del diff → push → CI y dev → QA → Hecho → `npm run release` (v1.0.0) → PR `develop → main` con `release-checks` en verde → la persona mergea → `release` migra prod, crea el tag `v1.0.0` y verifica prod → los issues del PR quedan en Hecho, más un error forzado en prod Sentry → Linear → resuelto.
 
-**Chequeo:** el ciclo completo pasó y el error de prueba se resolvió.
+**Chequeo:** el ciclo completo pasó: existe el tag `v1.0.0` con su Release, `/health` de prod dice `"version":{"app":"1.0.0"…}` y el error de prueba se resolvió. El checklist de [`CI_CD.md`](CI_CD.md), sección 11, queda completo.
 
 ## Paso 12. Listo para desarrollar (Definition of Ready) [mixto]
 
 El proyecto está listo cuando se cumple todo esto. Revisalo punto por punto con la persona:
 - [ ] Relevamiento hecho: documento de negocio (y funcional, si existe) aprobado.
 - [ ] Arquitectura acordada: documento de arquitectura y ADR `0001` aprobados y en el repo.
-- [ ] Repo con `main` y `develop` protegidas, Environments `dev` y `prod`, y la app de Claude con acceso solo a sus repos.
-- [ ] Cloudflare con el dominio activo, y dev y prod respondiendo en sus dominios.
+- [ ] Repo con solo `develop` (por defecto) y `main`, Environments `dev` y `prod` (prod solo desde `main`), y la app de Claude con acceso solo a sus repos.
+- [ ] Cloudflare con el dominio activo, prod respondiendo en su dominio y dev en los Previews `dev` (`verify-deploy.mjs` en verde en los dos).
 - [ ] Neon con sus dos bases y Hyperdrive; los secretos cargados, ninguno en el repo.
-- [ ] CI, hooks locales y Playwright en verde, como checks obligatorios.
+- [ ] CI (`ci`, `migrate`, `release`), hooks locales y Playwright en verde; la primera versión `v1.0.0` en prod con su tag.
 - [ ] Sentry enviando a Linear.
 - [ ] Linear con team, estados, labels y vistas estándar.
 - [ ] Notion conectado, si el producto tiene documentación pública.

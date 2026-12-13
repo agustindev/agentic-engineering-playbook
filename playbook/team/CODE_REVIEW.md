@@ -1,10 +1,10 @@
 # Code Review
 
-**Ningún cambio se mergea sin la revisión de al menos un rol distinto al autor.** El autor no puede aprobar su propio PR.
+**Ningún cambio llega a `develop` sin la revisión de al menos un rol distinto al autor.** Como a `develop` se sube sin PR (guidelines, sección 8.1), la revisión se hace sobre el diff de los commits locales, antes del push, y el resultado queda en el issue. El autor no puede aprobar su propio cambio. El PR `develop → main` se revisa entero antes de que la persona lo mergee.
 
-## Revisores obligatorios según lo que toca el PR
+## Revisores obligatorios según lo que toca el cambio
 
-| El PR toca... | Revisa |
+| El cambio toca... | Revisa |
 |---|---|
 | Cualquier código | **Code Reviewer** (siempre) |
 | Migraciones, tablas, RLS | Dev de Datos (si no es el autor) + **Revisor de Seguridad** |
@@ -17,9 +17,9 @@
 ## Antes de pedir review (autor)
 
 - Checks locales en verde antes de commitear, sin `--no-verify` (guidelines, sección 14.7).
-- CI en verde (lint, typecheck, tests, docs).
-- Plantilla de PR completa: qué cambia, por qué, cómo se probó, migraciones, docs, riesgos, rollback.
-- PR chico y de un solo tema.
+- Commits que nombran su issue (`feat(api): … (ABC-123)`), en Conventional Commits: con ellos se calcula la versión.
+- En el issue: qué cambia, por qué, cómo se probó, migraciones, docs, riesgos y rollback (los puntos de la plantilla de PR).
+- Cambio chico y de un solo tema.
 
 ## Checklist del revisor
 

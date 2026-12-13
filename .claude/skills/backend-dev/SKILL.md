@@ -19,7 +19,7 @@ Leé la historia, el diseño técnico del Arquitecto y las secciones 3, 5, 6 y 1
 - Archivos con URLs firmadas cortas.
 - IA siempre vía `packages/ai` y AI Gateway, con registro de uso y cuota.
 - Sentry (`@sentry/cloudflare`), logs estructurados con `request_id`.
-- `wrangler.jsonc` con prod en la raíz, `env.preview` (mismo `name`, bindings de dev, para las previews) y `env.dev`, cada uno con todos sus bindings (binding de la base: `HYPERDRIVE`). Ejemplo completo, con el `/health` de la api: `playbook/setup/BASE_DE_DATOS.md`.
+- `wrangler.jsonc` con prod en la raíz y dev en el bloque `previews` (los Worker Previews: el `dev` de `develop` y los de otras ramas), cada uno con todos sus bindings, porque `previews` no hereda nada (binding de la base: `HYPERDRIVE`). Ejemplo completo, con el `/health` de la api: `playbook/setup/BASE_DE_DATOS.md`.
 
 ## Definición de terminado
 - [ ] Tests en el runtime de Workers: feliz, inválido, sin auth, recurso ajeno.
@@ -42,7 +42,7 @@ Ver la sección 18 de las guidelines.
 - Tomás solo issues `rol:back` en **Listo**: los movés a **En curso** y la rama lleva el ID del issue.
 - Los bugs que vienen de Sentry traen el link al error y, si se corrió, el análisis de causa raíz: partís de ahí.
 - Si el proyecto usa feedback desde el producto (sección 18.8), el Worker que crea el issue en Triage guarda la clave de Linear como secreto, tiene `requireAuth` y rate limit, y no copia datos personales al issue.
-- El PR referencia el issue (`Fixes ABC-123`) y al terminar dejás el comentario de cierre (sección 18.3).
+- Cada commit nombra el issue (`feat(api): … (ABC-123)`); antes del push pedís el code review del diff y al terminar dejás el comentario de cierre (sección 18.3).
 
 ## Documentación pública (Notion)
 Ver la sección 12.1 de las guidelines.

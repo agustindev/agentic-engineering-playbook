@@ -37,11 +37,11 @@ Los pasos, en orden:
 0. **Cuentas base.** Creás las cuentas de GitHub, Linear, Cloudflare, Neon y Sentry (registrarte y aceptar términos lo hacés vos; el agente te guía y después conecta todo). Los proveedores opcionales se eligen más adelante.
 1. **Relevamiento del negocio.** Qué problema resuelve, para quién y qué tiene que cubrir. Te pide los documentos que tengas (problemática, definición de producto, pitch y, opcional, un [documento funcional](playbook/business/FUNCIONAL.md) con módulos y casos de uso) y pregunta lo que falte. Produce el documento de negocio.
 2. **Arquitectura.** Partiendo de las [plantillas propuestas](playbook/architecture/PLANTILLAS.md) (web institucional, back office, mobile, escritorio, combinado) se elige la de este proyecto, con sus plataformas, piezas de Cloudflare y [proveedores opcionales](playbook/architecture/PROVEEDORES.md). Produce el documento de arquitectura y el ADR `0001`.
-3. **GitHub.** Organización, repo, `main` y `develop` protegidas, Environments `dev` y `prod`.
+3. **GitHub.** Organización, repo, ramas `develop` (dev, por defecto) y `main` (prod), Environments `dev` y `prod`.
 4. **Linear.** Workspace, estados, labels, vistas estándar, conexión con GitHub.
 5. **Sentry.** Proyectos y la alerta que manda cada error nuevo a Linear.
-6. **Cloudflare y Neon.** Dominio y DNS, Workers (frontends con archivos estáticos y API) y lo que lleve el producto, dominios de dev y prod, bases y Hyperdrive, secretos, y el health check. Dev cuesta 0; al salir a producción se suma el dominio, y cuando el producto crece, el backup diario de la base a R2 (unos 5 USD por mes). Ver [costos por fase](playbook/architecture/COSTOS.md).
-7. **CI.** Workflows, hooks locales y Playwright como checks obligatorios.
+6. **Cloudflare y Neon.** Dominio y DNS, Workers (frontends con archivos estáticos y API) y lo que lleve el producto, prod en su dominio y dev como Worker Preview `dev` de cada Worker, bases y Hyperdrive, secretos, y el health check. Dev cuesta 0; al salir a producción se suma el dominio, y cuando el producto crece, el backup diario de la base a R2 (unos 5 USD por mes). Ver [costos por fase](playbook/architecture/COSTOS.md).
+7. **CI/CD.** Workflows listos para copiar (checks, migraciones, versiones con tag y verificación de dev y prod), hooks locales y Playwright. Guía: [`CI_CD.md`](playbook/setup/CI_CD.md).
 8. **Feedback desde la app** (opcional).
 9. **Notion** para la documentación pública, si hace falta.
 10. **Agentes.** Claude Code con sus skills y los documentos iniciales actualizados con lo configurado.
@@ -68,16 +68,16 @@ Los pasos, en orden:
 Cuánto cuesta en cada etapa, de cero a volumen grande: [`COSTOS.md`](playbook/architecture/COSTOS.md).
 
 **Procesos que resuelve**
-- Entornos dev y prod separados, deploy automático desde GitHub y manejo de secretos.
+- Entornos dev y prod separados, deploy automático desde GitHub y manejo de secretos: push directo a `develop` despliega dev; un único PR `develop → main` pasa a prod como versión `vX.Y.Z`, con tag, changelog, verificación y vuelta atrás.
 - Seguridad de APIs, autenticación y datos (RLS).
-- Testing obligatorio, con Playwright en cada PR y después de cada deploy a dev, documentación automática y observabilidad con Sentry.
+- Testing obligatorio, con Playwright después de cada deploy a dev y en el pase a prod, documentación automática y observabilidad con Sentry.
 - Documentación en dos lugares: la interna en el repo (ADRs, READMEs, OpenAPI) y la pública en Notion, con quién la actualiza y cuándo.
 - Specs en Linear y decisiones en el código: cada cambio de definición de producto o de arquitectura deja su ADR en el repo, enlazado al spec.
 - Nada roto llega al repo: lint, typecheck y tests corren en la máquina antes de cada commit y push (hooks de git y de Claude Code), y de nuevo en CI.
-- Code review con revisores obligatorios según lo que toca cada PR.
+- Code review con revisores obligatorios según lo que toca cada cambio, antes de subirlo.
 - Qué modelo de IA usar en cada rol y fase: nivel alto para definir el pedido, modelos más simples para implementar en piezas chicas.
 - Specs escritos por los agentes (PO y Arquitecto) como documentos de Linear: la persona solo los revisa y los aprueba.
-- Gestión del trabajo en Linear para una empresa de una sola persona o un equipo muy chico: cada tarea es un ticket que los agentes toman y cierran con PR, resumen y tiempo, y con esos tiempos se arma un reporte mensual de horas, con aprobación humana para lo que se construye y lo que va a prod.
+- Gestión del trabajo en Linear para una empresa de una sola persona o un equipo muy chico: cada tarea es un ticket que los agentes toman y cierran con sus commits, resumen y tiempo, y con esos tiempos se arma un reporte mensual de horas, con aprobación humana para lo que se construye y lo que va a prod.
 
 > **Si tu stack es otro**, este playbook no aplica tal cual: hay que adaptar las guidelines (`playbook/guidelines/`) y los skills antes de usarlo.
 
@@ -85,7 +85,7 @@ Cuánto cuesta en cada etapa, de cero a volumen grande: [`COSTOS.md`](playbook/a
 
 Los diagramas están en inglés, con los nombres de los estados tal como se ven en Linear.
 
-**La infraestructura** (el diagrama del principio). Todo corre sobre Cloudflare: dominio y DNS, la web y la API en Workers (la web, con archivos estáticos), colas, crons, archivos, la conexión a la base, y la pareja de Workers con Cron: el health check, que vigila que todo responda, y el backup, que desde prod fase 2 copia cada noche la base cifrada a R2. En la entrada, la seguridad perimetral. Fuera de Cloudflare quedan Neon (Postgres y Neon Auth), Sentry, y las notificaciones y el proveedor de IA si el producto los usa. Abajo, la cadena de entrega: issue en Linear, Claude Code abre el PR, y GitHub despliega en Cloudflare y aplica las migraciones en Neon. Dev y prod son dos copias completas y separadas.
+**La infraestructura** (el diagrama del principio). Todo corre sobre Cloudflare: dominio y DNS, la web y la API en Workers (la web, con archivos estáticos), colas, crons, archivos, la conexión a la base, y la pareja de Workers con Cron: el health check, que vigila que todo responda, y el backup, que desde prod fase 2 copia cada noche la base cifrada a R2. En la entrada, la seguridad perimetral. Fuera de Cloudflare quedan Neon (Postgres y Neon Auth), Sentry, y las notificaciones y el proveedor de IA si el producto los usa. Abajo, la cadena de entrega: issue en Linear, Claude Code sube el cambio a `develop`, Cloudflare lo despliega en dev y GitHub aplica las migraciones en Neon; el PR `develop → main` lo pasa a prod. Dev y prod son dos copias completas y separadas.
 
 **El flujo completo.** Organizado por los estados del issue en Linear: qué pasa en cada uno y quién lo hace.
 
@@ -106,6 +106,7 @@ Los diagramas están en inglés, con los nombres de los estados tal como se ven 
 | Que un agente sepa cómo trabajar | [`AGENTS.md`](AGENTS.md) |
 | Arrancar un proyecto | Decir **iniciar** en Claude Code ([`ARRANQUE_GUIADO.md`](playbook/setup/ARRANQUE_GUIADO.md) y [`BOOTSTRAP_AGENT.md`](playbook/setup/BOOTSTRAP_AGENT.md)) o a mano con [`PRIMEROS_PASOS.md`](playbook/setup/PRIMEROS_PASOS.md) |
 | Stack, patrones, seguridad, despliegue y convenciones | [`ENGINEERING_GUIDELINES.md`](playbook/guidelines/ENGINEERING_GUIDELINES.md) |
+| Ramas, dev y prod, CI/CD, versiones y vuelta atrás | [`CI_CD.md`](playbook/setup/CI_CD.md) |
 | Elegir la arquitectura de un proyecto | [`PLANTILLAS.md`](playbook/architecture/PLANTILLAS.md) y [`PROVEEDORES.md`](playbook/architecture/PROVEEDORES.md) |
 | Saber cuánto cuesta | [`COSTOS.md`](playbook/architecture/COSTOS.md) |
 | Roles y code review | [`TEAM.md`](playbook/team/TEAM.md) y [`CODE_REVIEW.md`](playbook/team/CODE_REVIEW.md) |
@@ -121,10 +122,12 @@ Los diagramas están en inglés, con los nombres de los estados tal como se ven 
 │  ├─ setup/BOOTSTRAP_AGENT.md       → qué se hace en cada paso del arranque
 │  ├─ setup/SETUP_STATUS.template.md → plantilla del registro del arranque (SETUP_STATUS.md en el proyecto)
 │  ├─ setup/detectar-estado.sh       → inventario de solo lectura de lo que ya está hecho
+│  ├─ setup/CI_CD.md                 → ramas develop y main, dev con Worker Previews, CI/CD, versiones, Sentry y Linear: de cero a funcionando
+│  ├─ setup/plantillas/              → archivos listos para copiar a la raíz: workflows ci, migrate y release, y scripts release, upload-preview y verify-deploy
 │  ├─ setup/CLOUDFLARE_WORKERS_BUILDS.md → ficha campo por campo del panel de Cloudflare: Root directory, comandos, ramas, previews y errores típicos
 │  ├─ setup/CLOUDFLARE_AUTOMATIZADO.md → lo mismo hecho por el agente con Wrangler y la API: token, Workers, secretos, Neon, Hyperdrive, R2, dominio
 │  ├─ setup/WRANGLER_Y_NEON.md       → referencia de comandos de Wrangler y del CLI de Neon, cuándo usar cada uno y trampas conocidas
-│  ├─ setup/BASE_DE_DATOS.md         → ejemplo completo y verificado: Neon en dos proyectos, app_user por SQL, Hyperdrive por entorno, previews contra dev, packages/db y /health
+│  ├─ setup/BASE_DE_DATOS.md         → ejemplo completo y verificado: Neon en dos proyectos, app_user por SQL, Hyperdrive por entorno, dev (Worker Previews) contra la base de dev, packages/db y /health
 │  ├─ setup/scripts/                 → scripts bash del bloque 6: cf-check, cf-workers, cf-builds, cf-secrets, neon-hyperdrive
 │  ├─ setup/infra.properties.example → formato de infra.properties: todos los IDs de infraestructura del proyecto, a mano
 │  ├─ setup/MONOREPO_CLOUDFLARE.md   → guía de monorepo con un Worker por app
@@ -142,5 +145,5 @@ Los diagramas están en inglés, con los nombres de los estados tal como se ven 
 ├─ .claude/skills/<rol>/SKILL.md     → un skill por rol del equipo, más iniciar y actualizar-playbook
 ├─ .claude/settings.json + hooks/    → hooks de Claude Code: checks antes de terminar y bloqueo de --no-verify
 ├─ .husky/pre-commit, pre-push       → hooks de git: lint, typecheck y tests antes de commitear y de subir
-└─ .github/pull_request_template.md  → plantilla de PR
+└─ .github/pull_request_template.md  → plantilla del PR develop → main
 ```

@@ -46,8 +46,8 @@ Estados: `pendiente` · `en curso` · `esperando a la persona` · `hecho` · `he
 | 3.3 | Playbook en el repo y remotos | agente | pendiente | | |
 | 3.4 | Monorepo: workspaces, turbo y apps | agente | pendiente | | |
 | 3.4.1 | Paquete de la base `packages/db` | agente | pendiente | | |
-| 3.5 | Ramas `main` y `develop` protegidas | agente | pendiente | | |
-| 3.6 | Environments `dev` y `prod` | agente | pendiente | | |
+| 3.5 | Ramas `develop` (por defecto) y `main`, y nada más | agente | pendiente | | |
+| 3.6 | Environments `dev` y `prod`; `prod` solo desde `main` | los dos | pendiente | | |
 | 3.7 | App de GitHub de Claude con acceso al repo | persona | pendiente | | |
 | 4.1 | Workspace y team propios, con Triage | persona | pendiente | | |
 | 4.2 | MCP de Linear conectado | persona | pendiente | | |
@@ -57,37 +57,37 @@ Estados: `pendiente` · `en curso` · `esperando a la persona` · `hecho` · `he
 | 4.7 | Plantillas de issue y de spec (18.7) | persona | pendiente | | |
 | 4.8 | IA de Linear apagada y notificaciones al mínimo | persona | pendiente | | |
 | 4.9 | Integración de GitHub en el workspace | persona | pendiente | | |
-| 4.10 | Automatizaciones de PR por rama destino | los dos | pendiente | | |
+| 4.10 | Regla por rama destino: merge a `main` → Hecho; `linear.team` en `infra.properties` | los dos | pendiente | | |
 | 5.1 | Organización de Sentry | persona | pendiente | | |
 | 5.2 | Un proyecto por componente | los dos | pendiente | | |
 | 5.3 | Integración Sentry ↔ Linear | persona | pendiente | | |
-| 5.4 | Alerta “Todo error nuevo → Linear” | los dos | pendiente | | |
-| 5.5 | DSN cargado en cada componente | agente | pendiente | | |
+| 5.4 | Alerta “Todo error nuevo → Linear”, solo `environment:prod`, y monitor de uptime de `/health` de prod | los dos | pendiente | | |
+| 5.5 | DSN, `environment` y `release` en cada componente | agente | pendiente | | |
 | 6.0 | Cuenta de Cloudflare decidida (los Workers no se mueven entre cuentas) | persona | pendiente | | |
 | 6.0.1 | Token de API cargado en la terminal de la persona (solo modo automatizado) | persona | pendiente | | |
 | 6.1 | `wrangler login` (o el token de 6.0.1) | persona | pendiente | | |
-| 6.2 | `wrangler.jsonc` por app | agente | pendiente | | |
+| 6.2 | `wrangler.jsonc` por app: raíz = prod, `previews` = dev | agente | pendiente | | |
 | 6.3 | Un Worker por app en Cloudflare | los dos | pendiente | | |
 | 6.4 | Cada Worker conectado a GitHub con Workers Builds | persona | pendiente | | |
 | 6.4.1 | Build de producción de cada Worker | persona | pendiente | | |
 | 6.4.2 | Builds de las ramas que no son `main` | persona | pendiente | | |
 | 6.4.3 | Preview URLs activas | persona | pendiente | | |
-| 6.4.4 | Prueba de preview con una rama | los dos | pendiente | | |
+| 6.4.4 | Dev publicado desde `develop` | los dos | pendiente | | |
 | 6.4.5 | Checklist de Workers Builds confirmada, Worker por Worker | persona | pendiente | | |
 | 6.5 | Sacar la plataforma anterior (si se migra, por ejemplo Vercel) | persona | pendiente | | |
 | 6.6 | Dominio y DNS | persona | pendiente | | |
-| 6.7 | Custom domains por entorno | los dos | pendiente | | |
+| 6.7 | Custom domains de prod y URLs en `infra.properties` | los dos | pendiente | | |
 | 6.8 | Neon: proyectos dev y prod, roles y Neon Auth | los dos | pendiente | | |
 | 6.9 | Hyperdrive, R2, colas y secretos | los dos | pendiente | | |
 | 6.10 | Health check | agente | pendiente | | |
-| 7.1 | Workflows de CI como checks obligatorios | agente | pendiente | | |
+| 7.1 | Plantillas copiadas: workflows `ci`, `migrate` y `release`, scripts `release.mjs`, `upload-preview.sh` y `verify-deploy.mjs` | agente | pendiente | | |
 | 7.2 | Secretos por Environment | persona | pendiente | | |
 | 7.3 | Hooks locales (husky, lint-staged) y de Claude Code | agente | pendiente | | |
 | 7.4 | Playwright con el smoke del login | agente | pendiente | | |
 | 8.1 | Feedback desde la app (opcional) | los dos | pendiente | | |
 | 9.1 | Notion para documentación pública (opcional) | los dos | pendiente | | |
 | 10.1 | Documentos base actualizados e issue “Bootstrap” en Linear | agente | pendiente | | |
-| 11.1 | Ciclo de prueba de punta a punta | los dos | pendiente | | |
+| 11.1 | Ciclo de prueba de punta a punta y primera versión | los dos | pendiente | | |
 | 12.1 | Definition of Ready | los dos | pendiente | | |
 
 ## Registro
