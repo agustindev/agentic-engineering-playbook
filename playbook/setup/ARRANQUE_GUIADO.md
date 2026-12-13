@@ -186,7 +186,7 @@ Notas del bloque:
 | ID | Paso | Quién | Cómo se verifica |
 |---|---|---|---|
 | 4.1 | Workspace y team propios, con Triage | persona | confirma la persona; en 4.2 se lista el team |
-| 4.2 | MCP de Linear conectado | persona | el agente lista los teams del workspace con el MCP |
+| 4.2 | MCP de Linear conectado | persona | con el servidor `linear` de `.mcp.json`, `get_workspace` devuelve el workspace de `linear.workspace` (`infra.properties`) y el agente lista sus teams |
 | 4.3 | Estados (guidelines 18.2) | los dos | el MCP lista los estados del team y coinciden con 18.2 |
 | 4.4 | Labels (18.5) | agente | el MCP lista los labels y están todos |
 | 4.5 | Project Operación y mantenimiento | agente | el MCP lo encuentra |
@@ -283,7 +283,7 @@ Cada proyecto lleva **su copia** del playbook (no un submódulo): así cualquier
 | `playbook/architecture/PLANTILLAS.md`, `PROVEEDORES.md`, `COSTOS.md` | `playbook/architecture/README.md` (la arquitectura de este producto) |
 | `playbook/adr/0000-plantilla.md` | `playbook/adr/0001-…` en adelante |
 | `playbook/business/FUNCIONAL.md` solo si sigue siendo la plantilla sin completar | `playbook/business/README.md` y el funcional ya completado |
-| `.claude/skills/`, `.claude/hooks/`, `.claude/settings.json` | `.claude/settings.local.json` y skills propios del proyecto |
+| `.claude/skills/`, `.claude/hooks/`, `.claude/settings.json`, `.mcp.json` | `.claude/settings.local.json` y skills propios del proyecto |
 | `.husky/`, `.github/pull_request_template.md` | workflows de `.github/workflows/`, `package.json`, código |
 
 ### 7.2 Cómo se actualiza
