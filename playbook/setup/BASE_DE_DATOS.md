@@ -1,6 +1,6 @@
 # Base de datos y health check: el ejemplo completo
 
-Esta guía arma, de punta a punta, la base de un proyecto del playbook: dos proyectos de Neon, el rol `app_user`, un Hyperdrive por entorno, el `wrangler.jsonc` con prod en la raíz y dev (Worker Previews) en `previews`, el paquete `packages/db` y el `GET /health` de la api. Todo lo que dice se probó en un proyecto real (monorepo con npm, api con Hono en Workers, Neon vía Hyperdrive y Drizzle). Lo que no se probó está marcado **(verificar)**.
+Esta guía arma, de punta a punta, la base de un proyecto del playbook: dos proyectos de Neon, el rol `app_user`, un Hyperdrive por entorno, el `wrangler.jsonc` con prod en la raíz y dev (Worker Previews) en `previews`, el paquete `packages/db` y el `GET /health` de la api. Todo lo que dice está probado en campo (monorepo con npm, api con Hono en Workers, Neon vía Hyperdrive y Drizzle). Lo que no se probó está marcado **(verificar)**.
 
 Las reglas están en las guidelines: health check en la sección 3.10, roles y RLS en la 7.1, entornos en la 8.2 y la 8.3, y el paquete de la base en la 14.8. Los comandos sueltos de Wrangler y de Neon, con sus trampas, están en [`WRANGLER_Y_NEON.md`](WRANGLER_Y_NEON.md). Acá está el ejemplo armado, con el porqué de cada decisión.
 
@@ -8,15 +8,15 @@ Las reglas están en las guidelines: health check en la sección 3.10, roles y R
 
 | Entorno | Neon (proyecto / rama) | Hyperdrive | Configuración de Wrangler | Cómo se sube | `APP_ENV` |
 |---|---|---|---|---|---|
-| Prod | `<app>-prod` / `production` | `<app>-db-prod` | raíz del `wrangler.jsonc` | `npx wrangler deploy` (rama `main`) | `prod` |
-| Dev (rama `develop`) y las demás ramas | `<app>-dev` / `dev` | `<app>-db-dev` | bloque `previews` (**mismo Worker**) | Worker Preview: `npx wrangler preview --name dev` en `develop`, `npx wrangler preview` en otra rama (`npm run upload:preview`) | `dev` |
-| Local | `<app>-dev` / `dev` (o una rama personal) | ninguno: URL directa | raíz, con la conexión por variable | `npm run dev -w @<scope>/api` | `local` |
+| Prod | `<producto>-prod` / `production` | `<producto>-db-prod` | raíz del `wrangler.jsonc` | `npx wrangler deploy` (rama `main`) | `prod` |
+| Dev (rama `develop`) y las demás ramas | `<producto>-dev` / `dev` | `<producto>-db-dev` | bloque `previews` (**mismo Worker**) | Worker Preview: `npx wrangler preview --name dev` en `develop`, `npx wrangler preview` en otra rama (`npm run upload:preview`) | `dev` |
+| Local | `<producto>-dev` / `dev` (o una rama personal) | ninguno: URL directa | raíz, con la conexión por variable | `npm run dev -w @<scope>/api` | `local` |
 | Tests | rama efímera de `dev` | ninguno: URL directa | raíz, en el runtime de Workers | `npm run test:db -w @<scope>/api` | `test` |
 
 Un request en un Worker recorre este camino:
 
 ```
-Worker api ──binding HYPERDRIVE──▶ Hyperdrive (<app>-db-<entorno>) ──▶ Neon, endpoint directo, rol app_user
+Worker api ──binding HYPERDRIVE──▶ Hyperdrive (<producto>-db-<entorno>) ──▶ Neon, endpoint directo, rol app_user
                                      guarda la credencial y hace el pool
 ```
 
@@ -27,8 +27,8 @@ En el repo nunca hay una contraseña: el `wrangler.jsonc` lleva solo el **id** d
 Un proyecto por entorno, no un proyecto con dos ramas: así las credenciales, los costos y Neon Auth de prod no se mezclan con los de dev (guidelines, sección 8.2).
 
 ```bash
-neon projects create --name <app>-prod --region-id aws-sa-east-1 --org-id <org> --pg-version 18 --no-secrets
-neon projects create --name <app>-dev  --region-id aws-sa-east-1 --org-id <org> --pg-version 18 --no-secrets
+neon projects create --name <producto>-prod --region-id aws-sa-east-1 --org-id <org> --pg-version 18 --no-secrets
+neon projects create --name <producto>-dev  --region-id aws-sa-east-1 --org-id <org> --pg-version 18 --no-secrets
 # Si la rama por defecto del proyecto de dev quedó como "main", se renombra a "dev":
 neon branches rename main dev --project-id <id de dev>
 ```
@@ -89,7 +89,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public
 ```
 
 - **Dev:** lo corre el agente con la URL del dueño de `packages/db/.env.local`.
-- **Prod:** lo corre la persona en el *SQL Editor* del panel de Neon, en el proyecto `<app>-prod`. Así la credencial de prod no pasa por la máquina.
+- **Prod:** lo corre la persona en el *SQL Editor* del panel de Neon, en el proyecto `<producto>-prod`. Así la credencial de prod no pasa por la máquina.
 - Cada proyecto tiene su `app_user` con **otra** contraseña.
 
 **Verificación**, como el dueño:
@@ -107,13 +107,13 @@ Y conectado **como `app_user`**: `CREATE TABLE prueba (id int);` y `SELECT * FRO
 ```bash
 export CLOUDFLARE_ACCOUNT_ID=<cloudflare.account_id de infra.properties>
 read -rs URL_APP_USER   # postgresql://app_user:<contraseña>@<endpoint directo>/neondb?sslmode=require
-npx wrangler hyperdrive create <app>-db-dev --connection-string="$URL_APP_USER"
+npx wrangler hyperdrive create <producto>-db-dev --connection-string="$URL_APP_USER"
 unset URL_APP_USER
 npx wrangler hyperdrive list    # en la cuenta del proyecto, sin duplicados
 ```
 
 - **URL directa**, sin `-pooler` en el host: Hyperdrive hace su propio pool.
-- Usa el rol `app_user` del proyecto de ese entorno: el Hyperdrive de dev apunta a `<app>-dev` y el de prod, a `<app>-prod`.
+- Usa el rol `app_user` del proyecto de ese entorno: el Hyperdrive de dev apunta a `<producto>-dev` y el de prod, a `<producto>-prod`.
 - `CLOUDFLARE_ACCOUNT_ID` exportada y `account_id` en cada `wrangler.jsonc`: Wrangler guarda la última cuenta usada en `node_modules/.cache/wrangler` y, si el login ve dos cuentas, puede crear el Hyperdrive en la equivocada.
 - `playbook/setup/scripts/neon-hyperdrive.sh` hace estos pasos, revisa la cuenta y anota los ids en `infra.properties`.
 
@@ -122,30 +122,30 @@ npx wrangler hyperdrive list    # en la cuenta del proyecto, sin duplicados
 ```jsonc
 // apps/api/wrangler.jsonc
 {
-  "name": "<app>-api",
+  "name": "<producto>-api",
   "account_id": "<cloudflare.account_id>",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
 
   // La raíz es PROD: `npx wrangler deploy` en la rama main.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id de <app>-db-prod>" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id de <producto>-db-prod>" }],
   "vars": {
     "APP_ENV": "prod",
-    "NEON_AUTH_URL": "<URL de Neon Auth de <app>-prod>"   // pública, no es secreto
+    "NEON_AUTH_URL": "<URL de Neon Auth de <producto>-prod>"   // pública, no es secreto
   },
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "observability": { "enabled": true },
   "workers_dev": true,
   "preview_urls": true,
 
-  // DEV: los Worker Previews del MISMO Worker. En develop, el Preview "dev" (dev-<app>-api.<subdominio>.workers.dev);
+  // DEV: los Worker Previews del MISMO Worker. En develop, el Preview "dev" (dev-<producto>-api.<subdominio>.workers.dev);
   // en otra rama, uno con su nombre. No heredan nada de la raíz: todo se repite con los valores de dev.
   "previews": {
-    "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id de <app>-db-dev>" }],
+    "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id de <producto>-db-dev>" }],
     "vars": {
       "APP_ENV": "dev",
-      "NEON_AUTH_URL": "<URL de Neon Auth de <app>-dev>"
+      "NEON_AUTH_URL": "<URL de Neon Auth de <producto>-dev>"
     },
     "version_metadata": { "binding": "CF_VERSION_METADATA" },
     "observability": { "enabled": true }
@@ -348,18 +348,18 @@ process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE =
 
 ## 9. Checklist de verificación
 
-- [ ] Los dos proyectos de Neon existen: `<app>-prod` con `production` y `<app>-dev` con `dev`. `packages/db/.neon` apunta a dev.
+- [ ] Los dos proyectos de Neon existen: `<producto>-prod` con `production` y `<producto>-dev` con `dev`. `packages/db/.neon` apunta a dev.
 - [ ] `neon.ts` tiene `auth: true` si el proyecto usa Neon Auth.
 - [ ] `app_user` existe en los dos proyectos, sin `BYPASSRLS` y sin ser miembro de `neon_superuser`. `CREATE TABLE` falla con `42501`.
-- [ ] `npx wrangler hyperdrive list` (con `CLOUDFLARE_ACCOUNT_ID`) muestra `<app>-db-prod` y `<app>-db-dev` en la cuenta del proyecto, los dos con `app_user` y URL directa.
-- [ ] `npx wrangler deploy --dry-run` muestra `env.HYPERDRIVE (<id de prod>)` y `env.APP_ENV ("prod")`; el bloque `previews` tiene el id de `<app>-db-dev` y `"dev"`.
+- [ ] `npx wrangler hyperdrive list` (con `CLOUDFLARE_ACCOUNT_ID`) muestra `<producto>-db-prod` y `<producto>-db-dev` en la cuenta del proyecto, los dos con `app_user` y URL directa.
+- [ ] `npx wrangler deploy --dry-run` muestra `env.HYPERDRIVE (<id de prod>)` y `env.APP_ENV ("prod")`; el bloque `previews` tiene el id de `<producto>-db-dev` y `"dev"`.
 - [ ] El Preview command de Workers Builds del Worker de la api es `npm run upload:preview`.
-- [ ] `GET https://<app>-api.<subdominio>.workers.dev/health` responde `200` con `"env":"prod"`.
-- [ ] El Preview `dev` responde `200` con `"env":"dev"` y la base `<app>-dev`: `GET https://dev-<app>-api.<subdominio>.workers.dev/health` (o `node scripts/verify-deploy.mjs dev`). Para probar sin pushear: `npx wrangler preview --name prueba-health` desde `apps/api` y `GET https://prueba-health-<app>-api.<subdominio>.workers.dev/health`; prod no cambia. Después, `npx wrangler preview delete prueba-health` **(verificar** la sintaxis con `--help`**)**.
+- [ ] `GET https://<producto>-api.<subdominio>.workers.dev/health` responde `200` con `"env":"prod"`.
+- [ ] El Preview `dev` responde `200` con `"env":"dev"` y la base `<producto>-dev`: `GET https://dev-<producto>-api.<subdominio>.workers.dev/health` (o `node scripts/verify-deploy.mjs dev`). Para probar sin pushear: `npx wrangler preview --name prueba-health` desde `apps/api` y `GET https://prueba-health-<producto>-api.<subdominio>.workers.dev/health`; prod no cambia. Después, `npx wrangler preview delete prueba-health` **(verificar** la sintaxis con `--help`**)**.
 - [ ] En local, `/health` responde `"env":"local"`.
 - [ ] `npm run test` da `503` en `/health`, y `npm run test:db` da `200`.
 
-## 10. Trampas que ya nos pasaron
+## 10. Lecciones de campo
 
 | Síntoma | Causa | Arreglo |
 |---|---|---|
@@ -372,5 +372,4 @@ process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE =
 | El build de las ramas falla con *“The name in your wrangler.jsonc file must match the name of your Worker”* | El Preview command es `npx wrangler versions upload` (modelo anterior a Worker Previews) | `npm run upload:preview` |
 | Dev responde, pero sin una variable | `previews` no hereda de la raíz | Repetirla en `previews` |
 | `/health` dice `prod` en la máquina | `wrangler dev` toma los `vars` de la raíz | `--var APP_ENV:local` en `scripts/dev.mjs` |
-
 | El handler de health importa `drizzle-orm` | SQL fuera de `packages/db` | `ping()` en el paquete |

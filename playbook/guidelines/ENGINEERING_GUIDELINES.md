@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/PLANTILLAS.md`) y queda en un ADR.
 
-Versión 33 · 12/12/2026
+Versión 34 · 13/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -38,6 +38,7 @@ Documentos relacionados: plantillas de arquitectura ([`PLANTILLAS.md`](../archit
 - [8. Entornos y despliegue](#8-entornos-y-despliegue)
 - [10. Testing](#10-testing)
 - [11. Observabilidad (Sentry)](#11-observabilidad-sentry)
+- [11.6 Operación, soporte y mejora continua](#116-operación-soporte-y-mejora-continua)
 
 **Trabajo, documentación y agentes**
 - [12. Documentación automática, ADRs y documentación pública (Notion)](#12-documentación-automática-adrs-y-documentación-pública-notion)
@@ -81,17 +82,19 @@ Dos entornos, **dev** y **prod**. Nada en el medio. Detalle en la sección 8.
 |---|---|---|
 | Rama de Git | `develop` | `main` |
 | Cómo llega el código | Push directo a `develop` (sin PR) | Único PR `develop → main`, con versión `vX.Y.Z` (8.7) |
-| Frontend | Worker Preview `dev` del Worker de estáticos → `dev-<app>-<frontend>.<subdominio>.workers.dev` | Worker de estáticos `<app>-<frontend>`, rama `main` → `<dominio>` |
+| Frontend | Worker Preview `dev` del Worker de estáticos → `dev-<producto>-<app>.<subdominio>.workers.dev` | Worker de estáticos `<producto>-<app>`, rama `main` → `<dominio>` |
 | Workers | Worker Preview `dev` del mismo Worker (`wrangler preview --name dev`), con el bloque `previews` del `wrangler.jsonc` | `wrangler deploy`, la raíz del `wrangler.jsonc` (`<worker>`) |
-| API | `dev-<app>-api.<subdominio>.workers.dev` | `api.<dominio>` |
-| Auth | Neon Auth del proyecto `<app>-dev` | Neon Auth del proyecto `<app>-prod` |
-| Base | Neon `<app>-dev` | Neon `<app>-prod` |
-| Storage | Bucket R2 `<app>-dev` | Bucket R2 `<app>-prod` |
-| Colas | `<cola>-dev` | `<cola>` |
+| API | `dev-<producto>-api.<subdominio>.workers.dev` | `api.<dominio>` |
+| Auth | Neon Auth del proyecto `<producto>-dev` | Neon Auth del proyecto `<producto>-prod` |
+| Base | Neon `<producto>-dev` | Neon `<producto>-prod` |
+| Storage | Bucket R2 `<producto>-<recurso>-dev` | Bucket R2 `<producto>-<recurso>` |
+| Colas | `<producto>-<recurso>-dev` | `<producto>-<recurso>` |
 | Secretos y claves de firma | Propios de dev (`wrangler preview secret`) | Propios de prod (`wrangler secret`) |
-| Desarrollo local | `wrangler dev` + `vite dev` contra un branch personal de Neon creado desde **dev** (sección 15) | — |
+| Desarrollo local | `wrangler dev` + `vite dev` contra la rama `dev` de Neon (o una rama personal creada desde **dev**) (sección 15) | — |
 
-Dev no son Workers aparte: es el **Worker Preview `dev`** de cada Worker, que Workers Builds publica en cada push a `develop` (sección 8.3). Vive siempre en `*.workers.dev`; prod usa el subdominio gratis `*.workers.dev` hasta comprar el dominio (prod fase 1). Dev cuesta 0 siempre. Los Previews no corren crons ni consumen colas: si un cron o un consumer tiene que correr de verdad en dev, se le crea un Worker `<worker>-dev` aparte, con un ADR. La guía para dejar todo esto andando es `playbook/setup/CI_CD.md`.
+Dev no son Workers aparte: es el **Worker Preview `dev`** de cada Worker, que Workers Builds publica en cada push a `develop` (sección 8.3). Vive siempre en `*.workers.dev`; prod usa el subdominio gratis `*.workers.dev` hasta comprar el dominio (prod fase 1). Dev cuesta 0 siempre. Los Previews no corren crons ni consumen colas: si un cron o un consumer tiene que correr de verdad en dev, cómo se hace se decide con un ADR. La guía para dejar todo esto andando es `playbook/setup/CI_CD.md`.
+
+**Nombres.** `<producto>` es el nombre corto del producto y `<app>` la carpeta de la app (`site`, `backoffice`, `api`). Los Workers no llevan un prefijo obligatorio: el `name` del `wrangler.jsonc` es el nombre del Worker en Cloudflare. El ejemplo de este playbook es `<producto>-<app>`; si la cuenta de Cloudflare es solo de ese producto, alcanza con el nombre de la app. Lo elige el proyecto y queda en `infra.properties` (sección 14.4).
 
 ### 1.3 Estrategia de repositorios
 
@@ -101,7 +104,7 @@ Cada proyecto declara en su documento de arquitectura si va con **monorepo** o c
 |---|---|---|
 | Las apps son de un mismo producto y comparten tipos, contratos de API o componentes | ✔ | |
 | Lo mantiene un mismo equipo, o agentes de IA que necesitan ver todo junto | ✔ | |
-| Un cambio suele tocar front, back y base a la vez (un solo PR) | ✔ | |
+| Un cambio suele tocar front, back y base a la vez (un solo commit) | ✔ | |
 | Productos de clientes distintos, con accesos o ciclos de vida distintos | | ✔ |
 | Una pieza se reutiliza en varios productos como librería versionada | | ✔ (publicada como paquete) |
 | Equipos distintos con permisos distintos sobre cada parte | | ✔ |
@@ -116,12 +119,12 @@ Beneficios del monorepo:
 
 Reglas del monorepo:
 - **Deploy por carpeta:** cada app se despliega solo cuando cambian sus archivos o los paquetes que usa (sección 8.5). Un commit en la web institucional no redespliega el sistema.
-- Workspace con pnpm workspaces + Turborepo (caché y ejecución solo de lo afectado).
+- Workspace con npm workspaces (o pnpm, si el proyecto lo elige: lo decide el lockfile) + Turborepo (caché y ejecución solo de lo afectado).
 - Las apps no importan archivos internos de otras apps; comparten solo por `/packages/*`.
 
 Reglas de repos separados:
 - Contratos de API versionados (OpenAPI o un paquete `contracts` publicado) para que front y back no se rompan sin aviso.
-- Estas guías se copian en cada repo en la **misma versión** (la que figura arriba de este documento) y se actualizan juntas, en un PR por repo. No se editan por separado en un repo.
+- Estas guías se copian en cada repo en la **misma versión** (la que figura arriba de este documento) y se actualizan juntas, en un commit por repo. No se editan por separado en un repo.
 
 ### 1.4 Estructura del monorepo (resumen; detalle en la sección 14)
 
@@ -144,7 +147,7 @@ Reglas de repos separados:
 /.github/workflows → CI/CD
 ```
 
-Gestor de paquetes: **pnpm workspaces**. Los frontends se nombran por su función (`site`, `backoffice`, `web`), nunca por la tecnología. Cada Worker de `apps/api` tiene su propio archivo de Wrangler: `wrangler.jsonc` el Worker HTTP y `wrangler.<worker>.jsonc` cada uno de `src/workers/` (sección 14.2).
+Gestor de paquetes: **npm workspaces** (o pnpm, si el proyecto lo elige: lo decide el lockfile). El monorepo arranca copiando `playbook/starter/` (paso 3.4 del arranque guiado). Los frontends se nombran por su función (`site`, `backoffice`, `web`), nunca por la tecnología. Cada Worker de `apps/api` tiene su propio archivo de Wrangler: `wrangler.jsonc` el Worker HTTP y `wrangler.<worker>.jsonc` cada uno de `src/workers/` (sección 14.2).
 
 ### 1.5 Límites y costos
 
@@ -154,7 +157,7 @@ Gestor de paquetes: **pnpm workspaces**. Los frontends se nombran por su funció
 - **Fases de costo:** dev cuesta 0 siempre; prod fase 1 suma el dominio; prod fase 2 suma los backups diarios. Detalle en `playbook/architecture/COSTOS.md`.
 - **Neon:** arranca gratis; plan Launch por uso.
 - **R2:** 10 GB gratis, sin costo de salida.
-- **Frontends (Workers con archivos estáticos):** los requests a archivos estáticos son gratis y sin límite; los builds de Workers Builds tienen un cupo mensual en el plan gratis **(verificar cuánto)**.
+- **Frontends (Workers con archivos estáticos):** los requests a archivos estáticos son gratis y sin límite; los builds de Workers Builds tienen un cupo de 3.000 minutos por mes en el plan gratis (`playbook/setup/MONOREPO_CLOUDFLARE.md`, sección 6).
 
 ---
 
@@ -337,7 +340,7 @@ app.get("/files/:id", async (c) => {
 Patrón: **Cron Trigger → Worker de backup → R2**, la pareja del health check (3.10). Es scheduler + fan-out (3.2) y consumidor idempotente (3.3) aplicados a la base. El historial de Neon no alcanza como backup: en el plan gratis cubre 6 horas.
 
 - **Cuándo se activa:** en **prod fase 2**, cuando el producto ya creció. Solo en prod: dev no tiene backup y sigue en 0.
-- **Dónde vive:** `apps/api/src/workers/backup/` (con `apps/api/wrangler.backup.jsonc`), un Worker con su Cron Trigger (`scheduled`) y su consumidor de cola (`queue`). Bucket R2 privado `<app>-backups` de prod.
+- **Dónde vive:** `apps/api/src/workers/backup/` (con `apps/api/wrangler.backup.jsonc`), un Worker con su Cron Trigger (`scheduled`) y su consumidor de cola (`queue`). Bucket R2 privado `<producto>-backups` de prod.
 - **Requiere Workers Paid (5 USD/mes):** comprimir y cifrar pasa los 10 ms de CPU del plan gratis. En Paid cada invocación puede usar hasta 5 minutos de CPU (`cpu_ms` en `wrangler.jsonc`) y hasta 15 minutos de reloj **(verificar el límite de CPU para consumidores de cola)**.
 - **Disparo:** el Cron corre de noche, crea una rama de Neon del momento (API de Neon, clave en `wrangler secret`) para que todas las tablas salgan del mismo instante, y encola un mensaje por tabla y bloque con el `run_id` del día.
 - **Trabajo:** el consumidor lee el bloque desde esa rama, lo comprime (gzip), lo **cifra** (AES-GCM con Web Crypto, clave en secretos) y lo sube a R2. El esquema no se copia: sale de las migraciones del repo.
@@ -348,7 +351,7 @@ Patrón: **Cron Trigger → Worker de backup → R2**, la pareja del health chec
 - **Retención:** reglas de ciclo de vida de R2 por prefijo: `incremental/` 7 días, `completo/` semanales 4 semanas y mensuales 3 meses.
 - **Vigilancia:** el health check (3.10) avisa si el último manifiesto tiene más de 26 horas.
 - **Egress de Neon:** cada copia sale por red pública (Free: 5 GB por mes, y al pasarlo suspende la base; Launch y Scale: 500 GB incluidos). Costos y frecuencias en `playbook/architecture/COSTOS.md`, sección 6.
-- **Restauración:** script `pnpm db:restore` que crea una rama o base vacía, aplica las migraciones, descifra y carga la última completa y los incrementales en orden, y compara filas con el manifiesto. **Se prueba una vez por mes** y antes de cada migración riesgosa; el resultado queda en el issue semanal de ajustes rápidos (18.3).
+- **Restauración:** script `npm run db:restore` que crea una rama o base vacía, aplica las migraciones, descifra y carga la última completa y los incrementales en orden, y compara filas con el manifiesto. **Se prueba una vez por mes** y antes de cada migración riesgosa; el resultado queda en el issue semanal de ajustes rápidos (18.3).
 - **Complemento:** la restauración instantánea de Neon (6 horas en Free, hasta 7 días en Launch y 30 en Scale) para deshacer un error reciente.
 - **Alternativa** para bases muy grandes o si hace falta un `pg_dump` completo: workflow programado de GitHub Actions que corre `pg_dump` y sube al mismo bucket.
 
@@ -374,12 +377,12 @@ Buena práctica para saber que la infraestructura responde, gratis y dentro de C
   - Un router propio, `apps/api/src/routes/health.ts`, montado en la **raíz** (`app.route('/health', healthRoutes)`), fuera de `/v1`: el health check no tiene versión.
   - El SQL vive en `packages/db`: `ping(db)` hace el `select 1`. El handler no importa `drizzle-orm`.
   - Cada dependencia pasa por un `check()` con timeout de 5 segundos que nunca tira: devuelve `{ ok, ms }`, manda el error al log y no a la respuesta.
-  - La respuesta dice el entorno y la versión: `{ "ok": true, "env": "prod", "version": { "app": "1.4.0", "id": "<id de la versión del Worker>" }, "checks": { "db": { "ok": true, "ms": 12, "project": "<app>-prod" } } }`. `env` sale de la variable `APP_ENV` (`prod`, `dev`, `local` o `test`); `version.app` es la versión del producto, leída del `package.json` de la raíz (sección 8.7); `version.id` es el de la versión del Worker en Cloudflare (binding `version_metadata`), el mismo que usan Sentry y `wrangler rollback`.
+  - La respuesta dice el entorno y la versión: `{ "ok": true, "env": "prod", "version": { "app": "1.4.0", "id": "<id de la versión del Worker>" }, "checks": { "db": { "ok": true, "ms": 12, "project": "<producto>-prod" } } }`. `env` sale de la variable `APP_ENV` (`prod`, `dev`, `local` o `test`); `version.app` es la versión del producto, leída del `package.json` de la raíz (sección 8.7); `version.id` es el de la versión del Worker en Cloudflare (binding `version_metadata`), el mismo que usan Sentry y `wrangler rollback`.
   - Dice también de qué proyecto de Neon son la base y Neon Auth, y si no coinciden con `env` esa prueba falla: un dev contra la base de prod (o al revés) es una caída, no un detalle. Así se ve contra qué base corre cada deploy, y el CI lo usa para verificar dev y prod después de cada deploy (`scripts/verify-deploy.mjs`, sección 8.7).
   - Tests: sin base, `503` con `checks.db.ok: false`; con la rama efímera de Neon, `200` (sección 10).
 - **Un Worker de health check con Cron Trigger** (`apps/api/src/workers/crons`) llama a esos endpoints cada pocos minutos y reporta cada falla a **Sentry**, que ya alerta y crea el issue en Linear (sección 11.4).
 - Cada llamada tiene un timeout corto (unos 5 segundos) y se reporta recién después de dos fallas seguidas, para no generar ruido. El reporte lleva el entorno y el servicio.
-- **También vigila el backup** (desde prod fase 2): lee el último manifiesto de `<app>-backups` y reporta si tiene más de 26 horas (3.8).
+- **También vigila el backup** (desde prod fase 2): lee el último manifiesto de `<producto>-backups` y reporta si tiene más de 26 horas (3.8).
 - Entra en el plan gratis de Workers: esperar respuestas no consume CPU.
 - No se suma ninguna otra herramienta de monitoreo.
 
@@ -449,7 +452,7 @@ export function TareasPage() {
 ### 4.4 Cliente de API y auth en el front
 
 - Un único cliente en `/lib/api.ts` que agrega `Authorization: Bearer <JWT>`, renueva el JWT cuando vence y traduce errores al formato estándar.
-- El JWT se guarda **en memoria**, nunca en `localStorage`. La sesión larga vive en la cookie HttpOnly del Worker de auth.
+- El JWT se guarda **en memoria**, nunca en `localStorage`. La sesión larga vive en la cookie HttpOnly de Neon Auth.
 - Rutas protegidas con un guard de router que redirige a login si no hay sesión.
 - Tipos y esquemas de request/response se importan de `/packages/shared` (una sola fuente de verdad con el backend).
 - Archivos: el front pide la URL firmada a la API y sube o descarga directo con ella.
@@ -457,7 +460,7 @@ export function TareasPage() {
 ### 4.5 Configuración y seguridad del front
 
 - Variables `VITE_*` son **públicas** (quedan en el bundle): solo URLs y claves públicas. Ningún secreto en el frontend.
-- `VITE_API_URL` y `VITE_AUTH_URL` distintas en dev y prod.
+- La URL de la API y la de Neon Auth son distintas en dev y prod: el frontend las elige según `VITE_APP_ENV`, que define el `vite.config` en el build de Workers Builds (sección 8.4). No se cargan como variables de GitHub.
 - Headers en `public/_headers` (Workers con archivos estáticos, mismo formato que tenía Pages): CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
 - SPA: `public/_redirects` con `/* /index.html 200`.
 - No usar `dangerouslySetInnerHTML` / `v-html` con contenido de usuarios sin sanitizar.
@@ -493,6 +496,7 @@ export function TareasPage() {
 ### 5.3 Verificación en los Workers
 
 - Todos los Workers usan `/packages/auth-guard`, verificación local con **`jose`** (`createRemoteJWKSet` + `jwtVerify`): firma, `exp`, `iss`, `aud`.
+- **Una sola variable: `NEON_AUTH_URL`**, en `vars` del `wrangler.jsonc` (raíz y `previews`). Issuer, audience y JWKS se derivan en código de esa URL: el `iss` y el `aud` son su origen y el JWKS está en `<NEON_AUTH_URL>/.well-known/jwks.json` (sección 5.2). No hay `AUTH_ISSUER`, `AUTH_AUDIENCE` ni `AUTH_JWKS_URL` aparte.
 - **El JWKS se crea una vez, a nivel de módulo**, no dentro del middleware: `createRemoteJWKSet` cachea las claves entre requests del mismo isolate, y si se crea en cada request las vuelve a bajar en cada llamada.
 
 ```ts
@@ -508,11 +512,19 @@ function jwks(url: string) {
   return set;
 }
 
+// Todo sale de NEON_AUTH_URL: iss y aud son su origen; el JWKS cuelga de la URL.
+function authDe(neonAuthUrl: string) {
+  const base = neonAuthUrl.replace(/\/$/, "");
+  const origen = new URL(base).origin;
+  return { jwksUrl: `${base}/.well-known/jwks.json`, issuer: origen, audience: origen };
+}
+
 export const requireAuth = createMiddleware(async (c, next) => {
   const token = c.req.header("Authorization")?.replace(/^Bearer /, "");
   if (!token) return c.json({ error: { code: "unauthorized" } }, 401);
   try {
-    const { payload } = await jwtVerify(token, jwks(c.env.AUTH_JWKS_URL), { issuer: c.env.AUTH_ISSUER, audience: c.env.AUTH_AUDIENCE });
+    const { jwksUrl, issuer, audience } = authDe(c.env.NEON_AUTH_URL);
+    const { payload } = await jwtVerify(token, jwks(jwksUrl), { issuer, audience });
     c.set("user", { id: payload.sub!, workspaceId: payload.workspace_id as string, role: payload.role as string });
   } catch {
     return c.json({ error: { code: "unauthorized" } }, 401);
@@ -580,7 +592,7 @@ export const requirePermission = (...requeridos: string[]) =>
 11. **Errores sin detalles internos.** El detalle va a logs.
 12. **Logs estructurados** con `request_id` y `user_id`, sin tokens ni datos sensibles.
 13. **Tamaños máximos** de body y archivos.
-14. **Dependencias** auditadas (Dependabot + `pnpm audit` en CI). Cuando la auditoría marca algo, se actualizan solo los paquetes marcados, nunca un `audit fix` masivo, y la decisión queda en un ADR.
+14. **Dependencias** auditadas (Dependabot con `.github/dependabot.yml`, plantilla en `playbook/setup/plantillas/`, + `npm audit` o `pnpm audit` en CI). Cuando la auditoría marca algo, se actualizan solo los paquetes marcados, nunca un `audit fix` masivo, y la decisión queda en un ADR.
 
 ### 6.1 Seguridad perimetral (Cloudflare)
 
@@ -595,7 +607,8 @@ Todo el tráfico entra por el proxy de Cloudflare antes de llegar a los Workers 
 | Rate limiting | En el borde, con reglas de Cloudflare, y en la API, con el middleware de la sección 6 | Las reglas del borde tienen límites en el plan gratis **(verificar)**. El de la API es obligatorio. |
 | Bots | *Bot Fight Mode* contra bots automatizados | Gratis. El manejo avanzado de bots es pago: opcional. |
 | Turnstile | Reemplazo de captcha en login, registro y formularios públicos | Gratis. Obligatorio en formularios públicos. El Worker valida el token con *Siteverify*. |
-| Cloudflare Access | Exige login para entrar a dev, previews, documentación interna y paneles admin | Gratis hasta una cantidad de usuarios **(verificar)**. Obligatorio en dev y paneles internos. |
+
+No se usa Cloudflare Access: la autenticación es Neon Auth. Los paneles internos (el backoffice) piden login con Neon Auth en la app, y la documentación interna vive en el repo (sección 12).
 
 La configuración queda en un ADR, y la revisa el rol de seguridad.
 
@@ -667,28 +680,28 @@ export async function withUser<T>(env: Env, user: AuthUser, fn: (tx: Tx) => Prom
   - **El único PR es `develop → main`**: lo abre `npm run release` con la versión nueva (8.7), solo cuando la persona responsable pide pasar a prod, y lo mergea ella con **merge commit** (nunca squash ni rebase: `main` y `develop` tienen que compartir historia).
   - Merge a `main` → **despliega automáticamente a prod**, migra prod, crea el tag `vX.Y.Z` y verifica prod.
 - **Pasar de dev a prod = merge de `develop` a `main`.** No hay otro camino: a `main` no llega ningún otro PR ni push directo (el check `solo-desde-develop` del CI lo marca).
-- Prod protegido: con GitHub Team o repo público, regla en `main` (PR obligatorio, checks en verde) y Environment `prod` con aprobación. Con el plan Free y repo privado no hay reglas de rama ni aprobadores: los checks avisan pero no bloquean, el acuerdo es no mergear en rojo ni pushear a `main`, y el Environment `prod` solo acepta la rama `main`.
+- Prod protegido: con GitHub Team o repo público, regla en `main` (PR obligatorio, checks en verde) y Environment `prod` con aprobación. Con el plan Free y repo privado no hay reglas de rama ni aprobadores: los checks avisan pero no bloquean, el freno es local (hooks de `.husky/` y `permissions.deny` de `.claude/settings.json`, 14.7), el acuerdo es no mergear en rojo ni pushear a `main`, y el Environment `prod` solo acepta la rama `main`.
 - Un equipo con más de una persona que revisa puede sumar PRs a `develop`; es una excepción y se decide con un ADR.
 - La guía paso a paso para dejar todo esto andando, con los archivos listos para copiar, es `playbook/setup/CI_CD.md`.
 
 ### 8.2 Base de datos (Neon)
 
-- **Dos proyectos de Neon, uno por entorno:** `<app>-prod` (rama `production`) y `<app>-dev` (rama `dev`), para aislar credenciales, costos y Neon Auth. En `infra.properties`, `neon.project_id` es el de **prod** y `neon.dev.project_id` el de **dev**. El contexto local del CLI de Neon (`packages/db/.neon`) apunta siempre a **dev** (sección 14.8).
+- **Dos proyectos de Neon, uno por entorno:** `<producto>-prod` (rama `production`) y `<producto>-dev` (rama `dev`), para aislar credenciales, costos y Neon Auth. En `infra.properties`, `neon.project_id` es el de **prod** y `neon.dev.project_id` el de **dev**. El contexto local del CLI de Neon (`packages/db/.neon`) apunta siempre a **dev** (sección 14.8).
 - Opcional: branches efímeros de Neon desde dev para los tests (sección 10).
 - **Migraciones:**
-  - Se escriben en `/packages/db/migrations` (con `pnpm db:generate`) y se prueban local contra dev con `pnpm db:migrate` (sección 14.8).
+  - Se escriben en `/packages/db/migrations` (con `npm run db:generate`) y se prueban local contra dev con `npm run db:migrate` (sección 14.8).
   - El CI las aplica con el rol `app_owner`: en dev con cada push a `develop` que las toca, y en prod en cada pase a prod, **antes** de crear el tag (8.7).
   - Siempre **compatibles hacia atrás** (expand → migrate → contract): primero agregar columnas o tablas, después usar el código nuevo, y recién en un deploy posterior borrar lo viejo.
 - **Hyperdrive:** uno por entorno, apuntando a su base (con el rol `app_user`).
 
 ```bash
-wrangler hyperdrive create <app>-db-dev  --connection-string="$DATABASE_URL_APP_USER_DEV"
-wrangler hyperdrive create <app>-db-prod --connection-string="$DATABASE_URL_APP_USER_PROD"
+npx wrangler hyperdrive create <producto>-db-dev  --connection-string="$DATABASE_URL_APP_USER_DEV"
+npx wrangler hyperdrive create <producto>-db-prod --connection-string="$DATABASE_URL_APP_USER_PROD"
 ```
 
 Las dos URL son del rol `app_user` (sin `BYPASSRLS`), **directas** (sin `-pooler`: Hyperdrive hace el pooling) y de su proyecto. La persona las exporta en su terminal solo para crear el Hyperdrive y después las borra (`unset`): no se guardan en archivos. `playbook/setup/scripts/neon-hyperdrive.sh` las lee así y avisa si el rol no es `app_user`.
 
-**Dev y las demás ramas usan la base de dev.** El Hyperdrive `<app>-db-dev` va en el bloque `previews` del `wrangler.jsonc` de la api (8.3), que es lo que usan todos los Worker Previews: el `dev` de la rama `develop` y el de cualquier otra rama. La raíz, con `<app>-db-prod`, solo la usa el deploy de `main`. Se verifica con `GET /health` de dev: tiene que decir `"env":"dev"` y la base `<app>-dev` (sección 3.10).
+**Dev y las demás ramas usan la base de dev.** El Hyperdrive `<producto>-db-dev` va en el bloque `previews` del `wrangler.jsonc` de la api (8.3), que es lo que usan todos los Worker Previews: el `dev` de la rama `develop` y el de cualquier otra rama. La raíz, con `<producto>-db-prod`, solo la usa el deploy de `main`. Se verifica con `GET /health` de dev: tiene que decir `"env":"dev"` y la base `<producto>-dev` (sección 3.10).
 
 ### 8.3 Workers (API, auth, crons, consumers, webhooks)
 
@@ -697,28 +710,26 @@ Cada Worker define sus dos entornos en su `wrangler.jsonc`: **la raíz es prod**
 ```jsonc
 // apps/api/wrangler.jsonc → el Worker HTTP (los de src/workers/ tienen su wrangler.<worker>.jsonc)
 {
-  "name": "<app>-api",
+  "name": "<producto>-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   // La raíz es PROD: la usa `wrangler deploy` (rama main).
-  "routes": [{ "pattern": "api.<dominio>/*", "zone_name": "<dominio>" }],
-  "vars": { "APP_ENV": "prod", "AUTH_ISSUER": "<origen de NEON_AUTH_URL de prod>", "AUTH_AUDIENCE": "<origen de NEON_AUTH_URL de prod>",
-            "AUTH_JWKS_URL": "<NEON_AUTH_URL de prod>/.well-known/jwks.json" },
+  "routes": [{ "pattern": "api.<dominio>", "custom_domain": true }],
+  "vars": { "APP_ENV": "prod", "NEON_AUTH_URL": "<NEON_AUTH_URL de prod>", "SENTRY_DSN": "<DSN del proyecto api>" },
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<hyperdrive-prod-id>" }],
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "<app>-prod" }],
-  "queues": { "producers": [{ "binding": "RESUMENES", "queue": "resumenes" }] },
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "<producto>-archivos" }],
+  "queues": { "producers": [{ "binding": "RESUMENES", "queue": "<producto>-resumenes" }] },
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "observability": { "enabled": true },
   "workers_dev": true,
   "preview_urls": true,
   // DEV: los Worker Previews del MISMO Worker (`wrangler preview`, 8.5). En develop, el Preview "dev".
   "previews": {
-    "vars": { "APP_ENV": "dev", "AUTH_ISSUER": "<origen de NEON_AUTH_URL de dev>", "AUTH_AUDIENCE": "<origen de NEON_AUTH_URL de dev>",
-              "AUTH_JWKS_URL": "<NEON_AUTH_URL de dev>/.well-known/jwks.json" },
+    "vars": { "APP_ENV": "dev", "NEON_AUTH_URL": "<NEON_AUTH_URL de dev>", "SENTRY_DSN": "<la misma DSN: los eventos llegan con environment dev>" },
     "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<hyperdrive-dev-id>" }],
-    "r2_buckets": [{ "binding": "FILES", "bucket_name": "<app>-dev" }],
-    "queues": { "producers": [{ "binding": "RESUMENES", "queue": "resumenes-dev" }] },
+    "r2_buckets": [{ "binding": "FILES", "bucket_name": "<producto>-archivos-dev" }],
+    "queues": { "producers": [{ "binding": "RESUMENES", "queue": "<producto>-resumenes-dev" }] },
     "version_metadata": { "binding": "CF_VERSION_METADATA" },
     "observability": { "enabled": true }
   }
@@ -730,8 +741,8 @@ Cada Worker define sus dos entornos en su `wrangler.jsonc`: **la raíz es prod**
 - Los Previews tienen **sus propios secretos**: `npx wrangler preview secret put <NOMBRE> --name dev`; prod, `npx wrangler secret put <NOMBRE>` (sección 9).
 - Un **service binding** desde un Preview llama a la versión desplegada (prod) del otro Worker.
 - Un recurso con contador (rate limiting) lleva en `previews` un `namespace_id` distinto del de prod.
-- Crons: `"triggers": { "crons": ["0 3 * * *"] }` en la raíz. **Los Previews no corren crons ni consumen colas**: en dev se prueban en local (`wrangler dev --test-scheduled`). Si un cron o un consumer tiene que correr de verdad en dev, se crea su Worker `<worker>-dev` aparte (`env.dev` con otro `name`), con un ADR.
-- Consumers: `"queues": { "consumers": [{ "queue": "resumenes", "max_retries": 5, "dead_letter_queue": "resumenes-dlq" }] }`.
+- Crons: `"triggers": { "crons": ["0 3 * * *"] }` en la raíz. **Los Previews no corren crons ni consumen colas**: en dev se prueban en local (`wrangler dev --test-scheduled`). Si un cron o un consumer tiene que correr de verdad en dev, cómo se hace se decide con un ADR.
+- Consumers: `"queues": { "consumers": [{ "queue": "<producto>-resumenes", "max_retries": 5, "dead_letter_queue": "<producto>-resumenes-dlq" }] }`.
 
 **Comandos (los corre Workers Builds; a mano, solo si la persona lo pide):**
 
@@ -744,35 +755,35 @@ npx wrangler deploy            --config apps/api/wrangler.crons.jsonc   # otro W
 npx wrangler preview --name dev --config apps/api/wrangler.jsonc
 
 # Logs en vivo (prod); los de dev, en Workers Logs del panel
-npx wrangler tail <app>-api
+npx wrangler tail <producto>-api
 
 # Versiones desplegadas y vuelta atrás (8.7)
-npx wrangler deployments list --name <app>-api
-npx wrangler rollback <version-id> --name <app>-api -m "vuelta a vX.Y.Z"
+npx wrangler deployments list --name <producto>-api
+npx wrangler rollback <version-id> --name <producto>-api -m "vuelta a vX.Y.Z"
 ```
 
-**Recursos que se crean una vez por entorno** (documentarlos en el README del proyecto):
+**Recursos que se crean una vez por entorno** (`<producto>-<recurso>` en prod y `<producto>-<recurso>-dev` en dev; se anotan en `infra.properties` como `r2.bucket.prod` / `r2.bucket.dev` y `queue.<nombre>.prod` / `queue.<nombre>.dev`):
 
 ```bash
-wrangler r2 bucket create <app>-dev
-wrangler r2 bucket create <app>-prod
-wrangler queues create resumenes-dev && wrangler queues create resumenes-dev-dlq
-wrangler queues create resumenes     && wrangler queues create resumenes-dlq
+npx wrangler r2 bucket create <producto>-archivos-dev
+npx wrangler r2 bucket create <producto>-archivos
+npx wrangler queues create <producto>-resumenes-dev && npx wrangler queues create <producto>-resumenes-dev-dlq
+npx wrangler queues create <producto>-resumenes     && npx wrangler queues create <producto>-resumenes-dlq
 ```
 
 ### 8.4 Frontend (Workers con archivos estáticos)
 
-- Cada app web es un **Worker con archivos estáticos** (Workers Static Assets), no un proyecto de Pages: Cloudflare marca Pages como legacy y recomienda Workers. Un Worker por app: `<app>-site`, `<app>-backoffice`, `<app>-web`.
+- Cada app web es un **Worker con archivos estáticos** (Workers Static Assets), no un proyecto de Pages: Cloudflare marca Pages como legacy y recomienda Workers. Un Worker por app: `<producto>-site`, `<producto>-backoffice`, `<producto>-web` (o el nombre que elija el proyecto, sección 1.2).
 - Cada app tiene su `wrangler.jsonc` con el bloque `assets`:
 
 ```jsonc
 // apps/backoffice/wrangler.jsonc
 {
-  "name": "<app>-backoffice",
+  "name": "<producto>-backoffice",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application",   // un sitio prerenderizado usa "404-page"
+    "not_found_handling": "single-page-application",   // el site (varias páginas, prerenderizado) usa "404-page"
     "html_handling": "auto-trailing-slash"             // /contacto sirve contacto.html
   },
   "workers_dev": true,
@@ -785,9 +796,9 @@ wrangler queues create resumenes     && wrangler queues create resumenes-dlq
 - **Sin script** (`main`): Cloudflare sirve los archivos sin ejecutar código, y esos requests son gratis y sin límite. Si hiciera falta lógica en el borde, se agrega un `main` mínimo; la lógica de negocio sigue en `apps/api`.
 - `_redirects` y `_headers` van en `public/` (Vite los copia a `dist/`), con el mismo formato que en Pages: sin regex y sin comodines dentro de un segmento.
 - Se conecta a **Workers Builds** como cualquier Worker, con la ficha `playbook/setup/CLOUDFLARE_WORKERS_BUILDS.md` y a mano en el panel: **directorio raíz** `apps/backoffice`, build `cd ../.. && npm ci && npm run build -w @<scope>/backoffice` (o el de pnpm de la ficha), deploy `npx wrangler deploy`, Preview command `npm run upload:preview` y **rutas a vigilar** `apps/backoffice/*`, los paquetes que usa (`packages/ui/*`, `packages/shared/*`), `package.json` y el lockfile. Wrangler es dependencia de la app, no global.
-- **Ramas:** `main` → `npx wrangler deploy` (prod, `<dominio>` como custom domain del Worker); `develop` → el Preview `dev` (`dev-<app>-backoffice.<subdominio>.workers.dev`); cualquier otra rama → un Preview con su nombre. Los Previews apuntan a la API de dev.
+- **Ramas:** `main` → `npx wrangler deploy` (prod, `<dominio>` como custom domain del Worker); `develop` → el Preview `dev` (`dev-<producto>-backoffice.<subdominio>.workers.dev`); cualquier otra rama → un Preview con su nombre. Los Previews apuntan a la API de dev.
 - **Entorno y release en el build:** Workers Builds define `WORKERS_CI`, `WORKERS_CI_BRANCH` y `WORKERS_CI_COMMIT_SHA`. El `vite.config` los convierte en `VITE_APP_ENV` (`main` → `prod`, otra rama → `dev`, fuera de Workers Builds → `local`) y `VITE_RELEASE` (el commit), con `define`. El frontend elige la URL de la API según `VITE_APP_ENV`. Ejemplo en `playbook/setup/CI_CD.md`, sección 3.4. Las variables `VITE_*` son públicas (nunca secretos).
-- Rollback: `npx wrangler rollback <version-id> --name <app>-backoffice` o desde *Deployments* en el panel del Worker (8.7).
+- Rollback: `npx wrangler rollback <version-id> --name <producto>-backoffice` o desde *Deployments* en el panel del Worker (8.7).
 
 ### 8.5 CI/CD: qué hace GitHub Actions y qué hace Cloudflare
 
@@ -795,15 +806,15 @@ wrangler queues create resumenes     && wrangler queues create resumenes-dlq
 
 | Tarea | Quién | Cuándo |
 |---|---|---|
-| Lint, typecheck, tests y audit de lo afectado | GitHub Actions (`ci.yml`, job `checks`) | En cada push a `develop` y en cada PR |
+| Lint, typecheck, tests y audit de lo afectado | GitHub Actions (`ci.yml`, job `checks`) | En cada push a `develop` y en el PR `develop → main` |
 | Todo el monorepo, tests con base, build, `db:check`, versión nueva y dev sano en esa versión | GitHub Actions (`ci.yml`, job `release-checks`) | En el PR `develop → main` |
 | El PR a `main` sale de `develop` | GitHub Actions (`ci.yml`, job `solo-desde-develop`) | En el PR a `main` |
 | Migraciones de dev | GitHub Actions (`migrate.yml`) | En push a `develop` que toca `packages/db/migrations/` |
 | Migraciones de prod, tag `vX.Y.Z`, Release y verificación de prod | GitHub Actions (`release.yml`) | En cada merge a `main` |
 | Build y deploy de cada Worker y de cada frontend | Cloudflare **Workers Builds** (integración Git) | `main` → prod (`wrangler deploy`); `develop` → Preview `dev`; otras ramas → Preview con su nombre (`npm run upload:preview`). Solo si cambian sus rutas |
-| Pruebas end to end (Playwright) | GitHub Actions (`e2e.yml`) | Suite completa contra dev después de cada push a `develop` y en el PR `develop → main` (sección 10.1) |
+| Pruebas end to end (Playwright) | GitHub Actions (`e2e.yml`) | Suite completa contra dev después de cada push a `develop` y en el PR `develop → main`, donde es check obligatorio si el proyecto tiene e2e (sección 10.1) |
 
-Los workflows `ci.yml`, `migrate.yml` y `release.yml` y los scripts `release.mjs`, `upload-preview.sh` y `verify-deploy.mjs` están listos para copiar en `playbook/setup/plantillas/` (funcionan con npm y con pnpm). Qué hace cada uno y cómo se conecta todo: `playbook/setup/CI_CD.md`.
+Los workflows `ci.yml`, `migrate.yml`, `release.yml` y `e2e.yml`, los scripts `release.mjs`, `upload-preview.sh` y `verify-deploy.mjs`, y `.nvmrc`, `.github/CODEOWNERS` y `.github/dependabot.yml` están listos para copiar en `playbook/setup/plantillas/` (funcionan con npm y con pnpm: lo decide el lockfile). Qué hace cada uno y cómo se conecta todo: `playbook/setup/CI_CD.md`.
 
 **Configuración de cada Worker en Workers Builds:**
 - Repo y **directorio raíz** (`apps/api`), el mismo para todos los Workers de la API: cada uno es una conexión aparte de Workers Builds que cambia solo el archivo de Wrangler.
@@ -816,36 +827,7 @@ Los workflows `ci.yml`, `migrate.yml` y `release.yml` y los scripts `release.mjs
 - Migraciones y deploys corren en paralelo, por eso **toda migración es compatible hacia atrás** (expand → migrate → contract). El código nuevo funciona con el esquema viejo y el nuevo.
 - Prod: el secreto de migraciones vive en el Environment `prod` de GitHub, que solo acepta la rama `main` (y aprobación, si el plan lo permite); los deploys de prod salen solo de `main`.
 
-```yaml
-# .github/workflows/e2e.yml — Playwright (sección 10.1)
-name: e2e
-on:
-  pull_request:
-    branches: [main]       # suite completa contra dev antes del pase a prod
-  push:
-    branches: [develop]    # suite completa contra dev después de cada deploy
-jobs:
-  e2e:
-    runs-on: ubuntu-latest
-    environment: dev
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version-file: .nvmrc, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter e2e exec playwright install --with-deps chromium
-      # Espera a que dev corra este commit (Workers Builds publica el estado como check del commit, sección 10.1).
-      - run: node scripts/verify-deploy.mjs dev --minutes 10
-      - run: pnpm --filter e2e test
-        env:
-          E2E_BASE_URL: ${{ vars.E2E_BASE_URL }}   # la URL de dev del frontend (worker.<app>.dev_url)
-          E2E_USER_EMAIL: ${{ vars.E2E_USER_EMAIL }}
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-      - if: failure()
-        uses: actions/upload-artifact@v4
-        with: { name: playwright-report, path: apps/e2e/playwright-report, retention-days: 7 }
-```
+**e2e (Playwright):** el workflow es la plantilla `playbook/setup/plantillas/.github/workflows/e2e.yml`. Corre después de cada push a `develop` (espera a que dev corra ese commit con `scripts/verify-deploy.mjs dev` y prueba contra dev) y en el PR `develop → main`. Usa el gestor que diga el lockfile y, del Environment `dev`, las variables `E2E_BASE_URL` y `E2E_USER_EMAIL` y el secreto `E2E_USER_PASSWORD`. Se copia con las demás plantillas (paso 7.1 del arranque guiado): mientras no exista `apps/e2e`, termina en verde sin probar nada. Las plantillas fijan cada action por SHA (`actions/checkout` y `actions/setup-node` v7): al actualizarlas, se cambia el SHA, no un tag como `@v4`.
 
 **Alternativa: todo desde GitHub Actions** (cuando se necesita orden estricto migración → deploy, o pasos que Cloudflare no cubre). Mismo flujo, con `wrangler deploy` y `wrangler preview --name dev` dentro de un job, filtrando por carpetas cambiadas (`dorny/paths-filter` o Turborepo). Consume minutos de Actions.
 
@@ -861,7 +843,7 @@ jobs:
 | "Nuevo Worker" | Crear `apps/api/src/workers/<nombre>/` y `apps/api/wrangler.<nombre>.jsonc` con prod en la raíz y dev en `previews`, completos; crear sus recursos y secretos en ambos entornos; conectarlo en Workers Builds con su directorio raíz, Preview command y rutas a vigilar. |
 | "Nueva tabla" | Migración con RLS en `/packages/db/migrations`, push a `develop` (se aplica en dev), verificar en dev, después a prod con la próxima versión. |
 | "Nuevo secreto" | Ver sección 9. Cargarlo en dev (`wrangler preview secret put`) y en prod (`wrangler secret put`) antes del deploy que lo usa. |
-| "Algo se rompió en prod" | `wrangler rollback` del Worker a la versión anterior (8.7); revisar `wrangler tail` y Sentry; arreglar en `develop` y sacar un patch. |
+| "Algo se rompió en prod" | Con el OK de la persona, `wrangler rollback` del Worker a la versión anterior (8.7); revisar `wrangler tail` y Sentry; arreglar en `develop` y sacar un patch. Circuito completo en 11.6. |
 | "Restaurar datos" | Point-in-time restore de Neon a un branch nuevo, verificar, y recién ahí promover. |
 
 ### 8.7 Versiones y vuelta atrás
@@ -882,7 +864,7 @@ jobs:
 
 ## 9. Manejo de secretos
 
-- **Qué es secreto:** connection strings, claves privadas de firma de JWT, API keys de terceros, secretos de webhooks, claves de cifrado. URLs públicas y nombres de recursos no lo son (van en `vars`).
+- **Qué es secreto:** connection strings, claves privadas de firma de JWT, API keys de terceros, secretos de webhooks, claves de cifrado. URLs públicas (como `NEON_AUTH_URL`), nombres de recursos y el DSN de Sentry no lo son: van en `vars` del `wrangler.jsonc`.
 
 | Secreto | Dónde | Quién lo usa |
 |---|---|---|
@@ -891,7 +873,8 @@ jobs:
 | `DATABASE_URL_MIGRATIONS` (rol `app_owner`, URL directa sin pooler) | GitHub Environments `dev` y `prod`, distinta en cada uno | El CI, solo para migrar (`migrate.yml` en dev, `release.yml` en prod) |
 | URLs de la rama de dev de Neon | `packages/db/.env.local` (lo escribe `neon env pull`), en `.gitignore` | `drizzle-kit` y los seeds en local (sección 14.8) |
 | Secretos locales | `.dev.vars` por app, en `.gitignore`, con valores de **dev** | `wrangler dev` |
-| Variables públicas del front | `VITE_*` en GitHub `vars` | Build del frontend |
+| Variables públicas del front | `VITE_*`, definidas en el build de Workers Builds por el `vite.config` (sección 8.4), no en GitHub | Build del frontend |
+| DSN de Sentry (no es secreto) | `vars` del `wrangler.jsonc` (raíz y `previews`) en los Workers; en el build, en los frontends | Sentry |
 
 **Reglas:**
 
@@ -902,30 +885,30 @@ jobs:
 5. Los Workers en runtime usan el rol `app_user` (vía Hyperdrive), nunca `app_owner`.
 6. **Rotación:** claves de JWT por `kid` (publicar la nueva en JWKS, firmar con la nueva, retirar la vieja); API keys de terceros al menos una vez al año o ante cualquier sospecha. Una clave o token que quedó escrito en un chat, un issue o un log se rota en el momento.
 7. `.dev.vars.example` en el repo con los nombres (sin valores).
-8. Secret scanning + push protection activados en GitHub.
+8. Secret scanning + push protection activados en GitHub (paso 3.8 del arranque guiado; se verifica con `gh api repos/<org>/<repo> --jq .security_and_analysis`).
 
 ```bash
 # Cargar un secreto en ambos entornos
-wrangler preview secret put AUTH_PRIVATE_KEY --name dev --config apps/api/wrangler.auth.jsonc   # dev (Preview "dev")
-wrangler secret put AUTH_PRIVATE_KEY                    --config apps/api/wrangler.auth.jsonc   # prod (la raíz)
-wrangler secret list                                    --config apps/api/wrangler.auth.jsonc
+npx wrangler preview secret put LINEAR_API_KEY --name dev --config apps/api/wrangler.jsonc   # dev (Preview "dev")
+npx wrangler secret put LINEAR_API_KEY                    --config apps/api/wrangler.jsonc   # prod (la raíz)
+npx wrangler secret list                                  --config apps/api/wrangler.jsonc
 ```
 
 ---
 
 ## 10. Testing
 
-**Regla: nada se mergea sin tests.** Todo cambio (feature, fix, endpoint, migración, componente) sale con sus tests en el mismo commit. Los hooks no dejan commitear ni pushear si fallan, y el CI los vuelve a correr en cada push y en el PR a `main`.
+**Regla: nada se sube a `develop` sin tests.** Todo cambio (feature, fix, endpoint, migración, componente) sale con sus tests en el mismo commit. Los hooks no dejan commitear ni pushear si fallan, y el CI los vuelve a correr en cada push y en el PR a `main`.
 
 | Capa | Qué se prueba | Herramienta |
 |---|---|---|
 | `/packages/core` | Reglas de negocio, casos borde, errores | Vitest (unit) |
 | Workers (controllers) | Rutas, validación, auth (401/403/404), contrato de respuesta | Vitest + `@cloudflare/vitest-plugin` (corre en el runtime real de Workers) |
 | Colas y crons | Que el cron encola lo correcto; consumidor idempotente, ack/retry | Vitest + plugin de Workers |
-| Base de datos y RLS | Migraciones aplican limpio; **un usuario no ve ni modifica datos de otro workspace**; sin contexto no hay filas | Vitest contra un branch efímero de Neon por PR |
+| Base de datos y RLS | Migraciones aplican limpio; **un usuario no ve ni modifica datos de otro workspace**; sin contexto no hay filas | Vitest contra una rama efímera de Neon (`test:db`) |
 | Storage | URLs firmadas solo para archivos propios; 404 para ajenos | Vitest + plugin de Workers |
 | Frontend | Componentes de presentación, hooks/composables, formularios | Vitest + Testing Library |
-| End to end | Flujos críticos: login, alta/edición/borrado del recurso principal, subida de archivo | Playwright contra dev (o preview del PR) |
+| End to end | Flujos críticos: login, alta/edición/borrado del recurso principal, subida de archivo | Playwright contra dev |
 
 - **Cobertura mínima:** 80 % en `/packages/core`, 70 % en Workers; el número exacto lo fija cada proyecto. Lo importante es que cada endpoint tenga al menos: caso feliz, input inválido, sin auth y recurso ajeno.
 - **Tests de seguridad obligatorios** para todo endpoint y tabla nuevos: acceso sin token, token vencido, recurso de otro usuario/workspace.
@@ -968,16 +951,16 @@ apps/e2e/
 
 | Cuándo | Qué corre | Contra qué | Si falla |
 |---|---|---|---|
-| En local, antes del push a `develop`, si se tocó un flujo crítico | `@smoke` y los tests de ese flujo | `pnpm dev` | No se pushea |
+| En local, antes del push a `develop`, si se tocó un flujo crítico | `@smoke` y los tests de ese flujo | `npm run dev` | No se pushea |
 | Después de cada push a `develop` (deploy a dev) | La suite completa | Dev (`dev-<worker>.<subdominio>.workers.dev`) | Bug en Triage (`tipo:bug`, `origen:interno`, `entorno:dev`) |
-| En el PR `develop → main` | La suite completa | Dev | Check obligatorio: no pasa a prod |
+| En el PR `develop → main` | La suite completa | Dev | Check obligatorio (si el proyecto tiene e2e): no pasa a prod |
 | En prod | Nunca | — | Prod lo cuida Sentry (sección 11) |
 
 - Workers Builds publica el estado de cada build como check del commit en GitHub (verificado). Después de un push a `develop`, el workflow espera a que dev esté sano (`scripts/verify-deploy.mjs dev`) y recién ahí corre contra dev.
 - Dev tiene URL fija (el Preview `dev`, sección 8.3): no hace falta leer la URL de cada preview.
 
 **Que sea rápido**
-- En los PR solo Chromium; otros navegadores, en la suite completa y si el producto lo pide.
+- Solo Chromium por defecto; otros navegadores, si el producto lo pide.
 - Tests en paralelo (`fullyParallel`), y repartidos en shards si la suite pasa de 10 minutos.
 - Un reintento en CI, con trace en el primer reintento para ver qué pasó.
 - Nada de esperas fijas (`waitForTimeout`): se espera lo que ve el usuario.
@@ -1070,11 +1053,42 @@ Sentry.init({
 - Workers Logs activado en prod con retención acorde al plan; `wrangler tail` para depurar en vivo.
 - Métricas base: requests, errores, CPU y duración por Worker (panel de Workers), profundidad de colas, uso de Neon y R2.
 
+### 11.6 Operación, soporte y mejora continua
+
+Después de salir a prod, lo operan los agentes con el mismo flujo de Linear (sección 18). La persona aprueba lo de siempre (18.6): qué se arregla, el rollback y el pase a prod.
+
+**Incidente: algo se rompe en prod**
+1. **Detección.** Sentry (error nuevo, regresión, crash-free bajo, cron fallido) o el monitor de uptime de `/health` crean el issue en **Triage** con `origen:sentry` (18.4). Lo de alta prioridad avisa además por mail (11.4).
+2. **Toma.** Según la prioridad que pone la persona, el agente DevOps (deploy, crons, colas, configuración) o el Dev Backend / Frontend (código) lo toma cuando pasa a **Listo**. Si lo rompió la última versión, primero se propone el rollback (`wrangler rollback`, 8.7) y lo hace el agente solo con el OK de la persona.
+3. **Arreglo.** En `develop`, con el test que reproduce el error (sección 10), code review del diff, push y verificación en dev.
+4. **Patch release.** `npm run release` (sube el patch) y PR `develop → main`, que mergea la persona. El merge pasa el issue a **Hecho** y el cierre en Linear resuelve el error en Sentry.
+5. **Postmortem corto**, si fue severo (caída, datos afectados o rollback): un comentario en el issue con qué pasó, a quién afectó y cuánto tiempo, la causa, el arreglo y qué se cambia para que no vuelva, cada cosa con su issue.
+
+**Soporte a usuarios**
+- Los reportes desde la app (18.8) entran a **Triage** con `origen:usuario` y se ven en la vista User reports (18.9). Los que llegan por otro canal (mail, chat) los carga el agente PO con el mismo label, sin datos personales.
+- El PO los agrupa, pide lo que falte y propone qué es cada uno: bug (sigue el circuito de incidentes), mejora (va a Product development) o consulta.
+- La respuesta al usuario la manda la persona; el agente deja el borrador en el issue.
+- Si el reporte trae `request_id` o el ID del evento de Sentry, se vincula con el error y con su log.
+
+**Logs**
+- **Workers Logs** (`"observability": { "enabled": true }` en la raíz y en `previews`): en el panel de cada Worker, se busca por `request_id`.
+- **En vivo:** `npx wrangler tail <worker> --status error` (prod); los de dev, en Workers Logs del panel.
+- Logs en JSON con `request_id` (11.5). El mismo `request_id` va en Sentry y en la respuesta de error: así un reporte de usuario se cruza con su log.
+
+**Mejora continua: revisión mensual**
+Una vez por mes, el agente DevOps (nivel Estándar) arma un documento de Linear “Revisión AAAA-MM” con:
+- Crash-free users y sessions por release, contra el objetivo (11.2).
+- Errores recurrentes y los que más usuarios afectan (Sentry), y los incidentes del mes con su tiempo de resolución.
+- Tiempos del reporte de horas (18.3), si el proyecto lo lleva: dónde se fue el tiempo.
+- Costos del mes por proveedor contra `playbook/architecture/COSTOS.md`, y los límites de plan que están cerca (issues de Linear, minutos de build, eventos de Sentry).
+
+De la revisión sale una lista de issues (deuda, alertas a ajustar, tests que faltan) que la persona prioriza como cualquier otro trabajo.
+
 ---
 
 ## 12. Documentación automática, ADRs y documentación pública (Notion)
 
-**Regla: todo lo que se construye sale documentado, y la documentación se genera desde el código** para que no se desactualice. Un PR sin la documentación correspondiente no se mergea.
+**Regla: todo lo que se construye sale documentado, y la documentación se genera desde el código** para que no se desactualice. Un cambio sin su documentación no se sube a `develop`.
 
 | Qué | Cómo se genera | Dónde queda |
 |---|---|---|
@@ -1088,13 +1102,13 @@ Sentry.init({
 | README por app | Propósito, endpoints o pantallas, variables de entorno, comandos | `apps/*/README.md` |
 | Documentación pública (manuales, ayuda, API pública) | Escrita en Notion; la referencia de la API se arma desde el OpenAPI generado | Sitio público de Notion (ver 12.1) |
 
-- **El CI genera y valida la documentación en cada PR:** OpenAPI generado sin errores, el contrato no cambia de forma incompatible sin bump de versión (diff de OpenAPI), TypeDoc y Storybook compilan.
-- El sitio de documentación (`/playbook` + OpenAPI + Storybook) se publica como Worker de estáticos, en dev y protegido con Cloudflare Access (no público).
+- **El CI valida la documentación** cuando el proyecto la genera: esos pasos se suman al job `checks` de `ci.yml` (OpenAPI generado sin errores, el contrato no cambia de forma incompatible sin subir la versión, TypeDoc y Storybook compilan).
+- La documentación interna (`/playbook`, OpenAPI, TypeDoc, Storybook) vive en el repo y se genera en local; no se publica. No se usa Cloudflare Access: la autenticación es Neon Auth.
 - **Regla para la LLM:** toda tarea termina con código + tests + documentación actualizada (TSDoc, OpenAPI, README/AGENTS.md y ADR si hubo una decisión).
 
 ### 12.1 Documentación pública en Notion
 
-Lo que lee alguien de afuera (usuarios, clientes, integradores) **no** sale del repo: vive en Notion y se publica como sitio público de Notion. Lo interno se queda en el repo, como dice la tabla de arriba.
+Lo que lee alguien de afuera (usuarios, clientes, integradores) **no** sale del repo. **Recomendado: Notion**, publicado como sitio público de Notion: se publica gratis y lo puede editar alguien que no toca el repo. Si el producto no tiene documentación pública, no aplica; si el proyecto prefiere otra herramienta, va un ADR y las reglas de esta sección siguen valiendo. Lo interno se queda en el repo, como dice la tabla de arriba.
 
 | Va en el repo (interno) | Va en Notion (público) |
 |---|---|
@@ -1112,10 +1126,10 @@ Lo que lee alguien de afuera (usuarios, clientes, integradores) **no** sale del 
 - Cualquier miembro puede publicar. Solo en el plan Enterprise el owner puede restringir quién publica.
 - Despublicar baja el sitio, pero una página con “cualquiera con el link” sigue abierta. Al despublicar hay que revisar también esa opción.
 
-**Cuenta.** El workspace de Notion es **de la organización**: se crea con una cuenta de la empresa (mail del dominio de la empresa) y nunca con una cuenta personal. Las personas y los agentes entran como miembros o integraciones. Así, la documentación pública no depende de una persona y nadie la pierde si cambia de cuenta. Cómo se transfiere la propiedad de un workspace que ya existe **(verificar)**.
+**Cuenta.** Recomendado: el workspace de Notion es **de la organización**, creado con el mail de la organización y no con una cuenta personal, para que la documentación no dependa de una persona. Las personas y los agentes entran como miembros o integraciones. Así, la documentación pública no depende de una persona y nadie la pierde si cambia de cuenta. Cómo se transfiere la propiedad de un workspace que ya existe **(verificar)**.
 
 **Quién la mantiene y cuándo.**
-- **Product Owner:** dueño de los manuales y del centro de ayuda. Todo cambio visible para el usuario lleva su página actualizada antes de que el PO lo marque **Hecho** en Linear.
+- **Product Owner:** dueño de los manuales y del centro de ayuda. Todo cambio visible para el usuario lleva su página preparada antes de que el PO lo acepte en dev, y publicada cuando llega a prod (Hecho).
 - **Dev Backend:** cuando cambia el contrato de la API, actualiza la documentación pública de la API en Notion desde la spec, en el mismo ticket.
 - **QA:** al verificar en dev, compara el manual con lo que hace el producto.
 - **DevOps:** dueño del workspace: cuentas, integraciones, qué está publicado, dominio y permisos.
@@ -1195,15 +1209,17 @@ export interface ModeloIA {
 
 ### 14.1 Estructura completa del monorepo
 
-Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo de pieza desplegable (`apps`), código compartido (`packages`), infraestructura (`infra`), herramientas (`tools`) y documentación (`playbook`)**; la tecnología se nota en el nombre y en el archivo de manifiesto de cada carpeta, no en la jerarquía.
+Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo de pieza desplegable (`apps`), código compartido (`packages`), herramientas (`tools`) y documentación (`playbook`)**, con los IDs de infraestructura en `infra.properties`; la tecnología se nota en el nombre y en el archivo de manifiesto de cada carpeta, no en la jerarquía.
 
 ```
 /
 ├─ AGENTS.md                 → contexto para agentes: qué es el repo, comandos, reglas, links a /playbook
 ├─ README.md                 → cómo arrancar (setup, comandos principales)
 ├─ CHANGELOG.md              → una sección por versión; la escribe `npm run release` (sección 8.7)
-├─ package.json              → scripts raíz (dev, build, test, lint, typecheck)
-├─ pnpm-workspace.yaml       → declara apps/* y packages/*
+├─ package.json              → workspaces (apps/*, packages/*), packageManager y scripts raíz (dev, build, test, lint, typecheck, release, db:*)
+├─ package-lock.json         → el lockfile, siempre en la raíz (con pnpm: pnpm-lock.yaml y pnpm-workspace.yaml)
+├─ SETUP_STATUS.md           → registro del arranque guiado (playbook/setup/ARRANQUE_GUIADO.md)
+├─ infra.properties          → IDs de infraestructura, sin secretos (se commitea)
 ├─ turbo.json                → pipeline de tareas y caché
 ├─ tsconfig.base.json        → config TypeScript compartida
 ├─ .editorconfig  .gitignore  .nvmrc  .env.example
@@ -1213,9 +1229,10 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 │  ├─ hooks/                 → scripts de esos hooks
 │  └─ skills/<rol>/SKILL.md  → un skill por rol del equipo
 ├─ .github/
-│  ├─ workflows/             → ci.yml, migrate.yml, release.yml, e2e.yml, docs.yml (plantillas en playbook/setup/plantillas/)
-│  ├─ CODEOWNERS
-│  └─ pull_request_template.md
+│  ├─ workflows/             → ci.yml, migrate.yml, release.yml y e2e.yml (plantillas en playbook/setup/plantillas/)
+│  ├─ CODEOWNERS             → plantilla en playbook/setup/plantillas/
+│  ├─ dependabot.yml         → plantilla en playbook/setup/plantillas/
+│  └─ pull_request_template.md → checklist del PR develop → main (pase a prod)
 ├─ apps/                     → todo lo que se despliega
 │  ├─ site/                  → web institucional (Worker de estáticos)
 │  ├─ backoffice/            → web de gestión con login (Worker de estáticos)
@@ -1226,13 +1243,13 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 ├─ packages/                 → código compartido, no se despliega solo
 │  ├─ core/  db/  auth-guard/  queue/  storage/  ai/  shared/  ui/
 │  └─ config/                → configs compartidas (eslint, tsconfig, tailwind, vitest)
-├─ infra/                    → recursos de Cloudflare/Neon como código y scripts de alta (buckets, colas, Hyperdrive)
 ├─ scripts/                  → release.mjs, upload-preview.sh y verify-deploy.mjs (sección 8; plantillas en playbook/setup/plantillas/)
 ├─ tools/                    → scripts de desarrollo, generadores, seeds, CLIs internas
 └─ playbook/
    ├─ guidelines/            → este documento
    ├─ team/                  → TEAM.md (roles y flujo) y CODE_REVIEW.md
-   ├─ setup/                 → PRIMEROS_PASOS.md, BOOTSTRAP_AGENT.md y la plantilla de estado
+   ├─ setup/                 → arranque guiado (ARRANQUE_GUIADO.md, BOOTSTRAP_AGENT.md, PRIMEROS_PASOS.md), guías de Cloudflare, Neon y CI/CD, plantillas y scripts de alta (buckets, colas, Hyperdrive)
+   ├─ starter/               → el monorepo inicial que se copia en el paso 3.4 (STARTER.md)
    ├─ architecture/          → arquitectura del producto (parte de la plantilla README.md)
    ├─ adr/                   → decisiones (NNNN-titulo.md), plantilla en 0000-plantilla.md
    ├─ business/              → definiciones de negocio y producto (parte de la plantilla README.md)
@@ -1241,7 +1258,7 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 
 **Reglas de estructura:**
 - Toda carpeta en `apps/` y `packages/` tiene: su manifiesto (`package.json`, `pyproject.toml`, etc.), `README.md`, `AGENTS.md` corto, sus tests y, si se despliega, su config (`wrangler.jsonc`).
-- Cada tecnología usa su gestor nativo (pnpm para JS/TS, uv para Python, etc.) pero **todas exponen los mismos comandos** vía Turborepo/scripts: `dev`, `build`, `test`, `lint`, `typecheck`. Un agente nunca tiene que adivinar cómo correr algo.
+- Cada tecnología usa su gestor nativo (npm o pnpm para JS/TS, según el lockfile; uv para Python, etc.) pero **todas exponen los mismos comandos** vía Turborepo/scripts: `dev`, `build`, `test`, `lint`, `typecheck`, y las que se despliegan, además `deploy` y `upload:preview`. Un agente nunca tiene que adivinar cómo correr algo.
 - Una app nunca importa de otra app. Lo compartido va a `packages/`.
 - La base vive entera en `packages/db` y solo la importa el código de servidor (sección 14.8).
 - Los paquetes no dependen de apps. Dependencias entre paquetes en una sola dirección: `shared` ← `core` ← `db` / `ai` / `queue` / `storage` ← `apps`.
@@ -1266,8 +1283,8 @@ apps/api/
 │  │  └─ realtime/       → Durable Objects, si aplica (3.6)
 │  └─ env.d.ts           → tipos de bindings (generados con `wrangler types`)
 ├─ test/                 → tests de rutas y de cada Worker
-├─ wrangler.jsonc        → Worker HTTP (`<app>-api`)
-├─ wrangler.<worker>.jsonc → uno por carpeta de src/workers/ (`<app>-crons`, `<app>-consumers`…)
+├─ wrangler.jsonc        → Worker HTTP (`<producto>-api`)
+├─ wrangler.<worker>.jsonc → uno por carpeta de src/workers/: wrangler.crons.jsonc (`<producto>-crons`), wrangler.consumers.jsonc (`<producto>-consumers`)…
 ├─ package.json
 ├─ README.md  AGENTS.md
 └─ .dev.vars.example
@@ -1298,11 +1315,12 @@ packages/core/
 | Componentes React/Vue | `PascalCase` | `TareaCard.tsx`, `TareaCard.vue` |
 | Variables y funciones | `camelCase`, verbos para funciones | `crearTarea()` |
 | Tipos e interfaces | `PascalCase` | `Tarea`, `CrearTareaInput` |
-| Constantes y env vars | `UPPER_SNAKE_CASE` | `AUTH_ISSUER` |
+| Constantes y env vars | `UPPER_SNAKE_CASE` | `NEON_AUTH_URL` |
 | Tablas y columnas SQL | `snake_case`, tablas en plural | `tareas.workspace_id` |
 | Endpoints | sustantivos en plural, `kebab-case` | `/v1/tareas-recurrentes` |
-| Workers | `<app>-<worker>` (dev es su Preview `dev`: `dev-<app>-<worker>.<subdominio>.workers.dev`) | `<app>-api`, `<app>-crons` |
-| Colas | `<accion>-<recurso>[-dev]` | `procesar-resumenes-dev` |
+| Workers | El `name` del `wrangler.jsonc`, que elige el proyecto (sección 1.2). Ejemplo: `<producto>-<app>`, o solo `<app>` si la cuenta es del producto. Dev es su Preview `dev`: `dev-<worker>.<subdominio>.workers.dev` | `<producto>-api`, `<producto>-crons` |
+| Colas y buckets | `<producto>-<recurso>` en prod y `<producto>-<recurso>-dev` en dev | `<producto>-resumenes-dev`, `<producto>-archivos` |
+| Scripts de cada app | `dev`, `build`, `deploy`, `upload:preview`, `test`, `lint`, `typecheck` | `npm run build -w @<scope>/site` |
 | Ramas | Solo `develop` y `main`. Una rama de trabajo opcional: `feature/`, `fix/`, `chore/` + descripción corta, que se mergea a `develop` sin PR y se borra | `feature/subida-archivos` |
 | Tests | junto al código, `*.test.ts` | `tareas.service.test.ts` |
 
@@ -1322,18 +1340,18 @@ packages/core/
 
 - **Conventional Commits:** `feat(api): agregar filtro por estado (ABC-123)`, `fix(web): ...`, `chore`, `docs`, `test`, `refactor`. El scope es la app o paquete y el commit nombra su issue de Linear. Con esto se calcula la versión y se escribe el changelog (8.7): `feat` sube el minor, `!` o `BREAKING CHANGE` el major, el resto el patch.
 - **Commits chicos y de un solo tema**, directo a `develop` (8.1). El único PR es `develop → main`, lo abre `npm run release` y su título es `release: vX.Y.Z`.
-- **Plantilla de PR** (`.github/pull_request_template.md`):
-  - Qué cambia y por qué.
-  - Cómo se probó (tests agregados).
-  - Migraciones (sí/no, compatibles hacia atrás).
-  - Documentación actualizada (OpenAPI, README/AGENTS.md, ADR).
-  - Riesgos y plan de rollback.
-- **CODEOWNERS** por carpeta. El PR `develop → main` se mergea con **merge commit**, nunca squash ni rebase: `main` y `develop` tienen que compartir historia para que la próxima versión mire solo lo nuevo.
+- **Plantilla del PR `develop → main`** (`.github/pull_request_template.md`): `npm run release` escribe el cuerpo del PR con el changelog y los `Fixes`; la plantilla es corta y sirve de checklist del pase a prod, que la persona revisa antes de mergear:
+  - Checks en verde (`checks`, `release-checks`, `solo-desde-develop` y `e2e` si el proyecto lo tiene).
+  - Migraciones compatibles hacia atrás, o no hay.
+  - Dev probado en esta versión.
+  - Plan de vuelta atrás (8.7).
+- Qué cambia, cómo se probó, docs y riesgos de cada cambio van en su issue, antes del push (`playbook/team/CODE_REVIEW.md`).
+- **CODEOWNERS** por carpeta (plantilla en `playbook/setup/plantillas/.github/CODEOWNERS`). El PR `develop → main` se mergea con **merge commit**, nunca squash ni rebase: `main` y `develop` tienen que compartir historia para que la próxima versión mire solo lo nuevo.
 - Checklist antes de cada push a `develop`: checks locales en verde, tests, docs, sin secretos, revisión por rol hecha. Antes de mergear a `main`: CI verde (`checks`, `release-checks`, `solo-desde-develop`) y la persona responsable de acuerdo.
 
 ### 14.7 Control local antes de cada commit
 
-Para no commitear código roto hay **dos controles**: uno local, en la máquina de quien hace el cambio (persona o agente), y otro en CI. El local es el primero: el cambio se hace, se corren lint, typecheck y tests ahí, y recién si pasan se commitea y se abre el PR. Después GitHub Actions (sección 8.5) vuelve a correr todo como segundo control, y es el que manda para mergear.
+Para no commitear código roto hay **dos controles**: uno local, en la máquina de quien hace el cambio (persona o agente), y otro en CI. El local es el primero: el cambio se hace, se corren lint, typecheck y tests ahí, y recién si pasan se commitea y se pushea a `develop`. Después GitHub Actions (sección 8.5) vuelve a correr todo como segundo control, y es el que manda para pasar a prod.
 
 | Momento | Qué corre | Herramienta |
 |---|---|---|
@@ -1342,12 +1360,12 @@ Para no commitear código roto hay **dos controles**: uno local, en la máquina 
 | Antes de que un agente dé por terminado un cambio | Lint, typecheck y tests de lo afectado; si fallan, el agente sigue hasta arreglarlo | Hook `Stop` de Claude Code |
 | Cuando un agente intenta saltear los hooks | Bloquea `--no-verify`, `git commit -n` y `HUSKY=0` | Hook `PreToolUse` de Claude Code |
 | Al commitear en `main` o pushear a `main` | Lo rechaza: `main` solo cambia por el PR `develop → main` | Husky (`pre-commit` y `pre-push`) + `permissions.deny` de `.claude/settings.json` para `git push … main` |
-| En cada PR | Todo de nuevo, completo | GitHub Actions (checks obligatorios) |
+| En cada push a `develop` y en el PR `develop → main` | Todo de nuevo: lo afectado en el push, todo el monorepo en el PR a `main` | GitHub Actions (`ci.yml`) |
 
 **Archivos que vienen con el playbook**
 - `.husky/pre-commit` y `.husky/pre-push`: los hooks de git.
-- `.claude/settings.json` con dos hooks de Claude Code (vale para todos los que abran el repo con Claude Code):
-  - `Stop` → `.claude/hooks/checks-antes-de-terminar.sh`: si hay cambios, corre `pnpm turbo run lint typecheck test --filter=...[origin/develop]`; si falla, sale con código 2 y Claude Code no deja terminar y le pasa el error al agente. Para no entrar en bucle, si ya bloqueó una vez en ese turno (`stop_hook_active`), deja pasar.
+- `.claude/settings.json` con dos hooks de Claude Code y un `permissions.deny` que les prohíbe a los agentes `git push … main` (vale para todos los que abran el repo con Claude Code):
+  - `Stop` → `.claude/hooks/checks-antes-de-terminar.sh`: si hay cambios, corre lint, typecheck y tests de lo afectado con Turborepo (`turbo run lint typecheck test --filter=...[origin/develop]`); si falla, sale con código 2 y Claude Code no deja terminar y le pasa el error al agente. Para no entrar en bucle, si ya bloqueó una vez en ese turno (`stop_hook_active`), deja pasar.
   - `PreToolUse` sobre `Bash` → `.claude/hooks/bloquear-no-verify.sh`: si el comando saltea los hooks, sale con código 2 y Claude Code bloquea el comando.
 
 **Configuración en el `package.json` raíz**
@@ -1360,15 +1378,15 @@ Para no commitear código roto hay **dos controles**: uno local, en la máquina 
   }
 }
 ```
-- Se instala con `pnpm add -D husky lint-staged` en la raíz. El script `prepare` instala los hooks solo en cada `pnpm install`, así que nadie tiene que acordarse. El `|| true` es obligatorio: Workers Builds instala desde `apps/<app>`, donde husky no está, y sin él el install corta con `husky: not found` y fallan los builds de todas las apps.
+- Se instala con `npm install -D husky lint-staged` en la raíz (con pnpm, `pnpm add -D husky lint-staged`). El script `prepare` instala los hooks solo en cada `npm install`, así que nadie tiene que acordarse. El `|| true` es obligatorio: Workers Builds instala desde `apps/<app>`, donde husky no está, y sin él el install corta con `husky: not found` y fallan los builds de todas las apps.
 - Comprobar que quedaron instalados: `git config core.hooksPath` dice `.husky/_`. Si no dice nada, los hooks no corren aunque `.husky/` exista.
 - Local y CI usan la **misma forma** de correr solo lo afectado: el filtro de Turborepo `--filter=...[<rama base>]` (sección 8.5). En local la base es `origin/develop` (lo que todavía no se subió); en CI es el commit anterior del push o la rama destino del PR.
 - Alternativa equivalente: **lefthook**, si el proyecto prefiere un solo archivo de configuración. Se elige uno, no los dos.
 
 **Reglas**
-- Nunca se commitea con checks en rojo, ni se usa `--no-verify` ni `HUSKY=0`. Si un hook falla, se arregla la causa; si el hook está mal, se arregla el hook en un PR aparte.
+- Nunca se commitea con checks en rojo, ni se usa `--no-verify` ni `HUSKY=0`. Si un hook falla, se arregla la causa; si el hook está mal, se arregla el hook en un commit aparte.
 - Los hooks tienen que ser rápidos: el commit corre solo sobre lo tocado, y lo lento (tests) va al push. Si un hook tarda más de un minuto, se revisa.
-- El control local no reemplaza al CI: los checks de GitHub Actions siguen siendo obligatorios para mergear.
+- El control local no reemplaza al CI: los checks de GitHub Actions siguen siendo obligatorios para pasar a prod.
 
 ### 14.8 El paquete de la base de datos (`packages/db`)
 
@@ -1474,19 +1492,19 @@ export default defineConfig({
 | `db:seed` | `tsx seeds/index.ts` | Carga los seeds (solo dev y ramas personales) |
 | `test`, `lint`, `typecheck` | los estándar | Igual que cualquier paquete (sección 14.1) |
 
-El `package.json` raíz los expone para no tener que entrar a la carpeta: `"db:migrate": "pnpm --filter @<scope>/db db:migrate"`, y lo mismo con `db:generate`, `db:seed` y `db:studio` (con npm: `npm run db:migrate -w @<scope>/db`).
+El `package.json` raíz los expone para no tener que entrar a la carpeta: `"db:migrate": "npm run db:migrate -w @<scope>/db"`, y lo mismo con `db:generate`, `db:seed` y `db:studio` (con pnpm: `pnpm --filter @<scope>/db db:migrate`).
 
 **Cómo se hace y se aplica una migración.**
-1. Se cambia el esquema en `src/schema/` y se corre `pnpm db:generate` (o `pnpm --filter @<scope>/db db:custom --name rls_tareas` para SQL a mano). Las políticas RLS de una tabla nueva van en la misma migración o en la siguiente del mismo cambio (sección 7.1).
-2. **Contra dev, en local:** `pnpm db:migrate` aplica a la rama de `packages/db/.env.local`, que es la rama personal o la de dev (sección 15.2). Se prueba ahí.
+1. Se cambia el esquema en `src/schema/` y se corre `npm run db:generate` (o `npm run db:custom -w @<scope>/db -- --name rls_tareas` para SQL a mano). Las políticas RLS de una tabla nueva van en la misma migración o en la siguiente del mismo cambio (sección 7.1).
+2. **Contra dev, en local:** `npm run db:migrate` aplica a la rama de `packages/db/.env.local`, que es la rama personal o la de dev (sección 15.2). Se prueba ahí.
 3. **Dev, al pushear a `develop`:** `migrate.yml` corre `db:migrate` con el secreto `DATABASE_URL_MIGRATIONS` del Environment `dev` (sección 8.5).
 4. **Prod, al mergear a `main`:** `release.yml` las aplica con el Environment `prod` (que solo acepta `main`) antes de crear el tag (8.7). **Nunca se migra prod desde una máquina:** la URL de prod no existe fuera del secreto de GitHub.
-5. Toda migración es compatible hacia atrás (sección 8.2) y un archivo ya mergeado no se edita: si hay que corregir, va una migración nueva.
+5. Toda migración es compatible hacia atrás (sección 8.2) y un archivo ya pusheado a `develop` no se edita: si hay que corregir, va una migración nueva.
 
 **Los archivos del CLI de Neon.** `neon init` (y `neon link`) se corre **desde `packages/db`**, no desde la raíz, así sus archivos quedan con la base:
-- `.neon`: el contexto local (organización, proyecto y rama fijada). Apunta al proyecto de **dev** (`neon init --project-id <proyecto de dev> --branch dev`): en la máquina no hay credenciales de prod. Es de cada máquina: va en `.gitignore`. El CLI lo busca hacia arriba, así que los comandos `neon` funcionan desde `packages/db` y sus subcarpetas; desde la raíz, se corren con `cd packages/db` o `pnpm --filter @<scope>/db exec neon …`.
-- `neon.ts`: la política de Neon como código (servicios como Auth o Data API y la configuración de cada rama), que se aplica con `neon deploy`: sin más flags va al proyecto de `.neon` (dev); a prod, solo con `neon deploy --project-id <proyecto de prod> --no-env-pull`, para que las URLs de prod no se escriban en `.env.local` (así se hizo en un proyecto real; verificar los flags con `neon deploy --help`). En ese proyecto, `neon.ts` dejó la rama principal sin vencimiento y las demás con 7 días. No tiene secretos: **se commitea**, porque describe la base igual que las migraciones. Tiene que estar al lado de `.neon`: el CLI no lo busca en carpetas superiores.
-- `.env.local`: `neon env pull` escribe `DATABASE_URL` (con pooler) y `DATABASE_URL_UNPOOLED` (directa), de dev y con el rol dueño de la base: sirven para las migraciones y los seeds en local, **no** para Hyperdrive, que va con `app_user` (sección 8.2). Va en `.gitignore`. Lo usan `drizzle.config.ts` y los seeds; los Workers no, porque en local se conectan por Hyperdrive con `localConnectionString` (sección 15.3).
+- `.neon`: el contexto local (organización, proyecto y rama fijada). Apunta al proyecto de **dev** (`neon init --project-id <proyecto de dev> --branch dev`): en la máquina no hay credenciales de prod. Es de cada máquina: va en `.gitignore`. El CLI lo busca hacia arriba, así que los comandos `neon` funcionan desde `packages/db` y sus subcarpetas; desde la raíz, se corren con `cd packages/db`.
+- `neon.ts`: la política de Neon como código (servicios como Auth o Data API y la configuración de cada rama), que se aplica con `neon deploy`: sin más flags va al proyecto de `.neon` (dev); a prod, solo con `neon deploy --project-id <proyecto de prod> --no-env-pull`, para que las URLs de prod no se escriban en `.env.local` (probado en campo; verificar los flags con `neon deploy --help`). El ejemplo de `playbook/setup/BASE_DE_DATOS.md` deja la rama principal sin vencimiento y las demás con 7 días. No tiene secretos: **se commitea**, porque describe la base igual que las migraciones. Tiene que estar al lado de `.neon`: el CLI no lo busca en carpetas superiores.
+- `.env.local`: `neon env pull` escribe `DATABASE_URL` (con pooler) y `DATABASE_URL_UNPOOLED` (directa), de dev y con el rol dueño de la base: sirven para las migraciones y los seeds en local, **no** para Hyperdrive, que va con `app_user` (sección 8.2). Va en `.gitignore`. Lo usan `drizzle.config.ts` y los seeds; los Workers no: en local la api toma esa URL por la variable `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` (sección 15.3).
 - Las dependencias que agrega `neon init` (`@neon/config`, `@neon/env`) quedan en el `package.json` de `packages/db`, no en el de la raíz.
 - El `.gitignore` de la raíz lleva `.neon` y `.env.local` **sin barra al principio**, para que tapen esos archivos en cualquier carpeta. `.env.local` de la raíz sigue siendo solo para el token de Cloudflare del modo automatizado (`playbook/setup/CLOUDFLARE_AUTOMATIZADO.md`); las URLs de la base van en el de `packages/db`.
 
@@ -1499,52 +1517,55 @@ El `package.json` raíz los expone para no tener que entrar a la carpeta: `"db:m
 
 ## 15. Desarrollo local
 
-**Objetivo: clonar el repo y tener todo corriendo con un solo comando**, sin tocar datos ni secretos de prod.
+**Objetivo: clonar el repo y tener todo corriendo con pocos comandos**, sin tocar datos ni secretos de prod. Lo de la base sigue la sección 14.8 y el ejemplo armado de `playbook/setup/BASE_DE_DATOS.md`, sección 7.
 
 ### 15.1 Requisitos
 
-- Node (versión en `.nvmrc`), pnpm, Wrangler (como dependencia del repo, no global), Git. Para otras tecnologías, su gestor (ej. uv para Python).
-- Cuenta de Cloudflare y acceso al proyecto de Neon de **dev**. Nunca credenciales de prod en la máquina.
+- Node (versión en `.nvmrc`), npm (o pnpm, si el lockfile del repo es de pnpm), Git y el CLI de Neon (`neon`). Wrangler va como dependencia del repo, no global. Para otras tecnologías, su gestor (ej. uv para Python).
+- Acceso al proyecto de Neon de **dev**. Nunca credenciales de prod en la máquina.
 
 ### 15.2 Primer arranque
 
 ```bash
 git clone <repo> && cd <repo>
-pnpm install
-pnpm setup:local      # copia .dev.vars.example → .dev.vars y .env.example → .env.local en cada app
-pnpm db:branch        # crea un branch personal de Neon a partir de dev (ej. dev-<usuario>)
-pnpm db:migrate       # aplica migraciones al branch personal
-pnpm db:seed          # carga datos de prueba
-pnpm dev              # levanta frontend + todos los Workers en paralelo (Turborepo)
+npm install                  # también instala los hooks de git (prepare: husky || true)
+cd packages/db               # una vez por máquina: vincular con el proyecto de Neon de DEV
+neon init -y --no-agent-setup --org-id <org> --project-id <proyecto de dev> --branch dev --services postgres --package-manager npm
+neon env pull                # escribe packages/db/.env.local (en .gitignore)
+cd ../..
+npm run db:migrate           # migraciones contra la rama de packages/db/.env.local
+npm run db:seed              # datos de prueba
+npm run dev                  # levanta los frontends y la api (Turborepo)
 ```
 
-- Los scripts `setup:local`, `db:branch`, `db:migrate`, `db:seed` y `dev` viven en `tools/` y se exponen en el `package.json` raíz.
-- `pnpm dev --filter <app>` levanta solo una app y sus dependencias.
+- Los scripts `db:*` viven en `packages/db` y el `package.json` raíz los expone (sección 14.8).
+- `npm run dev -w @<scope>/<app>` levanta una sola app.
+- La base local es la rama `dev` de Neon. Si alguien necesita aislarse (una migración que rompe), usa una rama personal creada desde dev y la borra al terminar; cómo apuntar `.env.local` a esa rama **(verificar con `neon env pull --help`)**.
 
 ### 15.3 Cómo corre cada pieza en local
 
 | Pieza | Local |
 |---|---|
-| Frontend | `vite dev`, apuntando a la API local (`VITE_API_URL=http://localhost:8787`) |
-| Workers | `wrangler dev` (runtime real de Workers con Miniflare); un puerto por Worker, o rutas detrás de un Worker gateway local |
-| Service Bindings | Se resuelven entre los `wrangler dev` que corren en la misma máquina |
-| Base de datos | **Branch personal de Neon** creado desde dev (aislado, se puede resetear). Hyperdrive en local usa `localConnectionString` hacia ese branch |
+| Frontend | `vite dev`. Fuera de Workers Builds, `VITE_APP_ENV` es `local` y el frontend apunta a la API local (`http://localhost:8787`) (sección 8.4) |
+| api | `npm run dev -w @<scope>/api` corre `scripts/dev.mjs`: `wrangler dev` con `APP_ENV=local` y la conexión de la base por variable (`BASE_DE_DATOS.md`, sección 7). `GET /health` responde `"env":"local"` |
+| Otros Workers | `wrangler dev -c wrangler.<worker>.jsonc`, un puerto por Worker. Los Service Bindings se resuelven entre los `wrangler dev` que corren en la misma máquina |
+| Base de datos | `wrangler dev` no usa el Hyperdrive real: toma la conexión de `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` (`CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING>`), con la URL directa de `packages/db/.env.local`, o sea dev |
 | R2 y Colas | Simulados localmente por Wrangler (datos en `.wrangler/state`, se borran sin riesgo) |
 | Crons | Se disparan a mano: `curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"` (con `wrangler dev --test-scheduled`) |
-| Auth | Worker de auth local con claves de firma de desarrollo; usuarios de prueba creados por el seed |
-| Sentry | Desactivado o con `environment: local` |
+| Auth | Neon Auth del proyecto de **dev**, con `allow_localhost` activado solo en dev (`playbook/setup/WRANGLER_Y_NEON.md`, sección 2.1). No hay un Worker de auth propio; los usuarios de prueba son los de dev |
+| Sentry | No se inicializa en local |
 | Modelos de IA | Mock por defecto; llamada real solo con una variable explícita y la key de dev |
 
 ### 15.4 Datos de prueba
 
-- Seeds en `/packages/db/seeds`, deterministas y versionados: workspaces, usuarios (uno por rol) y datos de ejemplo.
-- `pnpm db:reset` borra y recrea el branch personal desde dev, aplica migraciones y seeds.
+- Seeds en `/packages/db/seeds`, deterministas y versionados: workspaces, usuarios (uno por rol) y datos de ejemplo. Se cargan con `npm run db:seed`.
+- Los tests con base usan una rama efímera creada desde dev (`npm run test:db`, sección 10).
 - **Nunca se copian datos de prod a local ni a dev.**
 
 ### 15.5 Reglas
 
 - `.dev.vars`, `.env.local` y `.neon` están en `.gitignore`; solo se commitean los `.example` con los nombres.
-- Los branches personales de Neon se borran cuando no se usan (`pnpm db:branch:delete`).
+- Las ramas personales de Neon se borran cuando no se usan.
 - Lo que funciona en local tiene que funcionar igual en dev: si algo requiere un paso manual, se automatiza en `tools/` y se documenta en el README.
 
 ---
@@ -1571,11 +1592,11 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 18. Todo cambio sale documentado: rutas en OpenAPI vía zod, TSDoc en funciones públicas, README/AGENTS.md actualizados y ADR si hubo una decisión de producto o de arquitectura (regla 27).
 19. Toda llamada a un modelo de IA pasa por `/packages/ai` y AI Gateway, registra su uso y respeta la cuota; lo que no es interactivo va por cola.
 20. Respetar la estructura de carpetas, nombres y Conventional Commits de la sección 14; toda app o paquete nuevo nace con README, AGENTS.md, tests y los comandos estándar.
-21. Todo lo nuevo tiene que poder levantarse en local con `pnpm dev`; si necesita un paso manual, se automatiza en `tools/`.
+21. Todo lo nuevo tiene que poder levantarse en local con `npm run dev`; si necesita un paso manual, se automatiza en `tools/`.
 22. Ante una pieza nueva de infraestructura o un cambio a estas guías: proponer y esperar aprobación.
 23. Elegir el modelo según la sección 17: entender con un nivel alto, implementar en piezas chicas con el nivel más liviano que alcance, y escalar ante fallas o ambigüedad.
-24. Todo trabajo vive en un issue de Linear (sección 18): se toma solo si está en Listo, la rama y el PR llevan su ID, y al cerrar se deja el comentario de cierre con PR, resumen, nivel de modelo y tiempo. Excepción: los arreglos rápidos pedidos directo al agente (sección 18.3). Toda sesión de trabajo deja sus comentarios `⏱ Tiempo` en el issue a medida que avanza, uno por tramo, no solo al final (sección 18.3).
-25. La documentación pública (manuales, ayuda, API pública) va en Notion y la interna en el repo (sección 12.1). Todo cambio visible para el usuario o al contrato de la API sale con su página de Notion actualizada, y Notion nunca contradice la spec OpenAPI.
+24. Todo trabajo vive en un issue de Linear (sección 18): se toma solo si está en Listo, cada commit lleva su ID, y al cerrar se deja el comentario de cierre con commits, resumen y nivel de modelo. Excepción: los arreglos rápidos pedidos directo al agente (sección 18.3). Si el proyecto registra tiempo (recomendado si se facturan horas), la sesión deja sus comentarios `⏱ Tiempo` en el issue a medida que avanza, uno por tramo, no solo al final (sección 18.3).
+25. La documentación pública (manuales, ayuda, API pública) va en Notion (recomendado) y la interna en el repo (sección 12.1). Todo cambio visible para el usuario o al contrato de la API sale con su página de Notion actualizada, y Notion nunca contradice la spec OpenAPI.
 26. Los specs de producto y técnicos los escriben el PO y el Arquitecto en nivel Máximo, cuando se los pide, como documentos de Linear vinculados al project o issue (sección 18.7). La persona solo los revisa y aprueba.
 27. Todo cambio de definición de producto o de arquitectura deja un ADR en `playbook/adr/` (sección 12.2), creado o actualizado en el mismo commit que aplica el cambio, aunque el spec ya esté en Linear. El ADR enlaza el spec o issue de Linear, y el spec enlaza el ADR.
 28. Nunca commitear sin lint, typecheck y tests en verde en local (sección 14.7). No usar `--no-verify` ni `HUSKY=0`: si un hook falla, se arregla la causa. Antes de dar por terminado un cambio, los checks locales tienen que pasar.
@@ -1602,7 +1623,7 @@ Qué modelo usa cada rol y en qué fase del trabajo. Se definen **niveles**, no 
 2. **El que planifica corta en piezas chicas.** El plan entrega tareas acotadas, con contexto, archivos y criterios de “terminado”, para que un modelo más simple las pueda implementar.
 3. **Se empieza liviano y se escala.** Cada pieza arranca en el nivel más bajo que razonablemente la resuelve. Se sube un nivel si falla dos veces, si aparece ambigüedad o si la pieza resultó tocar estructura o seguridad.
 4. **La revisión no baja de nivel.** El code review usa al menos el mismo nivel que la implementación; seguridad y cambios de esquema o auth se revisan en nivel Máximo.
-5. **Se registra.** El PR indica qué nivel se usó en implementación y revisión cuando se salió del default de esta tabla.
+5. **Se registra.** El comentario de cierre del issue indica qué nivel se usó en implementación y revisión cuando se salió del default de esta tabla.
 
 ### 17.3 Default por rol y fase
 
@@ -1617,7 +1638,7 @@ Qué modelo usa cada rol y en qué fase del trabajo. Se definen **niveles**, no 
 | QA | Estándar (estrategia de pruebas) | Liviano (casos y tests e2e) | Estándar (verificación de criterios) |
 | Revisor de Seguridad | — | — | Máximo |
 | DevOps | Estándar (pipelines, entornos) | Liviano (configs, runbooks) | Estándar |
-| Code Reviewer | — | — | Estándar · Máximo (PRs grandes o de estructura) |
+| Code Reviewer | — | — | Estándar · Máximo (cambios grandes o de estructura) |
 
 ---
 
@@ -1625,7 +1646,7 @@ Qué modelo usa cada rol y en qué fase del trabajo. Se definen **niveles**, no 
 
 La configuración paso a paso (workspace, estados, labels, GitHub, Sentry y MCP) está en `playbook/setup/PRIMEROS_PASOS.md`.
 
-Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué estado está, qué PR lo resolvió y cuánto llevó. Está pensado para una empresa de una sola persona o un equipo muy chico: la persona responsable del producto decide y aprueba, y los “miembros del equipo” son los 10 roles de `playbook/team/TEAM.md`, ejecutados por agentes. Si algo no quedó en un ticket, no pasó.
+Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué estado está, qué commits lo resolvieron y en qué versión llegó a prod. Está pensado para una empresa de una sola persona o un equipo muy chico: la persona responsable del producto decide y aprueba, y los “miembros del equipo” son los 10 roles de `playbook/team/TEAM.md`, ejecutados por agentes. Si algo no quedó en un ticket, no pasó.
 
 > Capacidades de Linear y Sentry verificadas en su documentación en diciembre de 2026. Lo marcado **(verificar)** no se confirmó y se revisa antes de depender de eso.
 
@@ -1633,7 +1654,7 @@ Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué e
 
 | Pieza de Linear | Cómo se usa acá |
 |---|---|
-| **Workspace** | **Uno por proyecto independiente** (un producto propio, un cliente, un emprendimiento aparte). Cada uno arranca en el plan Free y se factura por separado. |
+| **Workspace** | Recomendado: **uno por proyecto independiente** (un producto propio, un cliente, un emprendimiento aparte), para que cada uno quede limpio y se pueda entregar o cerrar solo. Cada uno arranca en el plan Free y se factura por separado. |
 | **Teams** | Uno solo por workspace. Los roles **no** son teams: se marcan con labels `rol:*`, porque un issue pertenece a un solo team. |
 | **Repos** | Un workspace puede conectar varios repos y organizaciones de GitHub (por ejemplo front y back separados). |
 | **Projects** | Una feature o épica con objetivo y fecha (ej. “Onboarding v1”). Agrupa los issues de todos los roles que la construyen y guarda sus specs (18.7). El trabajo que no es de una feature (CI, infraestructura, deuda técnica, el issue semanal de ajustes rápidos) no lleva project: va suelto en el team, con su label `tipo:` (18.5). |
@@ -1641,31 +1662,45 @@ Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué e
 | **Triage** | Bandeja de entrada de todo lo que llega de afuera del flujo: ideas sueltas, pedidos y bugs de Sentry. Nada se trabaja desde Triage. |
 | **Vistas** | Tres vistas estándar de workspace, **Product development**, **User reports** e **Incidentes** (18.9). Además, las que sumen valor: por `rol:*`, Triage, lo que espera aprobación humana y por *Delegate* para ver lo que tiene cada agente. |
 
-**Por qué un workspace por proyecto.** Los proyectos independientes no comparten personas, specs ni tablero, así que separarlos mantiene cada uno limpio y deja crecer o cerrar uno sin tocar a los otros. Lo que se resigna:
+**Por qué se recomienda un workspace por proyecto.** Los proyectos independientes no comparten personas, specs ni tablero, así que separarlos mantiene cada uno limpio y deja crecer o cerrar uno sin tocar a los otros. Lo que se resigna:
 - No hay un tablero unificado entre workspaces: cada proyecto se mira en el suyo.
 - Los planes pagos son por workspace (Linear factura los usuarios de cada workspace): si dos proyectos necesitan plan pago, se pagan los dos.
 - Una organización de GitHub se puede conectar a **un solo** workspace de Linear (verificado). Los repos de proyectos distintos tienen que vivir en organizaciones de GitHub distintas. Cómo aplica esto a repos de una cuenta personal de GitHub **(verificar)**.
 - Si más adelante dos proyectos se juntan, se migran a un mismo workspace.
 
-Plan: el Free alcanza para arrancar (miembros ilimitados, 2 teams, hasta 250 issues, plataforma de agentes y acceso por MCP). Si cada pieza de trabajo es un ticket, el límite de 250 issues se llena rápido: pasar a un plan pago cuando se acerque. Si los issues archivados cuentan para ese límite **(verificar)**.
+Plan: el Free alcanza para arrancar (miembros ilimitados, 2 teams, hasta 250 issues, plataforma de agentes y acceso por MCP). Este proceso genera muchos issues (cada pieza es un ticket, más los incidentes y los reportes), así que el límite de 250 se llena rápido: archivar los cerrados y pasar a un plan pago cuando se acerque. Si los issues archivados cuentan para ese límite **(verificar)**.
 
 ### 18.2 Estados del flujo
 
-El team configura estos estados (Linear permite estados propios por team, dentro de sus categorías). En Linear se crean con su nombre en inglés (segunda columna), el mismo que usan los diagramas del README; en estos documentos se nombran en español.
+El team configura estos estados (Linear permite estados propios por team, dentro de sus categorías).
 
-| Estado | Nombre en Linear | Categoría en Linear | Quién lo mueve | Qué significa | Nivel de modelo (sección 17) |
-|---|---|---|---|---|---|
-| Triage | `Triage` | Triage | Entra solo | Llegó algo y nadie lo miró. | — |
-| Idea | `Backlog` | Backlog | PO | Se aceptó mirarlo, todavía sin definir. | — |
-| En refinamiento | `Refinement` | Backlog | PO (+ UX/UI y Arquitecto si hace falta) | Se escribe el spec en Linear (18.7), con criterios de aceptación, diseño y plan, y se corta en piezas chicas. | Máximo |
-| **Listo** | `Todo` | Unstarted | **Humano** (aprobación) | Definido y aprobado: un agente lo puede tomar. | — |
-| En curso | `In Progress` | Started | El rol que lo toma | Se está implementando, con commits locales sobre `develop` (8.1). | Liviano, se escala si falla |
-| En revisión | `In Review` | Started | El autor, al pedir la revisión | Checks locales en verde y code review por rol del diff, antes del push (CODE_REVIEW.md). | Igual o mayor que el de implementación |
-| En QA | `In QA` | Started | El autor, al pushear a `develop` | Desplegado en dev; QA verifica criterios. | Estándar / Liviano |
-| Hecho | `Done` | Completed | PO tras verificar QA, o el merge del PR `develop → main` que lo lleva | Criterios cumplidos. Llega a prod con el siguiente `develop → main`. | — |
-| Descartado | `Canceled` | Canceled | **Humano** | No se hace. Se deja el motivo en un comentario. | — |
+**Nombres.** En estos documentos los estados se nombran en español; en Linear se crean con el nombre en inglés, que es el que lee y escribe el agente por MCP y el que usan los diagramas del README. Siempre es esta equivalencia:
 
-Automatizaciones con GitHub (verificado): un issue se vincula a un PR por su ID en el nombre de la rama, en el título o descripción del PR o en un commit con palabra mágica (`Fixes ABC-123`). Las reglas se cambian por team en *Settings → Issues → Rules → Pull request and commit automations*, y Linear tiene reglas por rama destino (verificado). Como a `develop` se sube sin PR (8.1), no hay regla de merge que mueva a **En revisión** ni a **En QA**: esos dos estados los mueve el agente con el MCP de Linear (o la persona). Si una regla de commits de Linear lo hace sola en la rama por defecto **(verificar)**, se configura así. La regla que sí se configura es la del PR `develop → main`: `npm run release` lista en él `Fixes ABC-123` por cada issue que lleva, y su merge a `main` los pasa a **Hecho**. No se usan issues de GitHub: Linear es la fuente única, y GitHub se conecta solo para vincular ramas, commits y PRs. Cómo conectarlo paso a paso está en `playbook/setup/PRIMEROS_PASOS.md`, paso 4.
+| En los docs | En Linear | Categoría en Linear |
+|---|---|---|
+| Triage | `Triage` | Triage |
+| Idea | `Backlog` | Backlog |
+| En refinamiento | `Refinement` | Backlog |
+| Listo | `Todo` | Unstarted |
+| En curso | `In Progress` | Started |
+| En revisión | `In Review` | Started |
+| En QA | `In QA` | Started |
+| Hecho | `Done` | Completed |
+| Descartado | `Canceled` | Canceled |
+
+| Estado | Quién lo mueve | Qué significa | Nivel de modelo (sección 17) |
+|---|---|---|---|
+| Triage | Entra solo | Llegó algo y nadie lo miró. | — |
+| Idea | PO | Se aceptó mirarlo, todavía sin definir. | — |
+| En refinamiento | PO (+ UX/UI y Arquitecto si hace falta) | Se escribe el spec en Linear (18.7), con criterios de aceptación, diseño y plan, y se corta en piezas chicas. | Máximo |
+| **Listo** | **Humano** (aprobación) | Definido y aprobado: un agente lo puede tomar. | — |
+| En curso | El agente que lo toma, con el MCP | Se está implementando, con commits locales sobre `develop` (8.1). | Liviano, se escala si falla |
+| En revisión | El agente autor, con el MCP, al pedir la revisión | Checks locales en verde y code review por rol del diff, antes del push (CODE_REVIEW.md). | Igual o mayor que el de implementación |
+| En QA | El agente autor, con el MCP, al pushear a `develop` | Desplegado en dev; QA verifica los criterios y el PO acepta. Aceptado, sigue acá hasta llegar a prod, con el comentario de aceptación del PO. | Estándar / Liviano |
+| Hecho | La integración de GitHub, con el merge del PR `develop → main` que lo lleva (`Fixes ABC-123`) | **En prod.** Nadie lo mueve a mano antes del merge a `main`. | — |
+| Descartado | **Humano** | No se hace. Se deja el motivo en un comentario. | — |
+
+Automatizaciones con GitHub (verificado): un issue se vincula a un PR por su ID en el nombre de la rama, en el título o descripción del PR o en un commit con palabra mágica (`Fixes ABC-123`). Las reglas se cambian por team en *Settings → Issues → Rules → Pull request and commit automations*, y Linear tiene reglas por rama destino (verificado). Como a `develop` se sube sin PR (8.1), no hay regla de merge que mueva a **En revisión** ni a **En QA**: esos dos estados los mueve el agente con el MCP de Linear (o la persona). Si una regla de commits de Linear lo hace sola en la rama por defecto **(verificar)**, se configura así. La regla que sí se configura es la del PR `develop → main`: `npm run release` lista en él `Fixes ABC-123` por cada issue que lleva, y su merge a `main` los pasa a **Hecho**. No se usan issues de GitHub: Linear es la fuente única, y GitHub se conecta solo para vincular commits y el PR `develop → main`. Cómo conectarlo paso a paso está en `playbook/setup/PRIMEROS_PASOS.md`, paso 4.
 
 ### 18.3 Cómo un agente toma y cierra un ticket
 
@@ -1673,7 +1708,7 @@ Automatizaciones con GitHub (verificado): un issue se vincula a un PR por su ID 
 2. Al tomarlo: lo mueve a **En curso** y se lo asigna o delega. Trabaja sobre `develop`; cada commit nombra el issue (`feat(api): login (ABC-123)`).
 3. Si el issue es grande, no lo implementa entero: crea sub-issues chicos y vuelve a dejar el padre en refinamiento.
 4. Si aparece ambigüedad de producto, comenta y lo devuelve al PO; si es estructural, al Arquitecto. No adivina.
-5. Con los checks locales en verde, lo pasa a **En revisión** y pide el code review por rol del diff (CODE_REVIEW.md). Aprobado, pushea a `develop` y lo pasa a **En QA**. Al pasar a prod, el PR `develop → main` lo lleva con `Fixes ABC-123`.
+5. Con los checks locales en verde, lo pasa a **En revisión** y pide el code review por rol del diff (CODE_REVIEW.md). Aprobado, pushea a `develop` y lo pasa a **En QA**. QA verifica en dev y el PO acepta; el issue sigue en En QA hasta que el PR `develop → main` lo lleva con `Fixes ABC-123` y su merge lo pasa a **Hecho**.
 6. Al terminar su parte deja un **comentario de cierre** en el issue:
 
 ```
@@ -1681,25 +1716,25 @@ Cierre · rol: <rol> · modelo: <Máximo | Estándar | Liviano>
 Qué se hizo: <2-3 líneas>
 Commits: <hashes en develop>
 Tests: <qué se agregó o corrió>
-Tiempo: <inicio> → <fin> (<duración>)
+Tiempo: <inicio> → <fin> (<duración>)   ← si el proyecto registra tiempo
 Pendiente / riesgos: <o "nada">
 ```
 
 Linear guarda la fecha de cada cambio de estado, así que el tiempo real se puede reconstruir del historial del issue; el comentario lo deja legible sin abrirlo. Linear no tiene registro de horas propio **(verificar)**: el tiempo se informa en el comentario.
 
-**Registro de tiempo.** El tiempo se registra sobre la marcha, no solo al final. Cada vez que el agente cierra un avance sobre un issue (un commit, un paso del issue) o lleva más o menos una hora de trabajo, venga el pedido de Claude Code o de Linear, deja en el issue un comentario de una línea con el tiempo de ese tramo:
+**Registro de tiempo (recomendado si facturás horas o querés saber cuánto cuesta cada feature).** Si el proyecto lo adopta, el tiempo se registra sobre la marcha, no solo al final. Cada vez que el agente cierra un avance sobre un issue (un commit, un paso del issue) o lleva más o menos una hora de trabajo, venga el pedido de Claude Code o de Linear, deja en el issue un comentario de una línea con el tiempo de ese tramo:
 
 ```
 ⏱ Tiempo: 40m · sesión del AAAA-MM-DD · rol: <rol> · <qué se hizo en ese tramo>
 ```
 
-Cada tramo se mide desde el comentario anterior (o desde que empezó la sesión) hasta ese momento: si la sesión se corta sin aviso, lo hecho ya quedó registrado, y nada se cuenta dos veces. Los arreglos rápidos sin issue llevan el mismo dato al final de su línea en el issue semanal, anotada a medida que se hacen. **Reporte mensual:** un agente busca con el MCP de Linear los comentarios `⏱ Tiempo` del mes (y las líneas del issue semanal), los suma por proyecto y por rol, y publica el total como documento de Linear “Reporte de horas – AAAA-MM”.
+Cada tramo se mide desde el comentario anterior (o desde que empezó la sesión) hasta ese momento: si la sesión se corta sin aviso, lo hecho ya quedó registrado, y nada se cuenta dos veces. Los arreglos rápidos sin issue llevan el mismo dato al final de su línea en el issue semanal, anotada a medida que se hacen. **Reporte mensual de horas** (si se registra tiempo): un agente busca con el MCP de Linear los comentarios `⏱ Tiempo` del mes (y las líneas del issue semanal), los suma por proyecto y por rol, y publica el total como documento de Linear “Reporte de horas – AAAA-MM”.
 
 **Arreglos rápidos sin issue.** Si se pide un ajuste o arreglo rápido directo al agente, sin issue, se anota a medida que se hace en un único issue semanal de ajustes rápidos, suelto en el team y sin project (label `tipo:chore`): una línea por cambio con su commit, agrupadas por tema.
 
 Cómo trabaja el agente con Linear:
 - **Local (default):** Claude Code corriendo en la máquina propia, con el servidor MCP de Linear conectado, lee el issue, cambia estados y comenta. Lo que hace queda a nombre de la cuenta con la que se conectó el MCP; por eso el comentario de cierre siempre dice el rol. El servidor es el `linear` del `.mcp.json` del repo, autenticado en el workspace del proyecto; el conector de Linear de claude.ai admite un solo workspace por cuenta, así que no se usa para el proyecto. Antes de escribir en Linear, el agente confirma con `get_workspace` que está en el workspace de `linear.workspace` (`infra.properties`); si no coincide, no escribe y avisa.
-- **En la nube (desactivado por defecto):** Linear tiene un agente de código propio y agentes de terceros que pueden tomar un issue y abrir el PR, pero consumen créditos de IA aparte. Por defecto se dejan apagados, igual que las automatizaciones de Linear que gastan créditos: el trabajo lo hacen los agentes locales y los estados los mueve solo la integración con GitHub. Se habilitan únicamente si la persona responsable lo decide.
+- **En la nube (desactivado por defecto):** Linear tiene un agente de código propio y agentes de terceros que pueden tomar un issue y abrir un PR, pero consumen créditos de IA aparte. Por defecto se dejan apagados, igual que las automatizaciones de Linear que gastan créditos: el trabajo lo hacen los agentes locales, y los estados los mueven el agente con el MCP (En curso, En revisión, En QA) y la integración de GitHub (Hecho, con el merge a `main`). Se habilitan únicamente si la persona responsable lo decide.
 
 ### 18.4 Bugs: de Sentry a Linear
 
@@ -1713,7 +1748,7 @@ El flujo:
 1. **Alerta → issue (verificado).** Una regla de alerta de Sentry con la acción *Linear* crea el issue sola, con team, label, prioridad y asignado elegidos en la regla. La configuración recomendada es **una sola alerta por organización**, “Todo error nuevo → Linear”: se dispara con cada issue nuevo y con cada regresión, de **todos** los proyectos y de cualquier prioridad, con el label `origen:sentry` (la acción deja elegir uno solo; verificado en diciembre de 2026). Todo lo que crea Sentry es un **incidente**: el label `origen:sentry` lo manda a la vista **Incidentes** y lo saca de Product development (18.9). Linear es la herramienta central donde se decide qué se arregla; las alertas de alta prioridad, además, avisan por mail (sección 11.4). Crear una alerta sobre todos los proyectos requiere ser Owner o Manager de la organización de Sentry; si no, se conecta cada proyecto. Detalle en `playbook/setup/PRIMEROS_PASOS.md`, paso 5.
 2. **Triage humano.** La persona responsable mira Triage y decide: descartar, dejarlo para después o pedir el arreglo.
 3. **Análisis y arreglo (beta, verificado).** Con el *Sentry Agent for Linear* instalado, se asigna el issue a Sentry o se comenta `@sentry` y Sentry corre su análisis de causa raíz (Seer) y puede proponer el arreglo. Con la ejecución automática **apagada**, el agente pide confirmación con botones antes de correr: ese es el clic de aprobación. Hay un interruptor para que abra el PR solo cuando el arreglo está listo.
-4. **El arreglo pasa por el flujo normal.** El PR de Sentry, o el de un agente `rol:back` / `rol:front` que tomó el análisis, va a **En revisión** y sigue code review, CI y QA como cualquier cambio. Nada llega a prod sin el merge humano a `main`.
+4. **El arreglo pasa por el flujo normal.** Lo implementa en `develop` un agente `rol:back` / `rol:front` partiendo del análisis, y sigue code review del diff, CI y QA como cualquier cambio (circuito completo en 11.6). Si el agente de Sentry abrió un PR, se toma como propuesta: el arreglo se trae a `develop` por el flujo normal y ese PR se cierra. Nada llega a prod sin el merge humano a `main`.
 
 Requisitos: el agente de Sentry está en beta, no funciona con Sentry autoalojado y lo instala un owner, manager o admin de Sentry. Si Seer requiere un plan pago de Sentry **(verificar)**.
 
@@ -1748,7 +1783,7 @@ Los agentes ejecutan; la persona responsable decide. Sin su aprobación explíci
 | `develop → main` | El pase a producción: pedir `npm run release` y mergear el PR. |
 | **Descartado** | Que algo no se hace. |
 
-Los agentes no se mueven ellos mismos a **Listo**, no cierran como **Descartado** no revisan su propio cambio y no mergean a `main`.
+Los agentes no mueven nada a **Listo**, no cierran como **Descartado**, no revisan su propio cambio y no mergean a `main`.
 
 ### 18.7 Specs en Linear
 
@@ -1769,9 +1804,9 @@ El agente publica el documento en Linear por la integración (el servidor MCP de
 
 **Dónde va cada cosa.**
 - El documento de Linear es el spec vivo: qué se construye, para quién y con qué criterios.
-- Las decisiones que salen del spec, de producto o de arquitectura, se registran como **ADR** en el repo (`playbook/adr/`, sección 12.2), en el mismo PR que las aplica. El spec enlaza el ADR y el ADR enlaza el spec.
-- El contrato de la API sigue siendo la **spec OpenAPI** generada desde el código (sección 12). El spec técnico describe qué endpoints hacen falta, y el PR que los implementa es el que define el contrato real.
-- Cada issue que nace del spec lo referencia con `@` en su descripción, y su PR referencia el issue (sección 18.2). Así se puede ir del spec al código y volver.
+- Las decisiones que salen del spec, de producto o de arquitectura, se registran como **ADR** en el repo (`playbook/adr/`, sección 12.2), en el mismo commit que las aplica. El spec enlaza el ADR y el ADR enlaza el spec.
+- El contrato de la API sigue siendo la **spec OpenAPI** generada desde el código (sección 12). El spec técnico describe qué endpoints hacen falta, y los commits que los implementan son los que definen el contrato real.
+- Cada issue que nace del spec lo referencia con `@` en su descripción, y sus commits nombran el issue (sección 18.2). Así se puede ir del spec al código y volver.
 - `playbook/business/` queda para la definición estable del producto (visión, glosario, reglas de negocio). Los specs de cada feature no se duplican ahí.
 
 **Plantilla de spec** (se guarda como plantilla de documento en Linear):
@@ -1808,7 +1843,7 @@ La descripción va en el campo *Description* de cada vista, con ese texto, para 
 **Incidentes.** Es la corrección de lo que se rompe: la estabilidad del producto en producción, separada del desarrollo de producto.
 - **Qué entra:** todo lo que crea Sentry (sección 18.4), es decir errores nuevos y regresiones de cualquier proyecto: excepciones, respuestas 500, timeouts de la base, fallas del health check y de los crons. Si un error de producción se detecta por otro lado, se vincula a su issue de Sentry o lleva el mismo label.
 - **Cómo se etiqueta:** la alerta “Todo error nuevo → Linear” pone `origen:sentry` al crear el issue. La acción de Linear en Sentry deja elegir un solo label: si hay que elegir, va `origen:sentry`, porque es el que separa la vista. No hace falta etiquetar a mano.
-- **No se mezcla:** un incidente no aparece en Product development, aunque su arreglo pase por el mismo flujo (PR, code review, CI, QA). Si el análisis muestra que hace falta una feature o un cambio de diseño, se abre un issue aparte en Product development y se vinculan.
+- **No se mezcla:** un incidente no aparece en Product development, aunque su arreglo pase por el mismo flujo (code review, CI, QA). Si el análisis muestra que hace falta una feature o un cambio de diseño, se abre un issue aparte en Product development y se vinculan.
 - **Lo que reportan los usuarios** sigue en User reports, aunque sea un bug: Incidentes es solo lo que detecta el monitoreo.
 
 Cómo crearlas: *Views › New view* → nombre y descripción (la de la tabla) → filtro *Labels* (include o do not include `origen:usuario` y `origen:sentry`, según la tabla) → *Display*: Board, *Show empty columns* → *Save to: Workspace*. Si el proyecto usa otros labels para los reportes de usuarios o para lo que llega de Sentry (por ejemplo `reporte-usuario` e `incidente`), se usan esos en las tres vistas, y la alerta de Sentry pone el de incidentes.
@@ -1827,4 +1862,4 @@ Cómo crearlas: *Views › New view* → nombre y descripción (la de la tabla) 
 - Plan de Sentry según volumen de eventos y replays; objetivos de crash-free por proyecto.
 - Plan de Linear cuando el límite de issues del plan Free no alcance.
 - Plan de Notion y si se usa dominio propio para la documentación pública.
-- Puntos marcados **(verificar)** en todo el playbook: en estas guidelines (secciones 12.1 y 18), en `playbook/setup/PRIMEROS_PASOS.md` y en `playbook/setup/BOOTSTRAP_AGENT.md`. Se buscan con `grep -rn "(verificar)" playbook`.
+- Puntos marcados **(verificar)** en todo el playbook: en estas guidelines y en casi todos los documentos de `playbook/setup/` y `playbook/architecture/`. Se buscan con `grep -rn "(verificar" playbook`.

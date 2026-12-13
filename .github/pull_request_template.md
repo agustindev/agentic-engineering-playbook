@@ -1,21 +1,17 @@
-## Qué cambia y por qué
+<!--
+El único PR del repo es develop → main: el pase a prod. Lo abre `npm run release`, que escribe el cuerpo
+(versión, cambios e issues). Si se abre a mano, usá este checklist. A develop se sube sin PR (guidelines, sección 8.1).
+-->
 
-## Historia / ticket
+## Pase a prod: vX.Y.Z
 
-## Cómo se probó
-- [ ] Tests agregados (feliz, inválido, sin auth, recurso ajeno)
+Issues incluidos: (los lista `npm run release`)
 
-## Migraciones
-- [ ] No hay
-- [ ] Sí, compatibles hacia atrás
+## Antes de mergear (merge commit, lo hace la persona)
 
-## Documentación
-- [ ] OpenAPI / TSDoc
-- [ ] README / AGENTS.md
-- [ ] Checks locales en verde antes de commitear, sin `--no-verify` (lint, typecheck y tests)
-- [ ] ADR en `playbook/adr/` si cambió una definición de producto o de arquitectura, enlazado al spec o issue de Linear
-- [ ] Documentación pública en Notion (si cambia algo visible para el usuario o el contrato de la API)
-
-## Revisores obligatorios (ver playbook/team/CODE_REVIEW.md)
-
-## Riesgos y rollback
+- [ ] Checks en verde: `checks`, `release-checks`, `solo-desde-develop` y `e2e` (si el proyecto tiene e2e).
+- [ ] Migraciones compatibles hacia atrás (o no hay).
+- [ ] Esta versión se probó en dev: QA verificó y el PO aceptó cada issue.
+- [ ] Code review del PR completo (`playbook/team/CODE_REVIEW.md`).
+- [ ] Documentación pública preparada para publicar, si cambia algo visible para el usuario.
+- [ ] Plan para volver atrás: `npx wrangler rollback` del Worker afectado y, si hubo migración, cómo se revierte (guidelines, secciones 8.7 y 11.6).

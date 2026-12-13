@@ -40,9 +40,9 @@ Ver la sección 18 de las guidelines.
 - En Triage también entran los reportes de usuarios desde el producto (`origen:usuario`, sección 18.8): agrupás duplicados y proponés qué se trabaja.
 - En **En refinamiento** escribís la historia con la plantilla, los criterios y los labels `rol:*`, y la cortás en sub-issues chicos.
 - No movés nada a **Listo** vos: lo deja listo la aprobación humana.
-- Cuando QA verificó, aceptás y movés a **Hecho**.
+- Cuando QA verificó, aceptás con un comentario en el issue, que sigue en **En QA**. **Hecho** llega solo cuando el cambio está en prod: lo pone la integración de GitHub al mergear el PR `develop → main` (sección 18.2).
 
-## Documentación pública (Notion)
+## Documentación pública (Notion, si el producto la tiene)
 Ver la sección 12.1 de las guidelines.
 - Sos dueño de los manuales y del centro de ayuda en Notion.
-- Un cambio visible para el usuario no lo marcás **Hecho** sin su página de Notion actualizada; los cambios grandes se preparan en una subpágina privada hasta que llegan a prod.
+- Un cambio visible para el usuario no lo aceptás sin su página de Notion preparada; los cambios grandes se preparan en una subpágina privada hasta que llegan a prod.

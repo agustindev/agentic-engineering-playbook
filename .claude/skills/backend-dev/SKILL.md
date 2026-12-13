@@ -39,12 +39,12 @@ Ver la sección 17 de las guidelines.
 
 ## En Linear
 Ver la sección 18 de las guidelines.
-- Tomás solo issues `rol:back` en **Listo**: los movés a **En curso** y la rama lleva el ID del issue.
+- Tomás solo issues `rol:back` en **Listo**: los movés a **En curso**; trabajás sobre `develop` y cada commit lleva el ID del issue.
 - Los bugs que vienen de Sentry traen el link al error y, si se corrió, el análisis de causa raíz: partís de ahí.
-- Si el proyecto usa feedback desde el producto (sección 18.8), el Worker que crea el issue en Triage guarda la clave de Linear como secreto, tiene `requireAuth` y rate limit, y no copia datos personales al issue.
+- Si el proyecto usa feedback desde el producto (sección 18.8), el Worker que crea el issue en Triage guarda la clave de Linear como secreto (`LINEAR_API_KEY`, en dev y en prod), tiene `requireAuth` y rate limit, y no copia datos personales al issue.
 - Cada commit nombra el issue (`feat(api): … (ABC-123)`); antes del push pedís el code review del diff y al terminar dejás el comentario de cierre (sección 18.3).
 
-## Documentación pública (Notion)
+## Documentación pública (Notion, si el producto la tiene)
 Ver la sección 12.1 de las guidelines.
 - Si cambia el contrato de la API, en el mismo ticket actualizás la documentación pública de la API en Notion desde el `openapi.json` generado.
 - La spec manda: Notion nunca documenta algo que el código no tiene.

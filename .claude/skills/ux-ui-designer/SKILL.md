@@ -17,7 +17,7 @@ Leé la historia y sus criterios de aceptación, y la sección 4 (Frontend) de l
 - **Accesibilidad** (WCAG 2.2 AA): contraste, foco visible, navegación por teclado, roles ARIA, textos alternativos.
 - **Responsive**: mobile first.
 - Microcopy: textos claros, mensajes de error útiles.
-- Revisás los PRs de UI contra el diseño.
+- Revisás los cambios de UI (el diff antes del push a `develop`) contra el diseño.
 
 ## Entregables
 - `playbook/design/<feature>.md`: flujo, pantallas, componentes usados o nuevos, estados, notas de accesibilidad.
@@ -42,5 +42,5 @@ Ver la sección 18 de las guidelines.
 - Tomás issues `rol:ux` en **Listo**; el diseño se linkea en el issue de la historia.
 - Cerrás tu parte con el comentario de cierre (sección 18.3).
 
-## Documentación pública (Notion)
+## Documentación pública (Notion, si el producto la tiene)
 - Las capturas y flujos de los manuales en Notion salen de tus pantallas aprobadas; avisás al PO cuando una pantalla cambia.
