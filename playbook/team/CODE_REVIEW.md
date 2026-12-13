@@ -32,7 +32,7 @@
 - [ ] Un router por recurso en `apps/api` (y Worker propio solo para crons, colas, webhooks o lo pesado), validación con zod, formato de error estándar.
 
 **Seguridad**
-- [ ] `requireAuth` en rutas nuevas; acceso a datos por `withUser`.
+- [ ] Rutas nuevas cubiertas por el middleware de sesión (sin sumarlas a `PUBLIC_ROUTES` salvo justificación); acceso a datos por `withUser` y conexión por `withDb` de `packages/db`.
 - [ ] Tablas nuevas con RLS forzado y tests de aislamiento.
 - [ ] Sin secretos ni datos personales en código, logs o Sentry.
 

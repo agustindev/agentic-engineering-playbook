@@ -136,7 +136,7 @@ Reglas de repos separados:
 /packages
   /core           → lógica de negocio pura (sin Cloudflare)
   /db             → la base entera: cliente, esquema, repositorios, migraciones con RLS, seeds y config de Drizzle y Neon (sección 14.8)
-  /auth-guard     → middleware de verificación de JWT y permisos
+  /auth-guard     → middleware de sesión (JWT y rutas públicas) y permisos (5.3, 5.6)
   /queue          → interfaz encolar/consumir
   /storage        → interfaz de archivos (R2/S3)
   /shared         → tipos, esquemas zod, errores (compartido con el frontend)
@@ -189,6 +189,7 @@ Gestor de paquetes: **pnpm workspaces**. Los frontends se nombran por su funció
 | Pre-signed URLs | Storage (3.5) |
 | Webhook signature verification + async processing | Webhooks (3.7) |
 | Token-based auth (JWT + JWKS) | Autenticación (5) |
+| Protección por defecto (middleware de sesión + lista de rutas públicas) | Toda la API y el backoffice (5.6) |
 | Backup programado (Cron Trigger → Worker de backup → R2) | Backups de la base (3.8) |
 | Health check (endpoint `/health` + Cron Trigger) | Salud de la infraestructura (3.10) |
 
@@ -225,11 +226,14 @@ export const rutasTareas = new Hono<{ Bindings: Env; Variables: { user: AuthUser
 ```ts
 // apps/api/src/index.ts → el Worker HTTP: middleware y un router por recurso
 import { Hono } from "hono";
-import { requireAuth } from "@pkg/auth-guard";
+import { sessionGuard } from "@pkg/auth-guard";
+import { PUBLIC_ROUTES } from "./public-routes";
+import { rutasAuth } from "./routes/auth";
 import { rutasTareas } from "./routes/tareas";
 
 const app = new Hono<{ Bindings: Env; Variables: { user: AuthUser } }>().basePath("/v1");
-app.use("*", requireAuth);
+app.use("*", sessionGuard(PUBLIC_ROUTES));   // todo /v1 pide sesión, salvo PUBLIC_ROUTES (5.6)
+app.route("/auth", rutasAuth);
 app.route("/tareas", rutasTareas);
 
 export default app;
@@ -563,11 +567,112 @@ export const requirePermission = (...requeridos: string[]) =>
   });
 ```
 
+### 5.6 Protección por defecto: middleware de sesión y rutas públicas (patrón)
+
+Es el patrón para proteger una API entera, y con ella un backoffice: **todo exige sesión salvo lo que se declara público**. Así, una ruta nueva nace protegida aunque nadie se acuerde de protegerla, y lo público es una lista corta que se revisa de un vistazo.
+
+**Las piezas viven en librerías, no en cada app.** El middleware está en `packages/auth-guard` (`@<scope>/auth-guard`) junto a `requireAuth` y `requirePermission` (5.3 y 5.5), y lo importan todos los Workers HTTP. Cada app aporta solo dos cosas: su lista de rutas públicas y su controller de auth.
+
+- **Un solo middleware, montado una vez**, en `/v1/*` y antes de cualquier router: `sessionGuard(PUBLIC_ROUTES)`. Valida el JWT de acceso (`Authorization: Bearer`, con `requireAuth` de 5.3) y deja el usuario en `c.var.user`. Sin sesión válida corta con `401` y el formato de error estándar, antes de llegar al controller.
+- **La lista de rutas públicas** es un archivo de la app (`apps/api/src/public-routes.ts`), con **método + path exacto**. Nunca un prefijo ni un comodín: `/v1/auth/*` público dejaría abierto `/v1/auth/me`. Cada entrada lleva un comentario con por qué es pública, y sumar una la revisa Seguridad.
+- **Lo que queda afuera de `/v1`** no pasa por el guard: `GET /health` (3.10, sin datos sensibles). El preflight de CORS (`OPTIONS`) lo responde el middleware de CORS, que va antes.
+- **Los routers no declaran auth.** Un controller (por ejemplo, el de perfil con su CRUD REST) ya está protegido por el guard: solo suma `requirePermission` por acción (5.5) y `withUser` para los datos (7.1). Si además declara `requireAuth` en sus rutas para que el OpenAPI las marque con Bearer, no cambia nada: el que protege sigue siendo el guard.
+
+**El controller de auth** (`apps/api/src/routes/auth.ts`, montado en `/v1/auth`). El frontend habla solo con la API, y estas rutas reenvían a endpoints fijos de Neon Auth (el reenvío de 5.2, que manda el header `Origin` del navegador para su validación de CSRF):
+
+| Ruta | Pública | Para qué |
+|---|---|---|
+| `POST /v1/auth/sign-in/email` | Sí, con rate limit (6.7) | Login: crea la sesión y devuelve la cookie (HttpOnly) |
+| `POST /v1/auth/sign-up/email` | Sí, con rate limit y Turnstile (6.1) | Registro. **Cerrado por defecto**: responde `404` salvo que el producto lo abra (`AUTH_ALLOW_SIGN_UP=true`); en un backoffice las cuentas las crea un admin |
+| `POST /v1/auth/sign-out` | Sí | Logout: revoca la sesión y borra la cookie |
+| `GET /v1/auth/session` | Sí | Sesión actual según la cookie |
+| `GET /v1/auth/token` | Sí | Canjea la cookie por el JWT corto (≤ 15 min) |
+| `POST /v1/auth/password/forgot` y `/reset` | Sí, con rate limit y Turnstile | Recuperar la contraseña |
+| `GET /v1/auth/me` | **No** | Usuario, roles y permisos efectivos (5.5), para que el frontend arme menús |
+
+Las rutas de sesión son públicas para el guard porque no usan el JWT: las valida Neon Auth con su cookie.
+
+```ts
+// packages/auth-guard/session.ts
+import { createMiddleware } from "hono/factory";
+import { requireAuth } from "./index";
+
+/** "MÉTODO /path" exacto, sin comodines. Ej.: "POST /v1/auth/sign-in/email". */
+export type PublicRoute = `${"GET" | "POST" | "PUT" | "PATCH" | "DELETE"} /${string}`;
+
+/**
+ * Exige sesión (JWT válido) en todo lo que cubre, salvo las rutas públicas listadas.
+ * Se monta una sola vez: app.use("/v1/*", sessionGuard(PUBLIC_ROUTES)).
+ */
+export function sessionGuard(publicRoutes: readonly PublicRoute[]) {
+  for (const r of publicRoutes) {
+    if (r.includes("*") || r.includes(":")) throw new Error(`Ruta pública con comodín o parámetro: ${r}`);
+  }
+  const publicas = new Set<string>(publicRoutes);
+  return createMiddleware((c, next) =>
+    publicas.has(`${c.req.method} ${c.req.path}`) ? next() : requireAuth(c, next),
+  );
+}
+```
+
+```ts
+// apps/api/src/public-routes.ts: lo único público de la API. Sumar una ruta acá lo revisa Seguridad.
+import type { PublicRoute } from "@<scope>/auth-guard";
+
+export const PUBLIC_ROUTES = [
+  "POST /v1/auth/sign-in/email",      // login
+  "POST /v1/auth/sign-up/email",      // registro: 404 salvo AUTH_ALLOW_SIGN_UP=true
+  "POST /v1/auth/sign-out",           // usa la cookie de sesión, no el JWT
+  "GET /v1/auth/session",             // idem
+  "GET /v1/auth/token",               // canjea la cookie por el JWT corto
+  "POST /v1/auth/password/forgot",    // recuperar contraseña
+  "POST /v1/auth/password/reset",
+] as const satisfies readonly PublicRoute[];
+```
+
+```ts
+// apps/api/src/index.ts: el orden importa
+app.use("*", requestId(), secureHeaders(), cors);      // CORS responde el preflight antes del guard
+app.route("/health", healthRoutes);                     // fuera de /v1, sin sesión (3.10)
+app.use("/v1/*", sessionGuard(PUBLIC_ROUTES));          // desde acá, todo exige sesión
+app.use("/v1/*", withDb);                               // conexión por request (14.8)
+app.route("/v1/auth", rutasAuth);
+app.route("/v1/perfil", rutasPerfil);                   // CRUD REST: sin auth propia, solo permisos
+```
+
+**El test que evita la ruta olvidada.** Recorre todas las rutas registradas y comprueba que cada una que no está en la lista responde `401` sin token, y que la lista no nombra rutas que ya no existen. Va en `apps/api/test/` y corre en CI:
+
+```ts
+// apps/api/test/rutas-protegidas.test.ts
+import { env } from "cloudflare:test";
+import app from "../src/index";
+import { PUBLIC_ROUTES } from "../src/public-routes";
+
+const publicas = new Set<string>(PUBLIC_ROUTES);
+const rutas = [...new Set(app.routes
+  .filter((r) => r.method !== "ALL" && r.path.startsWith("/v1/"))
+  .map((r) => `${r.method} ${r.path}`))];
+
+it.each(rutas.filter((r) => !publicas.has(r)))("%s exige sesión", async (ruta) => {
+  const [method, path] = ruta.split(" ");
+  const res = await app.request(path.replace(/:\w+/g, "00000000-0000-7000-8000-000000000000"), { method }, env);
+  expect(res.status).toBe(401);
+});
+
+it("toda ruta pública existe", () => {
+  for (const r of PUBLIC_ROUTES) expect(rutas).toContain(r);
+});
+```
+
+**En el frontend (backoffice).** El mismo criterio: un guard global del router, en `src/lib/auth.ts`, que pide sesión para toda pantalla salvo las marcadas públicas (`meta: { public: true }`: login, registro si está abierto, recuperar contraseña). Ante un `401` de la API, el cliente (4.4) intenta una vez renovar el JWT con `GET /v1/auth/token`; si no puede, lleva al login con la pantalla de vuelta en `?redirect=`, aceptando solo paths relativos de la misma app (nunca una URL completa: sería un redirect abierto).
+
+**Si el producto decide que la API acepte la cookie** en vez del Bearer (por ejemplo, para servir archivos a un `<img>`), es un ADR: el guard valida la sesión contra Neon Auth y exige un `Origin` de la allowlist en todo método que escribe, por CSRF (6.8).
+
 ---
 
 ## 6. Seguridad de las APIs
 
-1. **Autenticación obligatoria** por defecto (`requireAuth` en `*`). Rutas públicas marcadas explícitamente.
+1. **Autenticación obligatoria** por defecto: un solo middleware de sesión en `/v1/*` (`sessionGuard` de `packages/auth-guard`) y una lista corta de rutas públicas, con método y path exactos (sección 5.6). Ninguna ruta se protege a mano una por una, y un test comprueba que todas las demás responden `401` sin token.
 2. **Autorización en dos niveles:** por permiso (`requirePermission`, sección 5.5; o `requireRole` si el JWT trae el rol) y por recurso (filtro por usuario/workspace + RLS).
 3. **404 en vez de 403** para recursos de otro usuario.
 4. **Validación de entrada** con zod. Rechazar campos desconocidos.
@@ -1378,6 +1483,7 @@ Para no commitear código roto hay **dos controles**: uno local, en la máquina 
 packages/db/
 ├─ src/
 │  ├─ client.ts          → connectDb(): Drizzle con el driver pg (node-postgres)
+│  ├─ hono.ts            → withDb: la conexión por request para los Workers con Hono (`@<scope>/db/hono`)
 │  ├─ schema/            → una tabla o dominio por archivo (tareas.ts, workspaces.ts)
 │  │  └─ index.ts        → reexporta todo el esquema (lo lee drizzle-kit)
 │  ├─ repositories/      → un repository por agregado (sección 3.4)
@@ -1422,12 +1528,25 @@ export async function connectDb(connectionString: string) {
 }
 ```
 
-```ts
-// apps/api/src/index.ts: una conexión por request, cerrada sin demorar la respuesta
-import { connectDb, type Db } from "@<scope>/db";
+**La conexión por request también es del paquete.** Ninguna app arma la conexión ni lee credenciales: importa `withDb` y listo. Va en un subpath aparte (`@<scope>/db/hono`, en los `exports` del `package.json`) para que los scripts y los seeds no carguen Hono.
 
-app.use("/v1/*", async (c, next) => {
-  const { db, close } = await connectDb(c.env.HYPERDRIVE.connectionString);
+```ts
+// packages/db/src/hono.ts
+import { createMiddleware } from "hono/factory";
+import { connectDb, type Db } from "./client";
+
+/** Nombre del binding de Hyperdrive en el wrangler.jsonc de cada Worker (8.3). Fijo en todos los proyectos. */
+export const DB_BINDING = "HYPERDRIVE";
+
+type DbEnv = { Bindings: { [DB_BINDING]: Hyperdrive }; Variables: { db: Db } };
+
+/** Una conexión por request, cerrada sin demorar la respuesta; Hyperdrive hace el pool. */
+export const withDb = createMiddleware<DbEnv>(async (c, next) => {
+  const hyperdrive = c.env[DB_BINDING];
+  if (!hyperdrive?.connectionString) {
+    throw new Error(`Falta el binding ${DB_BINDING}: la base no está configurada en este Worker`);
+  }
+  const { db, close } = await connectDb(hyperdrive.connectionString);
   c.set("db", db);
   try {
     await next();
@@ -1437,7 +1556,16 @@ app.use("/v1/*", async (c, next) => {
 });
 ```
 
-**Quién lo importa.** Solo el código de servidor: `apps/api` (el Worker HTTP y los de `src/workers/`), los scripts de `tools/` y los seeds. Los frontends (`site`, `backoffice`, `web`) **nunca** importan `@<scope>/db`, porque corren en el navegador: leen y escriben a través de la API, y los tipos que comparten con el backend salen de `packages/shared`. Las apps lo declaran como dependencia de workspace (`"@<scope>/db": "workspace:*"`) y lo importan por su nombre, nunca por ruta. El `package.json` del paquete exporta el código fuente (`"exports": { ".": "./src/index.ts" }`): Wrangler lo empaqueta con cada Worker, sin build propio.
+```ts
+// apps/api/src/index.ts
+import { withDb } from "@<scope>/db/hono";
+
+app.use("/v1/*", withDb);   // después del guard de sesión (5.6): sin sesión, no se abre conexión
+```
+
+**Dónde están las credenciales.** Nunca en el código, en `vars` ni como secreto suelto del Worker: usuario, contraseña, host y nombre de la base viven en la **configuración de Hyperdrive** de cada entorno, guardada en Cloudflare (la crea `playbook/setup/scripts/neon-hyperdrive.sh` con la URL del rol `app_user`, sección 8.2). El Worker solo tiene el binding `HYPERDRIVE`, que en prod apunta al Hyperdrive de prod y en el bloque `previews` al de dev, y la librería arma la conexión desde ahí. Los nombres fijos (el binding, el rol `app_user`, el nombre de la base) pueden ir escritos en el código; lo que da acceso, nunca. Fuera de Cloudflare (CI, `tools/`, seeds), la URL sale de una variable de entorno (`DATABASE_URL_MIGRATIONS` en el CI, `packages/db/.env.local` en local), tampoco del código (sección 9).
+
+**Quién lo importa.** Solo el código de servidor: `apps/api` (el Worker HTTP y los de `src/workers/`), los scripts de `tools/` y los seeds. Los frontends (`site`, `backoffice`, `web`) **nunca** importan `@<scope>/db`, porque corren en el navegador: leen y escriben a través de la API, y los tipos que comparten con el backend salen de `packages/shared`. Las apps lo declaran como dependencia de workspace (`"@<scope>/db": "workspace:*"`) y lo importan por su nombre, nunca por ruta. El `package.json` del paquete exporta el código fuente (`"exports": { ".": "./src/index.ts", "./hono": "./src/hono.ts" }`, con `hono` como `peerDependency`): Wrangler lo empaqueta con cada Worker, sin build propio.
 
 **`drizzle.config.ts`.**
 
@@ -1554,7 +1682,7 @@ pnpm dev              # levanta frontend + todos los Workers en paralelo (Turbor
 1. No crear un Worker por endpoint: agregar rutas al controller del recurso.
 2. No poner lógica de negocio en handlers, colas, crons ni componentes: va en `/packages/core` (back) o en hooks/composables (front).
 3. No importar bindings de Cloudflare fuera de los adaptadores.
-4. Todo endpoint nuevo usa `requireAuth` salvo que se marque público con justificación.
+4. Todo endpoint nuevo queda protegido por el middleware de sesión (sección 5.6). Para hacerlo público se suma a `PUBLIC_ROUTES` con método, path exacto y justificación, y lo revisa Seguridad.
 5. Todo acceso a datos de usuario pasa por `withUser`.
 6. Toda tabla nueva con datos de usuario: RLS habilitado, forzado y con política, en la misma migración.
 7. Todo input se valida con zod, con esquemas compartidos en `/packages/shared`.

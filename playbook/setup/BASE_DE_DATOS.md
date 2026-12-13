@@ -203,24 +203,16 @@ export default defineConfig({
 
 ## 6. La api: conexión por request y `GET /health`
 
-**La conexión.** Un middleware que se monta solo en los routers que usan la base, no en toda la app:
+**La conexión.** La resuelve la librería de la base: `withDb` de `@<scope>/db/hono` (guidelines, sección 14.8) toma el binding `HYPERDRIVE`, abre una conexión por request y la cierra sin demorar la respuesta. La app no arma conexiones ni lee credenciales; solo la monta en los routers que usan la base:
 
 ```ts
-// apps/api/src/lib/db.ts
-import { createMiddleware } from "hono/factory";
-import { connectDb } from "@<scope>/db";
-import type { AppEnv } from "./env.ts";
+// apps/api/src/routes/tareas.ts: el router que usa la base la monta
+import { withDb } from "@<scope>/db/hono";
 
-export const withDb = createMiddleware<AppEnv>(async (c, next) => {
-  const { db, close } = await connectDb(c.env.HYPERDRIVE.connectionString);
-  c.set("db", db);
-  try {
-    await next();
-  } finally {
-    c.executionCtx.waitUntil(close());   // cierra sin demorar la respuesta; Hyperdrive hace el pool
-  }
-});
+export const tareasRoutes = new Hono<AppEnv>().use("*", withDb) /* .get(...), .post(...) */;
 ```
+
+Las credenciales no están en el Worker: viven en la configuración de Hyperdrive de cada entorno, en Cloudflare (sección 3 de esta guía). El Worker solo tiene el binding.
 
 **El health check**, en su propio router:
 
