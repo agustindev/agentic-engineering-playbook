@@ -25,7 +25,7 @@ Todas usan el stack de las guidelines (sección 1.1). Los proveedores opcionales
 ## 4. App de escritorio (Windows, Linux y macOS)
 
 - **Cuándo:** hace falta acceso al sistema de archivos, uso sin conexión o integración con el sistema operativo.
-- **Componentes:** el mismo frontend web empaquetado con **Electron** (o **Tauri**, más liviano; sección 7) y la misma API.
+- **Componentes:** el mismo frontend web empaquetado con **Electron** (sección 7) y la misma API.
 - **Notas:** firmar los instaladores de cada sistema y definir cómo se actualiza la app. Nada de secretos dentro de la app: todo pasa por la API.
 
 ## 5. Producto combinado (web + mobile y/o escritorio)
@@ -76,7 +76,6 @@ Otras opciones (Svelte, Solid, Angular) se pueden proponer con un ADR, pero las 
 | Mobile | **Web empaquetada con Capacitor** | La app es sobre todo la misma web (formularios, consultas) y se quiere estar en las tiendas con acceso a cámara, push y archivos; funciona con React o Vue | Se siente menos nativa en pantallas muy interactivas |
 | Mobile | **PWA** (la web instalable) | Alcanza con abrirla desde el teléfono, sin tiendas | Push y acceso al hardware limitados, sobre todo en iOS |
 | Escritorio | **Electron** | La misma web como app de Windows, macOS y Linux, con acceso al sistema de archivos; el más probado | Instaladores pesados |
-| Escritorio | **Tauri** | Lo mismo que Electron con instaladores mucho más livianos | Más joven; parte nativa en Rust |
 
 Todas usan la misma API y no llevan lógica de negocio propia. La elección queda en un ADR, como el framework web.
 
