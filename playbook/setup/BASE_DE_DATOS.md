@@ -203,7 +203,7 @@ export default defineConfig({
 
 ## 6. La api: conexión por request y `GET /health`
 
-**La conexión.** La resuelve la librería de la base: `withDb` de `@<scope>/db/hono` (guidelines, sección 14.8) toma el binding `HYPERDRIVE`, abre una conexión por request y la cierra sin demorar la respuesta. La app no arma conexiones ni lee credenciales; solo la monta en los routers que usan la base:
+**La conexión.** La resuelve el módulo compartido de la base, según el patrón de la sección 14.8 de las guidelines: toma el binding `HYPERDRIVE`, abre una conexión por request y la cierra sin demorar la respuesta. La app no arma conexiones ni lee credenciales. Con la implementación de referencia (`playbook/referencias/conexion-a-la-base/`, Hono en monorepo) es `withDb` de `@<scope>/db/hono`, y se monta en los routers que usan la base:
 
 ```ts
 // apps/api/src/routes/tareas.ts: el router que usa la base la monta

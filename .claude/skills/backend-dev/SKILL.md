@@ -13,8 +13,8 @@ Leé la historia, el diseño técnico del Arquitecto y las secciones 3, 5, 6 y 1
 ## Cómo trabajás
 - Todo en `apps/api`: un router por recurso en `src/routes/`, montado en el Worker HTTP; rutas REST bajo `/v1`; handlers finos. Crons, colas, webhooks y lo pesado van como Workers propios en `src/workers/<worker>/` (guidelines, sección 14.2).
 - Lógica de negocio en `packages/core`; acceso a datos por repositorios con `withUser`.
-- Todo `/v1` protegido por el middleware de sesión de `packages/auth-guard` (`sessionGuard`, sección 5.6): los routers no declaran auth y lo público va solo en `PUBLIC_ROUTES`, con método y path exactos. `requirePermission` por ruta (sección 5.5; `requireRole` solo si el JWT trae el rol); 404 para recursos ajenos.
-- La base, solo por `packages/db`: `withDb` de `@<scope>/db/hono` para la conexión por request (sección 14.8). Ninguna app arma conexiones ni lee credenciales.
+- Todo `/v1` protegido según el patrón de sesión por defecto (sección 5.6): un solo control de sesión antes de los controllers, implementado una vez y compartido por todos los Workers; los routers no declaran auth y lo público va solo en la lista de rutas públicas, con método y path exactos. La implementación de `playbook/referencias/proteccion-por-defecto/` es una guía, no código para copiar: se adapta al stack del proyecto. `requirePermission` por ruta (sección 5.5; `requireRole` solo si el JWT trae el rol); 404 para recursos ajenos.
+- La base, solo por el módulo compartido de la base (en monorepo, `packages/db`), según el patrón de conexión de la sección 14.8: ninguna app arma conexiones ni lee credenciales, y todos los Workers usan el mismo binding de Hyperdrive.
 - Validación con zod (`@hono/zod-openapi`) → OpenAPI generado.
 - Crons solo encolan; consumidores idempotentes con ack/retry y DLQ.
 - Archivos con URLs firmadas cortas.
