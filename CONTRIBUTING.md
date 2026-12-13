@@ -5,7 +5,7 @@ Gracias por querer mejorar el playbook. Las contribuciones más valiosas salen d
 ## Antes de empezar
 
 - **Cambio chico** (un error de tipeo, un link roto, una aclaración, una fila nueva en una tabla de errores): abrí el PR directamente.
-- **Cambio grande** (una regla del proceso, una pieza de infraestructura, un paso nuevo del arranque, un cambio de estructura): abrí primero un [issue de mejora](https://github.com/agustindev/agentic-engineering-playbook/issues/new/choose) y esperá el visto bueno. Así no trabajás en algo que después no entra.
+- **Cambio grande** (una regla del proceso, una pieza de infraestructura, un paso nuevo del arranque, un cambio de estructura): abrí primero un [issue de mejora](https://github.com/beaglecoder/agentic-engineering-playbook/issues/new/choose) y esperá el visto bueno. Así no trabajás en algo que después no entra.
 - **Una vulnerabilidad:** no abras un issue. Seguí [`SECURITY.md`](SECURITY.md).
 
 ## Cómo proponer un cambio
@@ -42,7 +42,7 @@ Una pregunta rápida: *¿esto le pasaría igual a otro proyecto con el mismo sta
 
 **2. Llevalo a placeholders.** Sacá todo lo que identifique al proyecto: nombres, dominios, IDs de cuentas, de Workers, de Hyperdrive o de proyectos de Neon, URLs, nombres de personas, connection strings y cualquier secreto. Reemplazalos por los placeholders de arriba.
 
-**3. Abrí el PR acá.** Con el agente es una línea: *“Llevá esta mejora al playbook: abrí un PR en https://github.com/agustindev/agentic-engineering-playbook con el cambio en placeholders, sin datos del proyecto”*. Antes de crear el PR, revisá el diff: es público.
+**3. Abrí el PR acá.** Con el agente es una línea: *“Llevá esta mejora al playbook: abrí un PR en https://github.com/beaglecoder/agentic-engineering-playbook con el cambio en placeholders, sin datos del proyecto”*. Antes de crear el PR, revisá el diff: es público.
 
 **4. Cuando se publique la versión**, tu proyecto la recibe como a cualquier otra con **actualizar el playbook**.
 

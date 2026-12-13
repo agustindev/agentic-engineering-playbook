@@ -11,7 +11,14 @@ Cada entrada tiene tres secciones:
 
 ### Cambia
 
-- **Starter de código** en `playbook/starter/`: monorepo con `site`, `backoffice`, `api` y `packages/db`, con un ejemplo de “tareas” de punta a punta.
+- **`withDb` se monta solo con sesión** (14.8 y `referencias/conexion-a-la-base`): `onlyWithSession(withDb)`, porque `sessionGuard` deja pasar las rutas públicas y con `withDb` a secas el login abría conexión.
+- **El repo pasa a la organización [`beaglecoder`](https://github.com/beaglecoder)**: todos los enlaces apuntan a `github.com/beaglecoder/agentic-engineering-playbook`. GitHub redirige la URL vieja, pero conviene actualizar el `origin` de los clones (`git remote set-url origin https://github.com/beaglecoder/agentic-engineering-playbook`).
+- **Foco en la empresa de una persona**: el README, su versión en inglés y `TEAM.md` presentan el playbook como el de una persona con un equipo de agentes, con todas las premisas (infraestructura escalable y segura, arquitectura y patrones definidos, dev y prod, operación, costo cero al inicio). Más personas pueden sumarse con el mismo proceso.
+- **Starter de código** en `playbook/starter/`: monorepo con `site`, `backoffice`, `api`, `packages/db` y `packages/auth-guard`, con un ejemplo de “tareas” de punta a punta. Ya cumple los patrones de protección por defecto (5.6) y de conexión a la base (14.8).
+- **Protección por defecto (guidelines 5.6):** todo exige sesión salvo una lista de rutas públicas con método y path exactos, un solo control antes de los controllers, y un test que lo comprueba. Lo mismo en el router del backoffice.
+- **Conexión a la base (guidelines 14.8):** ninguna app arma conexiones ni lee credenciales; `withDb` en `@<scope>/db/hono`, montado después del control de sesión; las credenciales viven solo en Hyperdrive.
+- **Estándar de UI por proyecto** (guidelines 4.6 y `playbook/guidelines/ESTANDAR_DE_UI.md`) y skill `estandar-ui`: cada proyecto define su estética y sus patrones de pantalla antes de la primera pantalla, y las pantallas componen esos patrones.
+- **Implementaciones de referencia** en `playbook/referencias/` (protección por defecto y conexión a la base), para adaptar los patrones a otro stack o a multirepo.
 - **Arranque:**
   - **Modo rápido:** el starter desplegado en `workers.dev` sin Linear, Sentry, Neon ni dominio, para probar en menos de una hora.
   - `gh-repo-inicial.sh`: el script que deja listo el repo inicial del proyecto en GitHub.
@@ -32,6 +39,7 @@ Cada entrada tiene tres secciones:
 
 ### Rompe
 
+- **Proyectos con auth ruta por ruta:** pasan al control de sesión único con lista de rutas públicas (5.6) y suman el test de rutas protegidas. Referencia: `playbook/starter/` o `playbook/referencias/proteccion-por-defecto/`.
 - **Proyectos con pnpm:** si sus hooks siguen llamando a pnpm, están bien; no hay que cambiar nada. El cambio a npm por defecto es para proyectos nuevos.
 - **Proyectos que cargaron secretos de dev con el script viejo:** ese script los mandaba a prod. Revisá los secretos de prod de cada Worker (`npx wrangler secret list` desde `apps/<app>`) y, si alguno tiene el valor de dev, volvé a cargar el de prod. Los de dev van al Preview `dev`.
 - **Proyectos con Cloudflare Access:** se puede dejar, pero el playbook ya no lo configura ni lo revisa. La autenticación la hace la app con Neon Auth.

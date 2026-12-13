@@ -2,7 +2,7 @@
 
 Una forma de implementar el patrón de conexión de la sección 14.8 de las guidelines: **ninguna app arma conexiones ni lee credenciales, y las credenciales viven solo en Cloudflare**. Es una referencia, no código para copiar tal cual: se adapta al stack y a la estructura del proyecto, y lo que tiene que quedar cumplido son los requisitos de 14.8.
 
-**Stack de esta referencia:** Cloudflare Workers con Hono, Hyperdrive, Drizzle con el driver `pg` y Neon, en un monorepo pnpm.
+**Stack de esta referencia:** Cloudflare Workers con Hono, Hyperdrive, Drizzle con el driver `pg` y Neon, en un monorepo (npm o pnpm).
 
 | Archivo | Qué resuelve |
 |---|---|

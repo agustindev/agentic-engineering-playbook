@@ -4,7 +4,7 @@
 
 **No abras un issue público.** Reportala en privado con GitHub Security Advisories:
 
-1. Entrá a la pestaña [**Security**](https://github.com/agustindev/agentic-engineering-playbook/security) del repo.
+1. Entrá a la pestaña [**Security**](https://github.com/beaglecoder/agentic-engineering-playbook/security) del repo.
 2. Tocá **Report a vulnerability**.
 3. Contá qué archivo o regla está afectado, cómo se reproduce y qué impacto tiene en un proyecto que usa el playbook.
 

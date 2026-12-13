@@ -1,6 +1,6 @@
 # Roadmap
 
-Lo que falta, ordenado por tema. Cada ítem dice por qué importa. Si querés tomar uno, comentalo en un issue (o abrí uno de [mejora](https://github.com/agustindev/agentic-engineering-playbook/issues/new/choose)) para que no lo tomen dos personas a la vez, y seguí [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Lo que falta, ordenado por tema. Cada ítem dice por qué importa. Si querés tomar uno, comentalo en un issue (o abrí uno de [mejora](https://github.com/beaglecoder/agentic-engineering-playbook/issues/new/choose)) para que no lo tomen dos personas a la vez, y seguí [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 Los ítems que vienen de un proyecto real (algo que se probó y falló, o que se confirmó en pantalla) valen doble.
 
@@ -58,4 +58,4 @@ Vienen de la sección 19 de [`ENGINEERING_GUIDELINES.md`](playbook/guidelines/EN
 
 ## Cómo sumar un ítem
 
-Si encontrás algo que falta, abrí un [issue de mejora](https://github.com/agustindev/agentic-engineering-playbook/issues/new/choose) con el problema y, si podés, la propuesta. Si viene de un proyecto real, contalo: es la mejor señal de que hace falta.
+Si encontrás algo que falta, abrí un [issue de mejora](https://github.com/beaglecoder/agentic-engineering-playbook/issues/new/choose) con el problema y, si podés, la propuesta. Si viene de un proyecto real, contalo: es la mejor señal de que hace falta.

@@ -1,19 +1,19 @@
 # Agentic Engineering Playbook
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/agustindev/agentic-engineering-playbook/actions/workflows/ci.yml/badge.svg)](https://github.com/agustindev/agentic-engineering-playbook/actions/workflows/ci.yml)
+[![CI](https://github.com/beaglecoder/agentic-engineering-playbook/actions/workflows/ci.yml/badge.svg)](https://github.com/beaglecoder/agentic-engineering-playbook/actions/workflows/ci.yml)
 
 [Español](README.md) · **English**
 
 > **The detailed docs are in Spanish; the agent talks to you in your language.** This page covers what you need to decide and get started. Everything else (guidelines, setup guides, skills) is in Spanish, and the agent reads it for you.
 
-A team of AI agents, with one person in charge, that builds and runs a complete web product on Cloudflare and Neon. You decide and approve; the agents do the work.
+The playbook for the **one-person company**: you and a team of AI agents build and run a complete web product on Cloudflare and Neon, with scalable and secure infrastructure, defined architecture and patterns, a dev-and-prod process, and operations (errors, logs, support) from day one. You decide and approve; the agents do the work. It starts at zero cost and grows with the product.
 
 Copy it into a repo and it brings what every project otherwise decides from scratch: infrastructure, development process, account setup, CI/CD and operations.
 
 **Who it is for**
-- **Solo founders** who want a product in production without designing a process from zero.
-- **Small teams** (2 to 5 people) who want agents to work in order: issues, review, tests and releases.
+- **The one-person company** (the ideal case): one person with product judgment who wants a product in production, maintained and scalable, without hiring a team or designing a process from zero. The agents cover the roles (product, design, architecture, development, QA, security, DevOps, review); you are the one who decides.
+- **Small teams** (2 to 5 people): the same process works with more people; each person works with their own agents, under the same rules (issues, review, tests, releases).
 - **Agencies building several products**: every project comes out the same, each with its own repo, Linear and accounts.
 
 **Who it is not for**
@@ -62,7 +62,7 @@ Before `git clone`:
 ### Try it in 30 minutes (quick mode)
 
 ```bash
-git clone https://github.com/agustindev/agentic-engineering-playbook my-project
+git clone https://github.com/beaglecoder/agentic-engineering-playbook my-project
 cd my-project
 claude
 ```
@@ -80,7 +80,7 @@ Same beginning, but type **start** (or *iniciar*). The agent takes you from empt
 
 **Other ways to start**
 - **With GitHub's “Use this template”**: create your repo from this one, clone it, run `claude` and type **start**.
-- **In an existing repo:** open Claude Code there and type *“Bring the playbook from https://github.com/agustindev/agentic-engineering-playbook into this repo and then start”*.
+- **In an existing repo:** open Claude Code there and type *“Bring the playbook from https://github.com/beaglecoder/agentic-engineering-playbook into this repo and then start”*.
 
 ### With another agent (Codex, Cursor…)
 
@@ -240,7 +240,7 @@ Only the person moves issues to `Todo`, and agents only pick up issues in `Todo`
 
 **How do I update the playbook in my project?** Say **actualizar el playbook** (update the playbook). The agent fetches the latest tag, replaces what belongs to the playbook and leaves what belongs to your project untouched.
 
-**Something failed during setup.** Ask the agent to look up the symptom in the known-error tables (in Spanish): [`WRANGLER_Y_NEON.md`](playbook/setup/WRANGLER_Y_NEON.md#3-trampas-que-ya-nos-pasaron), [`CI_CD.md`](playbook/setup/CI_CD.md#12-problemas-típicos) and [`CLOUDFLARE_WORKERS_BUILDS.md`](playbook/setup/CLOUDFLARE_WORKERS_BUILDS.md#6-errores-típicos-y-cómo-se-ven). If it is not there, [open an issue](https://github.com/agustindev/agentic-engineering-playbook/issues/new/choose).
+**Something failed during setup.** Ask the agent to look up the symptom in the known-error tables (in Spanish): [`WRANGLER_Y_NEON.md`](playbook/setup/WRANGLER_Y_NEON.md#3-trampas-que-ya-nos-pasaron), [`CI_CD.md`](playbook/setup/CI_CD.md#12-problemas-típicos) and [`CLOUDFLARE_WORKERS_BUILDS.md`](playbook/setup/CLOUDFLARE_WORKERS_BUILDS.md#6-errores-típicos-y-cómo-se-ven). If it is not there, [open an issue](https://github.com/beaglecoder/agentic-engineering-playbook/issues/new/choose).
 
 ## Versions
 

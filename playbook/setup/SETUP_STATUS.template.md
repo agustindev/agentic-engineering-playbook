@@ -4,7 +4,7 @@
 > **Nunca** van acá claves, tokens, contraseñas, connection strings ni datos personales: solo nombres e IDs públicos.
 
 - **Proyecto:** <nombre>
-- **URL del playbook:** https://github.com/agustindev/agentic-engineering-playbook (o la del fork del que salió la copia)
+- **URL del playbook:** https://github.com/beaglecoder/agentic-engineering-playbook (o la del fork del que salió la copia)
 - **Versión del playbook:** <vN> · <commit> (AAAA-MM-DD)
 - **Modo:** completo (o “rápido”, ver `ARRANQUE_GUIADO.md`, sección 1)
 - **Última actualización:** AAAA-MM-DD

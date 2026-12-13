@@ -1,6 +1,6 @@
 # Equipo
 
-Equipo de agentes (o personas) con roles fijos. Cada rol es un skill de Claude Code en `.claude/skills/<rol>/SKILL.md`, que define qué hace, qué entrega y qué no hace. Un rol se toma cargando su skill en la sesión; la misma sesión cambia de rol cargando otro. Las revisiones que pueden ir en paralelo (code review, seguridad, QA) se hacen con subagentes (herramienta Agent), cada uno con el skill de su revisor ([`CODE_REVIEW.md`](CODE_REVIEW.md)). Con otro agente que no carga skills, el SKILL.md se lee a mano (`AGENTS.md`, “Con otro agente”).
+Equipo de agentes (o personas) con roles fijos. El caso ideal es la empresa de una persona: una sola persona decide y aprueba (mueve a Listo, descarta, pasa a prod) y los agentes cubren todos los roles. Con más personas el proceso no cambia: cada una trabaja con sus agentes y la regla de que nadie revisa lo propio se cumple entre roles, no entre personas. Cada rol es un skill de Claude Code en `.claude/skills/<rol>/SKILL.md`, que define qué hace, qué entrega y qué no hace. Un rol se toma cargando su skill en la sesión; la misma sesión cambia de rol cargando otro. Las revisiones que pueden ir en paralelo (code review, seguridad, QA) se hacen con subagentes (herramienta Agent), cada uno con el skill de su revisor ([`CODE_REVIEW.md`](CODE_REVIEW.md)). Con otro agente que no carga skills, el SKILL.md se lee a mano (`AGENTS.md`, “Con otro agente”).
 
 ## Roles
 

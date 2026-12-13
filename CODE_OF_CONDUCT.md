@@ -24,7 +24,7 @@ En todos los espacios del proyecto: issues, pull requests, comentarios, advisori
 
 ## Cómo avisar
 
-Si ves o sufrís algo que no cumple este código, avisá a quien mantiene el repo por GitHub: con un [issue](https://github.com/agustindev/agentic-engineering-playbook/issues/new/choose) si se puede hablar en público, o mencionando a quien mantiene el repo en un comentario y pidiendo un canal privado si no. Los avisos se tratan con reserva.
+Si ves o sufrís algo que no cumple este código, avisá a quien mantiene el repo por GitHub: con un [issue](https://github.com/beaglecoder/agentic-engineering-playbook/issues/new/choose) si se puede hablar en público, o mencionando a quien mantiene el repo en un comentario y pidiendo un canal privado si no. Los avisos se tratan con reserva.
 
 Quien mantiene el repo puede editar o borrar comentarios, cerrar discusiones y bloquear a quien no respete este código, según la gravedad.
 

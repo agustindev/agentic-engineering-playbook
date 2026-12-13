@@ -1,17 +1,17 @@
 # Agentic Engineering Playbook
 
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/agustindev/agentic-engineering-playbook/actions/workflows/ci.yml/badge.svg)](https://github.com/agustindev/agentic-engineering-playbook/actions/workflows/ci.yml)
+[![CI](https://github.com/beaglecoder/agentic-engineering-playbook/actions/workflows/ci.yml/badge.svg)](https://github.com/beaglecoder/agentic-engineering-playbook/actions/workflows/ci.yml)
 
 **Español** · [English](README.en.md)
 
-Un equipo de agentes de IA, con una persona a cargo, que arma y opera un producto web completo sobre Cloudflare y Neon. Vos decidís y aprobás; los agentes hacen.
+El playbook de la **empresa de una persona**: vos y un equipo de agentes de IA arman y operan un producto web completo sobre Cloudflare y Neon, con infraestructura escalable y segura, arquitectura y patrones definidos, un proceso con dev y prod, y operación (errores, logs, soporte) desde el primer día. Vos decidís y aprobás; los agentes hacen. Arranca en costo cero y crece con el producto.
 
 Lo copiás a un repo y trae resuelto lo que en cada proyecto se vuelve a decidir desde cero: la infraestructura, el proceso de desarrollo, el arranque de las cuentas, el CI/CD y la operación.
 
 **Para quién es**
-- **Founders que trabajan solos** y quieren un producto en producción sin armar el proceso desde cero.
-- **Equipos chicos** (2 a 5 personas) que quieren que los agentes trabajen con orden: issues, revisión, pruebas y versiones.
+- **La empresa de una persona** (el caso ideal): una sola persona con criterio de producto que quiere un producto en producción, mantenido y escalable, sin contratar un equipo ni armar el proceso desde cero. Los agentes cubren los roles (producto, diseño, arquitectura, desarrollo, QA, seguridad, DevOps, revisión); las decisiones son tuyas.
+- **Equipos chicos** (2 a 5 personas): el mismo proceso funciona con más gente; cada persona trabaja con sus agentes y las reglas (issues, revisión, pruebas, versiones) son las mismas.
 - **Agencias que arman varios productos**: cada proyecto sale igual, con su propio repo, Linear y cuentas.
 
 **Para quién no es**
@@ -28,7 +28,8 @@ Lo copiás a un repo y trae resuelto lo que en cada proyecto se vuelve a decidir
 - **Dos entornos separados.** Dev: el Worker Preview `dev` de cada Worker, que se publica solo en cada push a `develop`. Prod: tu dominio (o `*.workers.dev`), que solo se actualiza con el PR `develop → main`.
 - **CI/CD automático:** checks en cada push, migraciones de dev y prod, versión `vX.Y.Z` con tag y Release en cada pase a prod, verificación de que el deploy quedó sano y vuelta atrás documentada.
 - **Base de datos con seguridad por fila** (RLS) en Neon, conectada por Hyperdrive, con un proyecto para dev y otro para prod.
-- **Login con Neon Auth**, validado en la API con el JWKS.
+- **Login con Neon Auth**, validado en la API con el JWKS, y **la API protegida por defecto**: toda ruta exige sesión salvo una lista corta de públicas, con un test que lo comprueba.
+- **Un estándar de UI propio** (estética y patrones de pantalla) que se define antes de la primera pantalla y que todas siguen.
 - **Linear configurado** con estados, labels, vistas y specs, y **Sentry** que manda cada error nuevo de prod a Linear.
 - **Un equipo de diez agentes** listo para tomar issues, con revisión obligatoria por rol y registro de tiempo.
 - **Un registro del arranque** (`SETUP_STATUS.md`) que dice qué se hizo, cuándo y cómo se comprobó.
@@ -62,7 +63,7 @@ Antes del `git clone`:
 ### Probalo en 30 minutos (modo rápido)
 
 ```bash
-git clone https://github.com/agustindev/agentic-engineering-playbook mi-proyecto
+git clone https://github.com/beaglecoder/agentic-engineering-playbook mi-proyecto
 cd mi-proyecto
 claude
 ```
@@ -82,7 +83,7 @@ Cómo lo conduce: [`ARRANQUE_GUIADO.md`](playbook/setup/ARRANQUE_GUIADO.md). Qu�
 
 **Otras formas de empezar**
 - **Con “Use this template”** de GitHub: creás tu repo desde este, lo clonás, abrís `claude` y escribís **iniciar**.
-- **En un repo que ya existe:** abrís Claude Code en él y escribís *“Traé el playbook de https://github.com/agustindev/agentic-engineering-playbook a este repo y después iniciar”*.
+- **En un repo que ya existe:** abrís Claude Code en él y escribís *“Traé el playbook de https://github.com/beaglecoder/agentic-engineering-playbook a este repo y después iniciar”*.
 
 **Tu idioma.** Los documentos están en español, pero el agente te habla en el idioma en que le escribas. **start** también funciona.
 
@@ -307,7 +308,7 @@ Cuánto cuesta en cada etapa, de cero a volumen grande: [`COSTOS.md`](playbook/a
 - CI/CD, ramas, versiones y deploys: [problemas típicos](playbook/setup/CI_CD.md#12-problemas-típicos).
 - Workers Builds en el panel de Cloudflare: [errores típicos](playbook/setup/CLOUDFLARE_WORKERS_BUILDS.md#6-errores-típicos-y-cómo-se-ven) (sección 6).
 
-Si no está, abrí un [issue](https://github.com/agustindev/agentic-engineering-playbook/issues/new/choose) con el paso, lo que esperabas y lo que pasó.
+Si no está, abrí un [issue](https://github.com/beaglecoder/agentic-engineering-playbook/issues/new/choose) con el paso, lo que esperabas y lo que pasó.
 
 ## Glosario
 
