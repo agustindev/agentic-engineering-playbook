@@ -115,7 +115,7 @@ Ya está sumado en la última columna de la sección 4. La CPU extra del Worker,
 2. Cargar la última copia completa y después los incrementales, en orden, con el script de restauración.
 3. Comparar la cantidad de filas con el manifiesto y correr los tests `@smoke` contra esa base.
 4. Probar también volver a un momento de la ventana de Neon en otra rama.
-5. Borrar las ramas y anotar en el issue de Operación y mantenimiento la fecha, cuánto tardó y el resultado.
+5. Borrar las ramas y anotar en el issue semanal de ajustes rápidos la fecha, cuánto tardó y el resultado.
 
 Un backup que nunca se restauró no cuenta como backup.
 

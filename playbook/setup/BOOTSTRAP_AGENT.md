@@ -128,7 +128,6 @@ Guardá lo elegido (sin datos personales innecesarios) en “Datos del proyecto�
 - [manual] Cargar los estados de la sección 18.2 de las guidelines en *Settings del team → Issues*. Dale la lista exacta para copiar.
 - [manual] Conectar el MCP de Linear: el servidor `linear` ya viene en `.mcp.json`, en la raíz del repo: abrí Claude Code en el repo, aprobá el servidor y corré `/mcp` para autenticarte (OAuth) **eligiendo el workspace de este proyecto**. No uses para el proyecto el conector de Linear de claude.ai: admite un solo workspace por cuenta, y como cada proyecto tiene su workspace, chocaría con el de otro proyecto. El servidor de `.mcp.json` tiene su propio login, aparte del conector. Después verificá vos, con `get_workspace` del servidor `linear`, que el workspace es el de `linear.workspace` en `infra.properties`.
 - [auto] Crear los labels de la sección 18.5 con el MCP de Linear.
-- [auto] Crear el project fijo Operación y mantenimiento con el MCP de Linear.
 - [manual] Dejar apagados el agente de código de Linear y las automatizaciones que consumen créditos; notificaciones al mínimo; en GitHub, acceso de las apps solo a los repos del proyecto. Si hay una herramienta anterior, revocar sus tokens y archivarla.
 - [manual] Crear las tres vistas estándar de workspace, Product development, User reports e Incidentes (sección 18.9). Guiar a la persona paso a paso; si el MCP de Linear permite crear vistas de workspace, hacerlo así **(verificar)**.
 - [manual] Crear las plantillas de issue y la de spec (sección 18.7). Pasale el texto listo para pegar.
@@ -227,7 +226,7 @@ El proyecto está listo cuando se cumple todo esto. Revisalo punto por punto con
 - [ ] Neon con sus dos bases y Hyperdrive; los secretos cargados, ninguno en el repo.
 - [ ] CI, hooks locales y Playwright en verde, como checks obligatorios.
 - [ ] Sentry enviando a Linear.
-- [ ] Linear con team, estados, labels, vistas estándar y el project Operación y mantenimiento.
+- [ ] Linear con team, estados, labels y vistas estándar.
 - [ ] Notion conectado, si el producto tiene documentación pública.
 - [ ] **Primera funcionalidad lista:** tomá del documento de producto la primera funcionalidad, cargala como issue con su spec en **En refinamiento** y pedile a la persona que lo apruebe. Cuando pasa a **Listo**, el arranque terminó.
 

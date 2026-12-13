@@ -92,7 +92,6 @@ Ver la sección 18 de las guidelines para el porqué de cada decisión.
 - [ ] Crear **un solo team** dentro del workspace y activar **Triage** en el team.
 - [ ] *Settings del team → Issues*: configurar los estados de la sección 18.2: Triage, Idea, En refinamiento, Listo, En curso, En revisión, En QA, Hecho, Descartado.
 - [ ] Crear los labels de la sección 18.5 a nivel workspace: `rol:*`, `tipo:*`, `origen:*`, `area:*`, `entorno:*`, `modelo:*`, `necesita:*`, `docs:publica` y `producto:*` si hace falta.
-- [ ] Crear el project fijo **Operación y mantenimiento** (CI, infraestructura, deuda y el issue semanal de arreglos rápidos).
 - [ ] Crear las plantillas de issue (Idea, Historia, Bug, Tarea técnica) y la **plantilla de documento** para specs (sección 18.7).
 - [ ] Crear las tres vistas estándar de workspace, **Product development**, **User reports** e **Incidentes** (guidelines, sección 18.9): *Views › New view*, con la descripción de cada vista que da la tabla de 18.9, filtro por los labels `origen:usuario` y `origen:sentry`, Board, *Save to: Workspace*.
 - [ ] Opcional: vistas por `rol:*`, Triage y “espera aprobación”.
@@ -271,7 +270,7 @@ Con todo lo anterior listo, se prueba el circuito completo una vez:
 - [ ] Neon y Hyperdrive listos; los secretos cargados, ninguno en el repo.
 - [ ] CI, hooks locales y Playwright en verde, como checks obligatorios.
 - [ ] Sentry enviando a Linear.
-- [ ] Linear con team, estados, labels, vistas estándar y el project Operación y mantenimiento.
+- [ ] Linear con team, estados, labels y vistas estándar.
 - [ ] Notion conectado, si hay documentación pública.
 - [ ] **Primera funcionalidad lista:** su issue tiene spec aprobado y está en **Listo**.
 

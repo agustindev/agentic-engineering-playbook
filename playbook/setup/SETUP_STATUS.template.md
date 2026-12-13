@@ -53,7 +53,6 @@ Estados: `pendiente` · `en curso` · `esperando a la persona` · `hecho` · `he
 | 4.2 | MCP de Linear conectado | persona | pendiente | | |
 | 4.3 | Estados (guidelines 18.2) | los dos | pendiente | | |
 | 4.4 | Labels (18.5) | agente | pendiente | | |
-| 4.5 | Project Operación y mantenimiento | agente | pendiente | | |
 | 4.6 | Vistas estándar (18.9) | persona | pendiente | | |
 | 4.7 | Plantillas de issue y de spec (18.7) | persona | pendiente | | |
 | 4.8 | IA de Linear apagada y notificaciones al mínimo | persona | pendiente | | |

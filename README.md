@@ -38,7 +38,7 @@ Los pasos, en orden:
 1. **Relevamiento del negocio.** Qué problema resuelve, para quién y qué tiene que cubrir. Te pide los documentos que tengas (problemática, definición de producto, pitch y, opcional, un [documento funcional](playbook/business/FUNCIONAL.md) con módulos y casos de uso) y pregunta lo que falte. Produce el documento de negocio.
 2. **Arquitectura.** Partiendo de las [plantillas propuestas](playbook/architecture/PLANTILLAS.md) (web institucional, back office, mobile, escritorio, combinado) se elige la de este proyecto, con sus plataformas, piezas de Cloudflare y [proveedores opcionales](playbook/architecture/PROVEEDORES.md). Produce el documento de arquitectura y el ADR `0001`.
 3. **GitHub.** Organización, repo, `main` y `develop` protegidas, Environments `dev` y `prod`.
-4. **Linear.** Workspace, estados, labels, vistas estándar, project Operación y mantenimiento, conexión con GitHub.
+4. **Linear.** Workspace, estados, labels, vistas estándar, conexión con GitHub.
 5. **Sentry.** Proyectos y la alerta que manda cada error nuevo a Linear.
 6. **Cloudflare y Neon.** Dominio y DNS, Workers (frontends con archivos estáticos y API) y lo que lleve el producto, dominios de dev y prod, bases y Hyperdrive, secretos, y el health check. Dev cuesta 0; al salir a producción se suma el dominio, y cuando el producto crece, el backup diario de la base a R2 (unos 5 USD por mes). Ver [costos por fase](playbook/architecture/COSTOS.md).
 7. **CI.** Workflows, hooks locales y Playwright como checks obligatorios.

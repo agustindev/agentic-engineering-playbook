@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/PLANTILLAS.md`) y queda en un ADR.
 
-Versión 30 · 12/12/2026
+Versión 31 · 12/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/PRIMEROS_PASOS.md` (a mano).
 
@@ -347,7 +347,7 @@ Patrón: **Cron Trigger → Worker de backup → R2**, la pareja del health chec
 - **Retención:** reglas de ciclo de vida de R2 por prefijo: `incremental/` 7 días, `completo/` semanales 4 semanas y mensuales 3 meses.
 - **Vigilancia:** el health check (3.10) avisa si el último manifiesto tiene más de 26 horas.
 - **Egress de Neon:** cada copia sale por red pública (Free: 5 GB por mes, y al pasarlo suspende la base; Launch y Scale: 500 GB incluidos). Costos y frecuencias en `playbook/architecture/COSTOS.md`, sección 6.
-- **Restauración:** script `pnpm db:restore` que crea una rama o base vacía, aplica las migraciones, descifra y carga la última completa y los incrementales en orden, y compara filas con el manifiesto. **Se prueba una vez por mes** y antes de cada migración riesgosa; el resultado queda en el issue de Operación y mantenimiento.
+- **Restauración:** script `pnpm db:restore` que crea una rama o base vacía, aplica las migraciones, descifra y carga la última completa y los incrementales en orden, y compara filas con el manifiesto. **Se prueba una vez por mes** y antes de cada migración riesgosa; el resultado queda en el issue semanal de ajustes rápidos (18.3).
 - **Complemento:** la restauración instantánea de Neon (6 horas en Free, hasta 7 días en Launch y 30 en Scale) para deshacer un error reciente.
 - **Alternativa** para bases muy grandes o si hace falta un `pg_dump` completo: workflow programado de GitHub Actions que corre `pg_dump` y sube al mismo bucket.
 
@@ -1652,7 +1652,7 @@ Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué e
 | **Workspace** | **Uno por proyecto independiente** (un producto propio, un cliente, un emprendimiento aparte). Cada uno arranca en el plan Free y se factura por separado. |
 | **Teams** | Uno solo por workspace. Los roles **no** son teams: se marcan con labels `rol:*`, porque un issue pertenece a un solo team. |
 | **Repos** | Un workspace puede conectar varios repos y organizaciones de GitHub (por ejemplo front y back separados). |
-| **Projects** | Una feature o épica con objetivo y fecha (ej. “Onboarding v1”). Agrupa los issues de todos los roles que la construyen y guarda sus specs (18.7). Además, un project fijo **Operación y mantenimiento** para CI, infraestructura, deuda técnica y el issue semanal de arreglos rápidos. |
+| **Projects** | Una feature o épica con objetivo y fecha (ej. “Onboarding v1”). Agrupa los issues de todos los roles que la construyen y guarda sus specs (18.7). El trabajo que no es de una feature (CI, infraestructura, deuda técnica, el issue semanal de ajustes rápidos) no lleva project: va suelto en el team, con su label `tipo:` (18.5). |
 | **Cycles** | Ventanas de 1 semana por team. Lo que entra al cycle es lo que se compromete esa semana. |
 | **Triage** | Bandeja de entrada de todo lo que llega de afuera del flujo: ideas sueltas, pedidos y bugs de Sentry. Nada se trabaja desde Triage. |
 | **Vistas** | Tres vistas estándar de workspace, **Product development**, **User reports** e **Incidentes** (18.9). Además, las que sumen valor: por `rol:*`, Triage, lo que espera aprobación humana y por *Delegate* para ver lo que tiene cada agente. |
@@ -1711,7 +1711,7 @@ Linear guarda la fecha de cada cambio de estado, así que el tiempo real se pued
 
 Cada tramo se mide desde el comentario anterior (o desde que empezó la sesión) hasta ese momento: si la sesión se corta sin aviso, lo hecho ya quedó registrado, y nada se cuenta dos veces. Los arreglos rápidos sin issue llevan el mismo dato al final de su línea en el issue semanal, anotada a medida que se hacen. **Reporte mensual:** un agente busca con el MCP de Linear los comentarios `⏱ Tiempo` del mes (y las líneas del issue semanal), los suma por proyecto y por rol, y publica el total como documento de Linear “Reporte de horas – AAAA-MM”.
 
-**Arreglos rápidos sin issue.** Si se pide un ajuste o arreglo rápido directo al agente, sin issue, se anota a medida que se hace en un único issue semanal de ajustes rápidos, en el project Operación y mantenimiento: una línea por cambio con su commit, agrupadas por tema.
+**Arreglos rápidos sin issue.** Si se pide un ajuste o arreglo rápido directo al agente, sin issue, se anota a medida que se hace en un único issue semanal de ajustes rápidos, suelto en el team y sin project (label `tipo:chore`): una línea por cambio con su commit, agrupadas por tema.
 
 Cómo trabaja el agente con Linear:
 - **Local (default):** Claude Code corriendo en la máquina propia, con el servidor MCP de Linear conectado, lee el issue, cambia estados y comenta. Lo que hace queda a nombre de la cuenta con la que se conectó el MCP; por eso el comentario de cierre siempre dice el rol. El servidor es el `linear` del `.mcp.json` del repo, autenticado en el workspace del proyecto; el conector de Linear de claude.ai admite un solo workspace por cuenta, así que no se usa para el proyecto. Antes de escribir en Linear, el agente confirma con `get_workspace` que está en el workspace de `linear.workspace` (`infra.properties`); si no coincide, no escribe y avisa.

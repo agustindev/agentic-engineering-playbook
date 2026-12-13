@@ -189,7 +189,6 @@ Notas del bloque:
 | 4.2 | MCP de Linear conectado | persona | con el servidor `linear` de `.mcp.json`, `get_workspace` devuelve el workspace de `linear.workspace` (`infra.properties`) y el agente lista sus teams |
 | 4.3 | Estados (guidelines 18.2) | los dos | el MCP lista los estados del team y coinciden con 18.2 |
 | 4.4 | Labels (18.5) | agente | el MCP lista los labels y están todos |
-| 4.5 | Project Operación y mantenimiento | agente | el MCP lo encuentra |
 | 4.6 | Vistas estándar (18.9) | persona | confirma la persona; el MCP las lista si lo permite **(verificar)** |
 | 4.7 | Plantillas de issue y de spec (18.7) | persona | confirma la persona |
 | 4.8 | IA de Linear apagada y notificaciones al mínimo | persona | confirma la persona |
