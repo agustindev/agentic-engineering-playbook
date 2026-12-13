@@ -86,7 +86,7 @@ jobs:
           TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/test
         run: npx turbo run lint typecheck test build
       - name: Migraciones al día con el esquema
-        working-directory: packages/db
+        working-directory: database
         run: npm run db:check
       - name: Auditoría de dependencias
         run: if [ -f pnpm-lock.yaml ]; then pnpm audit --prod --audit-level high; else npm audit --omit=dev --audit-level=high; fi

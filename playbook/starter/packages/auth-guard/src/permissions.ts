@@ -14,7 +14,7 @@ export function hasPermission(granted: readonly string[], required: string): boo
 /**
  * Roles y permisos efectivos del usuario del request (guidelines, sección 5.5), cacheados en `c.var.access`:
  * una sola consulta por request. Necesita sesión (`sessionGuard`) y la base (`withDb`) antes.
- * Los ids de `BOOTSTRAP_ADMIN_USER_IDS` reciben el comodín (primer admin).
+ * El primer admin no es un caso aparte: es un usuario con el rol `admin` en la base (la migración del admin por defecto, sección 5.7).
  */
 export async function getUserAccess(context: Context): Promise<UserAccess> {
   const c = context as Context<AuthEnv>
@@ -22,9 +22,6 @@ export async function getUserAccess(context: Context): Promise<UserAccess> {
   if (cached) return cached
   const user = c.get('user')
   const access = await new AccessControlRepository(c.get('db')).getUserAccess(user.id)
-  if (bootstrapAdminIds(c.env.BOOTSTRAP_ADMIN_USER_IDS).has(user.id) && !access.permissions.includes(WILDCARD_PERMISSION)) {
-    access.permissions = [WILDCARD_PERMISSION, ...access.permissions]
-  }
   c.set('access', access)
   return access
 }
@@ -41,12 +38,3 @@ export const requirePermission = (...required: string[]) =>
     }
     await next()
   })
-
-function bootstrapAdminIds(value: string | undefined): Set<string> {
-  return new Set(
-    (value ?? '')
-      .split(',')
-      .map((id) => id.trim())
-      .filter(Boolean),
-  )
-}

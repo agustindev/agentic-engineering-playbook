@@ -3,7 +3,7 @@
 // ya no existen. Corre sin red ni base: el control de sesión corta antes de abrir la conexión.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { app } from '../src/app.ts'
-import { PUBLIC_ROUTES } from '../src/public-routes.ts'
+import { PASSWORD_CHANGE_ROUTES, PUBLIC_ROUTES } from '../src/public-routes.ts'
 import { call, callJson, mockNeonAuth } from './helpers.ts'
 
 /** Lo único que queda fuera del control de sesión, además de PUBLIC_ROUTES (guidelines 5.6, requisito 4). */
@@ -74,5 +74,12 @@ describe('PUBLIC_ROUTES', () => {
         expect(op.security, ruta).toEqual(publicas.has(ruta) ? undefined : [{ bearerAuth: [] }])
       }
     }
+  })
+})
+
+describe('PASSWORD_CHANGE_ROUTES', () => {
+  it('nombra solo rutas que existen: /me, cambiar la contraseña y salir', () => {
+    expect([...PASSWORD_CHANGE_ROUTES]).toEqual(['GET /v1/auth/me', 'POST /v1/auth/password/change', 'POST /v1/auth/sign-out'])
+    for (const ruta of PASSWORD_CHANGE_ROUTES) expect(rutas, ruta).toContain(ruta)
   })
 })

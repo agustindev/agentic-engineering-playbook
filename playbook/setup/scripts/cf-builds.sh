@@ -16,8 +16,8 @@
 # "Workers Scripts: Read", la GitHub App de Cloudflare instalada en la organización y un build token en la cuenta.
 # Si falta el token o el permiso, o Cloudflare rechaza el cambio, se detiene y muestra la checklist manual.
 #
-# Watch paths: apps/<app>/*, packages/<paquete>/* por cada paquete del monorepo que la app usa, package.json y el
-# lockfile de la raíz. Se pueden fijar a mano con worker.<app>.watch_paths=a,b,c en infra.properties.
+# Watch paths: apps/<app>/*, packages/<paquete>/* y database/* (o database-<nombre>/*) por cada paquete del monorepo
+# que la app usa, package.json y el lockfile de la raíz. Se pueden fijar a mano con worker.<app>.watch_paths=a,b,c en infra.properties.
 # Comandos que usa: ver playbook/setup/WRANGLER_Y_NEON.md.
 set -euo pipefail
 source "$(dirname "$0")/_lib.sh"
@@ -50,10 +50,12 @@ watch_paths_for() {
   if [[ -n "$fixed" ]]; then printf '%s' "$fixed"; return; fi
   out="apps/$app/*"
   deps="$(jq -r '((.dependencies // {}) + (.devDependencies // {})) | keys[]' "$root/apps/$app/package.json" 2>/dev/null || true)"
-  for d in "$root"/packages/*/; do
+  # Los paquetes compartidos (packages/*) y la base, que vive en la raíz (database/, o database-<nombre>/ si hay más
+  # de una; guidelines, sección 14.8).
+  for d in "$root"/packages/*/ "$root"/database/ "$root"/database-*/; do
     [[ -f "$d/package.json" ]] || continue
     pname="$(jq -r '.name // empty' "$d/package.json")"
-    if [[ -n "$pname" ]] && grep -qxF "$pname" <<<"$deps"; then out="$out,packages/$(basename "$d")/*"; fi
+    if [[ -n "$pname" ]] && grep -qxF "$pname" <<<"$deps"; then d="${d#"$root"/}"; out="$out,${d%/}/*"; fi
   done
   out="$out,package.json,$lockfile"
   prop_set "worker.$app.watch_paths" "$out" >/dev/null 2>&1 || true

@@ -4,7 +4,29 @@ import { requireAuth } from './jwt.ts'
 import type { AuthEnv } from './types.ts'
 
 /** `"MÉTODO /path"` exacto, sin comodines ni parámetros. Ej.: `"POST /v1/auth/sign-in/email"`. */
-export type PublicRoute = `${'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'} /${string}`
+export type ExactRoute = `${'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'} /${string}`
+
+/** Ruta pública de `sessionGuard`: método + path exactos. */
+export type PublicRoute = ExactRoute
+
+/**
+ * Valida una lista de rutas exactas y la devuelve como conjunto. Una ruta mal escrita, con comodín o con parámetro
+ * hace fallar el arranque: `/v1/auth/*` dejaría pasar `/v1/auth/me`.
+ */
+export function exactRouteSet(routes: readonly ExactRoute[]): ReadonlySet<string> {
+  for (const route of routes) {
+    if (!/^(GET|POST|PUT|PATCH|DELETE) \/\S*$/.test(route)) throw new Error(`Ruta mal escrita: "${route}"`)
+    if (/[*:{}]/.test(route)) throw new Error(`Ruta con comodín o parámetro: "${route}". Va método y path exactos.`)
+  }
+  return new Set<string>(routes)
+}
+
+/** `"MÉTODO /path"` del request, para comparar con una lista exacta: `HEAD` es `GET` y `/x/` es lo mismo que `/x`. */
+export function routeOf(c: Context): string {
+  const path = c.req.path.length > 1 ? c.req.path.replace(/\/+$/, '') : c.req.path
+  const method = c.req.method === 'HEAD' ? 'GET' : c.req.method
+  return `${method} ${path}`
+}
 
 /**
  * Protección por defecto (guidelines, sección 5.6): exige sesión (JWT válido) en todo lo que cubre, salvo las
@@ -17,16 +39,10 @@ export type PublicRoute = `${'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'} /${str
  * - `OPTIONS` (preflight de CORS) pasa siempre; `HEAD` se trata como `GET`; `/x/` es lo mismo que `/x`.
  */
 export function sessionGuard(publicRoutes: readonly PublicRoute[]) {
-  for (const route of publicRoutes) {
-    if (!/^(GET|POST|PUT|PATCH|DELETE) \/\S*$/.test(route)) throw new Error(`Ruta pública mal escrita: "${route}"`)
-    if (/[*:{}]/.test(route)) throw new Error(`Ruta pública con comodín o parámetro: "${route}". Va método y path exactos.`)
-  }
-  const publicas = new Set<string>(publicRoutes)
+  const publicas = exactRouteSet(publicRoutes)
   return createMiddleware<AuthEnv>((c, next) => {
     if (c.req.method === 'OPTIONS') return next()
-    const path = c.req.path.length > 1 ? c.req.path.replace(/\/+$/, '') : c.req.path
-    const method = c.req.method === 'HEAD' ? 'GET' : c.req.method
-    return publicas.has(`${method} ${path}`) ? next() : requireAuth(c, next)
+    return publicas.has(routeOf(c)) ? next() : requireAuth(c, next)
   })
 }
 

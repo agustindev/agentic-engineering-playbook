@@ -16,6 +16,7 @@
     "db:check": "drizzle-kit check",
     "db:studio": "drizzle-kit studio",
     "db:seed": "node seeds/index.ts",
+    "db:admin-inicial": "node scripts/admin-inicial.ts",
     "db:env": "neon env pull",
     "test": "vitest run",
     "lint": "eslint .",

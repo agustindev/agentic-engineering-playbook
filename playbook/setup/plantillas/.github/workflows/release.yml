@@ -1,6 +1,7 @@
 # Pase a prod (guidelines, sección 8.7). Cada push a main es el merge de un PR develop → main, que ya pasó los
 # release-checks del CI y trae la versión nueva en package.json y su sección en CHANGELOG.md (`npm run release`).
-# 1. Migraciones de prod (proyecto <producto>-prod), siempre: sin pendientes no hace nada.
+# 1. Migraciones de prod (proyecto <producto>-prod), siempre: sin pendientes no hace nada. Son las mismas que se
+#    aplicaron en dev, incluida la del admin por defecto (guidelines, sección 5.7).
 # 2. Tag vX.Y.Z sobre el commit de main y Release de GitHub con el changelog: el registro de qué salió a prod
 #    y desde dónde volver.
 # 3. Verificación: prod responde /health ok con esa versión (el deploy lo hace Workers Builds en paralelo).
@@ -29,7 +30,7 @@ jobs:
       cancel-in-progress: false
     defaults:
       run:
-        working-directory: packages/db
+        working-directory: database
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

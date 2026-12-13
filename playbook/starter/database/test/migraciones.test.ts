@@ -41,6 +41,19 @@ describe('migraciones', () => {
     expect(admin.rows).toHaveLength(1)
   })
 
+  it('user_profiles: la marca nace en false y se protege como user_roles (sin RLS, sin datos personales)', async () => {
+    await pg.query(`insert into user_profiles (user_id) values ('u-perfil')`)
+    const { rows } = await pg.query(`select must_change_password from user_profiles where user_id = 'u-perfil'`)
+    expect(rows).toEqual([{ must_change_password: false }])
+    const rls = await pg.query<{ relname: string; relrowsecurity: boolean }>(
+      `select relname, relrowsecurity from pg_class where relname in ('user_profiles', 'user_roles') order by relname`,
+    )
+    expect(rls.rows).toEqual([
+      { relname: 'user_profiles', relrowsecurity: false },
+      { relname: 'user_roles', relrowsecurity: false },
+    ])
+  })
+
   it('tareas tiene RLS habilitado y forzado', async () => {
     const { rows } = await pg.query<{ relrowsecurity: boolean; relforcerowsecurity: boolean }>(
       `select relrowsecurity, relforcerowsecurity from pg_class where relname = 'tareas'`,

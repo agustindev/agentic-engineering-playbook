@@ -10,7 +10,7 @@ import { PERMISSIONS, requirePermission } from '../lib/permissions.ts'
 // completo de un recurso: esquemas zod que validan y documentan el OpenAPI, permisos por acción y RLS con
 // `withUser` (cada usuario ve solo sus tareas; las de otro dan 404, nunca 403). No declara auth: la sesión la
 // exige `sessionGuard` y la conexión la abre `withDb`, los dos montados una vez en app.ts (guidelines, 5.6 y 14.8).
-// Para un recurso nuevo: copiar este archivo, su repository en packages/db y su test, y montarlo en app.ts.
+// Para un recurso nuevo: copiar este archivo, su repository en database y su test, y montarlo en app.ts.
 
 const TAG = 'Tareas'
 

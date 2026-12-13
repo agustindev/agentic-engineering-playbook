@@ -1,6 +1,6 @@
 // Worker HTTP de la API (apps/api). Los demás Workers van en wrangler.<worker>.jsonc (guidelines, sección 14.2).
 // Hyperdrive guarda en Cloudflare la credencial de Neon: acá va solo el id, que no es secreto.
-// En local, `npm run dev:api` toma la conexión de packages/db/.env.local (ver scripts/dev.mjs).
+// En local, `npm run dev:api` toma la conexión de database/.env.local (ver scripts/dev.mjs).
 //
 // PLACEHOLDERS: los valores entre <…> se completan en el arranque (playbook/starter/STARTER.md, "Qué completar").
 {
@@ -24,8 +24,6 @@
     "NEON_AUTH_URL": "<NEON_AUTH_URL_PROD>",
     "CORS_ORIGINS": "https://starter-backoffice.<SUBDOMINIO>.workers.dev",
     "AUTH_ALLOW_SIGN_UP": "false",
-    // Ids de Neon Auth con todos los permisos, para dar de alta al primer admin. Vaciar después.
-    "BOOTSTRAP_ADMIN_USER_IDS": "",
     // DSN del proyecto `api` de Sentry: es pública (solo sirve para mandar eventos), no es un secreto. Vacía, Sentry no manda nada.
     "SENTRY_DSN": ""
   },
@@ -64,7 +62,6 @@
       "NEON_AUTH_URL": "<NEON_AUTH_URL_DEV>",
       "CORS_ORIGINS": "https://dev-starter-backoffice.<SUBDOMINIO>.workers.dev",
       "AUTH_ALLOW_SIGN_UP": "false",
-      "BOOTSTRAP_ADMIN_USER_IDS": "",
       // Mismo proyecto de Sentry; los eventos llegan con environment "dev".
       "SENTRY_DSN": ""
     },

@@ -6,6 +6,8 @@ export type Me = {
   user: { id: string; email: string | null; name: string | null }
   roles: string[]
   permissions: string[]
+  /** `true` si la cuenta tiene que cambiar la contraseña antes de seguir (guidelines, sección 5.7). */
+  mustChangePassword: boolean
 }
 
 const me = ref<Me | null>(null)
@@ -45,15 +47,33 @@ function forget() {
   loaded = false
 }
 
+/**
+ * Cambia la contraseña (la API cierra las otras sesiones de la cuenta y apaga el cambio obligatorio) y vuelve a
+ * cargar el usuario, así el guard del router deja seguir.
+ */
+async function changePassword(currentPassword: string, newPassword: string) {
+  await request('/v1/auth/password/change', { method: 'POST', body: { currentPassword, newPassword } })
+  loaded = false
+  await ensureSession()
+}
+
+/** La API respondió 403 `password_change_required`: lo anota para que el guard lleve a la pantalla de cambio. */
+function requirePasswordChange() {
+  if (me.value) me.value = { ...me.value, mustChangePassword: true }
+}
+
 /** Sesión del usuario del backoffice (guidelines, sección 4.4). */
 export function useAuth() {
   return {
     me: computed(() => me.value),
     can: (permission: string) => me.value?.permissions.some((p) => p === '*' || p === permission) ?? false,
+    mustChangePassword: computed(() => me.value?.mustChangePassword ?? false),
     ensureSession,
     signIn,
     signOut,
     forget,
+    changePassword,
+    requirePasswordChange,
   }
 }
 

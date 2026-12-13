@@ -2,6 +2,7 @@
  * Cliente único de la API (guidelines, sección 4.4). Agrega `Authorization: Bearer <JWT>`, pide un JWT nuevo
  * cuando vence y traduce los errores al formato estándar `{ error: { code, message, details? } }`.
  * Si la sesión se terminó (401 aun después de renovar el JWT), avisa con `onSessionExpired` (guidelines, 5.6).
+ * Si la cuenta tiene que cambiar la contraseña (403 `password_change_required`), avisa con `onPasswordChangeRequired` (5.7).
  *
  * El JWT de acceso (15 min) vive solo en memoria, nunca en localStorage. La sesión larga es la cookie HttpOnly
  * que deja `POST /v1/auth/sign-in/email` en el dominio de la API; con ella, `GET /v1/auth/token` da un JWT nuevo.
@@ -47,6 +48,16 @@ export function onSessionExpired(handler: () => void) {
   sessionExpiredHandler = handler
 }
 
+let passwordChangeRequiredHandler: (() => void) | null = null
+
+/**
+ * Qué hacer cuando la API responde 403 `password_change_required`: la cuenta tiene que cambiar la contraseña
+ * antes de seguir (guidelines, sección 5.7). Lo registra el router: lleva a la pantalla de cambio.
+ */
+export function onPasswordChangeRequired(handler: () => void) {
+  passwordChangeRequiredHandler = handler
+}
+
 type RequestOptions = {
   method?: string
   body?: unknown
@@ -85,7 +96,12 @@ export async function request<T>(
     clearAccessToken()
     if (notifyExpired) sessionExpiredHandler?.()
   }
-  return parse<T>(res)
+  try {
+    return await parse<T>(res)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403 && error.code === 'password_change_required') passwordChangeRequiredHandler?.()
+    throw error
+  }
 }
 
 async function parse<T>(res: Response): Promise<T> {

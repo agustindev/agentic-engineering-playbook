@@ -15,7 +15,7 @@
 # /apps/backoffice/       @<org>/<equipo-frontend>
 #
 # # Base de datos: esquema, migraciones y RLS
-# /packages/db/           @<org>/<equipo-datos>
+# /database/             @<org>/<equipo-datos>
 #
 # # CI/CD, workflows y dueños del código
 # /.github/               @<org>/<equipo-devops>

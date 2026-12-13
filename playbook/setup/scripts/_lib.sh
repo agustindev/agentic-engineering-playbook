@@ -212,13 +212,13 @@ wrangler_en() {
 
 # ---------------------------------------------------------------------------
 # Neon: dos proyectos, uno por entorno (guidelines 8.2). En infra.properties, neon.project_id es el de PROD
-# y neon.dev.project_id el de DEV. El contexto local del CLI vive en packages/db/.neon y apunta siempre a dev.
+# y neon.dev.project_id el de DEV. El contexto local del CLI vive en database/.neon y apunta siempre a dev.
 # ---------------------------------------------------------------------------
-# neon_ctx_file → la ruta de packages/db/.neon si existe (vacío si no). Avisa si quedó un .neon en la raíz.
+# neon_ctx_file → la ruta de database/.neon si existe (vacío si no). Avisa si quedó un .neon en la raíz.
 neon_ctx_file() {
   local root; root="$(repo_root)"
-  [[ -f "$root/.neon" ]] && warn ".neon está en la raíz: va en packages/db (guidelines, sección 14.8). No lo uso."
-  [[ -f "$root/packages/db/.neon" ]] && printf '%s' "$root/packages/db/.neon"
+  [[ -f "$root/.neon" ]] && warn ".neon está en la raíz: va en database (guidelines, sección 14.8). No lo uso."
+  [[ -f "$root/database/.neon" ]] && printf '%s' "$root/database/.neon"
   return 0
 }
 

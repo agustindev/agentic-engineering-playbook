@@ -15,8 +15,9 @@ const FORWARDED_RESPONSE_HEADERS = ['content-type', 'cache-control', 'set-auth-j
  * con las cookies de sesión reescritas para el dominio de la API. Así el frontend habla con un solo origen.
  *
  * @param path endpoint de Better Auth, ej. `/sign-in/email`. Solo rutas fijas definidas en el controller.
+ * @param body cuerpo a mandar en lugar del del request (ya validado), cuando el controller lo completa.
  */
-export async function forwardToNeonAuth(c: Context<AppEnv>, path: string): Promise<Response> {
+export async function forwardToNeonAuth(c: Context<AppEnv>, path: string, body?: unknown): Promise<Response> {
   const config = neonAuthConfig(c.env)
   if (!config) throw new AppError(500, 'auth_not_configured', 'La autenticación no está configurada')
   const { baseUrl } = config
@@ -32,10 +33,11 @@ export async function forwardToNeonAuth(c: Context<AppEnv>, path: string): Promi
   if (clientIp) headers.set('x-forwarded-for', clientIp)
 
   const hasBody = c.req.method !== 'GET' && c.req.method !== 'HEAD'
+  if (body !== undefined) headers.set('content-type', 'application/json')
   const upstream = await fetch(url, {
     method: c.req.method,
     headers,
-    body: hasBody ? await c.req.arrayBuffer() : undefined,
+    body: body !== undefined ? JSON.stringify(body) : hasBody ? await c.req.arrayBuffer() : undefined,
     redirect: 'manual',
   })
 

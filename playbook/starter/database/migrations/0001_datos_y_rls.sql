@@ -18,7 +18,7 @@ WHERE r."key" = 'admin' AND p."key" = '*'
 ON CONFLICT DO NOTHING;
 --> statement-breakpoint
 -- RLS de tareas (guidelines, sección 7.1): habilitado y forzado (también para el dueño de la tabla).
--- Cada usuario ve y cambia solo sus filas. `app.user_id` lo fija `withUser` (packages/db/src/with-user.ts)
+-- Cada usuario ve y cambia solo sus filas. `app.user_id` lo fija `withUser` (database/src/with-user.ts)
 -- por transacción; sin él, current_setting devuelve NULL o '' y la política no deja ver ni escribir nada.
 ALTER TABLE "tareas" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint

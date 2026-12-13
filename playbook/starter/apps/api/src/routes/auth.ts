@@ -1,5 +1,6 @@
 import { createRoute, z, type OpenAPIHono } from '@hono/zod-openapi'
-import { getUserAccess } from '@starter/auth-guard'
+import { getUserAccess, mustChangePassword } from '@starter/auth-guard'
+import { UserProfilesRepository } from '@starter/db'
 import type { AppEnv } from '../lib/env.ts'
 import { AppError } from '../lib/errors.ts'
 import { forwardToNeonAuth } from '../lib/neon-auth.ts'
@@ -13,7 +14,8 @@ import { authRateLimit } from '../lib/rate-limit.ts'
 // Flujo (guidelines, sección 5.2): sign-in → cookie de sesión → GET /token → JWT de 15 min → API con Bearer.
 // Qué rutas son públicas no se decide acá: lo dice `src/public-routes.ts` (login, sesión, token y recuperar la
 // contraseña, con rate limit por IP las que reciben credenciales). El resto (`/me`, cambiar la contraseña) exige
-// JWT por `sessionGuard`, como cualquier otra ruta de la API (guidelines, sección 5.6).
+// JWT por `sessionGuard`, como cualquier otra ruta de la API (guidelines, sección 5.6). Con la contraseña inicial
+// sin cambiar, `/me`, cambiarla y salir son lo único que responde (`PASSWORD_CHANGE_ROUTES`, sección 5.7).
 
 const TAG = 'Auth'
 
@@ -36,11 +38,16 @@ const ForgotPasswordBody = z
 
 const ResetPasswordBody = z.strictObject({ token: z.string().min(1).max(512), newPassword: password }).openapi('ResetPasswordBody')
 
+// Siempre cierra las otras sesiones de la cuenta (guidelines, sección 5.7, requisito 6): `revokeOtherSessions` no
+// lo elige el cliente, lo manda el controller.
 const ChangePasswordBody = z
   .strictObject({
     currentPassword: z.string().min(1).max(128),
     newPassword: password,
-    revokeOtherSessions: z.boolean().optional(),
+  })
+  .refine((body) => body.newPassword !== body.currentPassword, {
+    path: ['newPassword'],
+    message: 'La contraseña nueva tiene que ser distinta de la actual',
   })
   .openapi('ChangePasswordBody')
 
@@ -49,6 +56,9 @@ const MeResponse = z
     user: z.object({ id: z.string(), email: z.string().nullable(), name: z.string().nullable() }),
     roles: z.array(z.string()).openapi({ example: ['admin'] }),
     permissions: z.array(z.string()).openapi({ example: ['*'] }),
+    mustChangePassword: z.boolean().openapi({
+      description: 'Si es `true`, la cuenta tiene que cambiar la contraseña: el resto de la API responde 403 `password_change_required`.',
+    }),
   })
   .openapi('Me')
 
@@ -80,14 +90,19 @@ function proxyRoute<T extends z.ZodType | undefined>(opts: {
     ...(opts.bearer ? { security: bearerSecurity } : {}),
     middleware: opts.limited ? [authRateLimit] : [],
     request: opts.schema ? body(opts.schema) : undefined,
-    responses: {
-      200: fromNeonAuth(opts.ok),
-      ...errors(400, 413, 500),
-      401: fromNeonAuth('Credenciales o sesión inválidas.'),
-      403: fromNeonAuth('Origen no permitido por Neon Auth (`invalid_origin`).'),
-      429: json(z.object({ error: z.object({ code: z.literal('rate_limited'), message: z.string() }) }), 'Demasiados intentos'),
-    },
+    responses: proxyResponses(opts.ok),
   })
+}
+
+/** Respuestas de una ruta que reenvía a Neon Auth. */
+function proxyResponses(ok: string) {
+  return {
+    200: fromNeonAuth(ok),
+    ...errors(400, 413, 500),
+    401: fromNeonAuth('Credenciales o sesión inválidas.'),
+    403: fromNeonAuth('Origen no permitido por Neon Auth (`invalid_origin`).'),
+    429: json(z.object({ error: z.object({ code: z.literal('rate_limited'), message: z.string() }) }), 'Demasiados intentos'),
+  }
 }
 
 const signIn = proxyRoute({
@@ -130,14 +145,19 @@ const resetPassword = proxyRoute({
   schema: ResetPasswordBody,
   limited: true,
 })
-const changePassword = proxyRoute({
+// Con esquema tipado (no `proxyRoute`): el controller completa el body antes de reenviarlo.
+const changePassword = createRoute({
   method: 'post',
   path: '/password/change',
+  tags: [TAG],
   summary: 'Cambia la contraseña del usuario con sesión (JWT y cookie)',
-  ok: 'Contraseña cambiada.',
-  schema: ChangePasswordBody,
-  limited: true,
-  bearer: true,
+  description:
+    'Pide la contraseña actual y no acepta la misma (400). Cierra las otras sesiones de la cuenta y, si sale bien, ' +
+    'apaga el cambio obligatorio (`mustChangePassword`). Es una de las rutas que responde con el cambio pendiente.',
+  security: bearerSecurity,
+  middleware: [authRateLimit],
+  request: body(ChangePasswordBody),
+  responses: proxyResponses('Contraseña cambiada; las otras sesiones de la cuenta quedan cerradas.'),
 })
 
 const me = createRoute({
@@ -165,8 +185,16 @@ export const authRoutes: OpenAPIHono<AppEnv> = createRouter()
   .openapi(token, (c) => forwardToNeonAuth(c, '/token'))
   .openapi(forgotPassword, (c) => forwardToNeonAuth(c, '/request-password-reset'))
   .openapi(resetPassword, (c) => forwardToNeonAuth(c, '/reset-password'))
-  .openapi(changePassword, (c) => forwardToNeonAuth(c, '/change-password'))
+  .openapi(changePassword, async (c) => {
+    const response = await forwardToNeonAuth(c, '/change-password', { ...c.req.valid('json'), revokeOtherSessions: true })
+    // Solo si Neon Auth la cambió: con la contraseña actual mal, la marca sigue.
+    if (response.ok) await new UserProfilesRepository(c.get('db')).clearMustChangePassword(c.get('user').id)
+    return response
+  })
   .openapi(me, async (c) => {
     const access = await getUserAccess(c)
-    return c.json({ user: c.get('user'), roles: access.roles, permissions: access.permissions }, 200)
+    return c.json(
+      { user: c.get('user'), roles: access.roles, permissions: access.permissions, mustChangePassword: await mustChangePassword(c) },
+      200,
+    )
   })

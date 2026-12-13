@@ -65,7 +65,7 @@ export function json<T extends z.ZodType>(schema: T, description: string) {
 const ERROR_DESCRIPTIONS = {
   400: 'Datos inválidos (`validation_error`)',
   401: 'Sin JWT o JWT inválido o vencido (`unauthorized`)',
-  403: 'Falta un permiso (`forbidden`)',
+  403: 'Falta un permiso (`forbidden`) o hay que cambiar la contraseña (`password_change_required`)',
   404: 'No existe (`not_found`)',
   409: 'Choca con el estado actual (`conflict`)',
   413: 'Body demasiado grande (`payload_too_large`)',

@@ -1,6 +1,6 @@
 import { defineConfig } from '@neon/config/v1'
 
-// Política de Neon como código (guidelines, sección 14.8). Se aplica con `neon deploy` desde packages/db
+// Política de Neon como código (guidelines, sección 14.8). Se aplica con `neon deploy` desde database
 // al proyecto de .neon (starter-dev); a prod, con `--project-id` de starter-prod (infra.properties).
 export default defineConfig({
   // Neon Auth (Better Auth gestionado) para el login del backoffice. Sus tablas viven en el

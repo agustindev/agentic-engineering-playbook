@@ -4,18 +4,18 @@
 # Uso: playbook/setup/scripts/neon-hyperdrive.sh <dev|prod> [--app api] [--binding HYPERDRIVE] [--name <nombre>] [--url-var <VARIABLE>]
 #
 # Modelo (guidelines 8.2): dos proyectos de Neon, uno por entorno. En infra.properties, neon.project_id es el de
-# PROD y neon.dev.project_id el de DEV. packages/db/.neon (contexto del CLI de Neon) apunta siempre a dev.
+# PROD y neon.dev.project_id el de DEV. database/.neon (contexto del CLI de Neon) apunta siempre a dev.
 #
 # La URL: la del rol app_user (sin BYPASSRLS, guidelines 7.1), DIRECTA (sin pooler: Hyperdrive ya hace el pooling)
 # y del proyecto del entorno. La persona la exporta en SU terminal solo para este comando y después hace unset:
 #   DATABASE_URL_APP_USER_DEV o DATABASE_URL_APP_USER_PROD (o la variable que diga --url-var).
-# No sirve la de packages/db/.env.local: esa la escribe `neon env pull`, es del dueño de la base y es de dev.
+# No sirve la de database/.env.local: esa la escribe `neon env pull`, es del dueño de la base y es de dev.
 # El script nunca imprime la URL; solo muestra el rol que trae, para avisar si no es app_user.
 #
 # Qué hace:
 #   1. Si ya hay un Hyperdrive con ese nombre en la cuenta del proyecto, lo reutiliza. Si no, pregunta y lo crea.
 #   2. Avisa si un Hyperdrive con ese nombre quedó en OTRA cuenta (pasó en un proyecto real: wrangler eligió otra cuenta).
-#   3. Anota hyperdrive.<entorno>.id/.name/.account_id en infra.properties y, desde packages/db/.neon, neon.org_id
+#   3. Anota hyperdrive.<entorno>.id/.name/.account_id en infra.properties y, desde database/.neon, neon.org_id
 #      y neon.dev.project_id. Avisa si .neon apunta al proyecto de prod.
 #   4. Comprueba que el id esté en apps/<app>/wrangler.jsonc (prod en la raíz, dev en el bloque "previews");
 #      si no, muestra el bloque. Dev son los Worker Previews: ver BASE_DE_DATOS.md, sección 4.
@@ -53,21 +53,21 @@ if [[ -z "$hd_name" ]]; then
   wname="$(jsonc_field "$cfg" name)"; hd_name="${wname%-"$app"}-db-$env_name"
 fi
 
-# IDs de Neon desde packages/db/.neon (formato JSON del CLI de Neon: verificar). Ese contexto es el de DEV.
+# IDs de Neon desde database/.neon (formato JSON del CLI de Neon: verificar). Ese contexto es el de DEV.
 prod_project="$(prop_get neon.project_id)"; dev_project="$(prop_get neon.dev.project_id)"
 neon_ctx="$(neon_ctx_file)"
 if [[ -n "$neon_ctx" ]]; then
-  git -C "$root" check-ignore -q "$neon_ctx" || warn "packages/db/.neon no está en .gitignore."
+  git -C "$root" check-ignore -q "$neon_ctx" || warn "database/.neon no está en .gitignore."
   if jq -e . "$neon_ctx" >/dev/null 2>&1; then
     v="$(jq -r '.orgId // .org_id // empty' "$neon_ctx")"; [[ -n "$v" ]] && prop_set neon.org_id "$v"
     v="$(jq -r '.projectId // .project_id // empty' "$neon_ctx")"
     if [[ -n "$v" ]]; then
       if [[ -n "$prod_project" && "$v" == "$prod_project" ]]; then
-        warn "packages/db/.neon apunta al proyecto de PROD ($v). Tiene que apuntar al de dev: corré neon init desde packages/db con --project-id <proyecto de dev>."
+        warn "database/.neon apunta al proyecto de PROD ($v). Tiene que apuntar al de dev: corré neon init desde database con --project-id <proyecto de dev>."
       elif [[ -z "$dev_project" || "$dev_project" == *"<"* ]]; then
         prop_set neon.dev.project_id "$v"; dev_project="$v"
       elif [[ "$v" != "$dev_project" ]]; then
-        warn "packages/db/.neon apunta a $v, pero neon.dev.project_id dice $dev_project. Decidí cuál es el de dev."
+        warn "database/.neon apunta a $v, pero neon.dev.project_id dice $dev_project. Decidí cuál es el de dev."
       fi
     fi
   fi
