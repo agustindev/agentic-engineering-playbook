@@ -1353,14 +1353,15 @@ Para no commitear código roto hay **dos controles**: uno local, en la máquina 
 **Configuración en el `package.json` raíz**
 ```json
 {
-  "scripts": { "prepare": "husky" },
+  "scripts": { "prepare": "husky || true" },
   "lint-staged": {
     "*.{ts,tsx,vue,js,mjs,cjs}": ["eslint --fix", "prettier --write"],
     "*.{json,md,yml,yaml,css}": ["prettier --write"]
   }
 }
 ```
-- Se instala con `pnpm add -D husky lint-staged` en la raíz. El script `prepare` instala los hooks solo en cada `pnpm install`, así que nadie tiene que acordarse.
+- Se instala con `pnpm add -D husky lint-staged` en la raíz. El script `prepare` instala los hooks solo en cada `pnpm install`, así que nadie tiene que acordarse. El `|| true` es obligatorio: Workers Builds instala desde `apps/<app>`, donde husky no está, y sin él el install corta con `husky: not found` y fallan los builds de todas las apps.
+- Comprobar que quedaron instalados: `git config core.hooksPath` dice `.husky/_`. Si no dice nada, los hooks no corren aunque `.husky/` exista.
 - Local y CI usan la **misma forma** de correr solo lo afectado: el filtro de Turborepo `--filter=...[<rama base>]` (sección 8.5). En local la base es `origin/develop` (lo que todavía no se subió); en CI es el commit anterior del push o la rama destino del PR.
 - Alternativa equivalente: **lefthook**, si el proyecto prefiere un solo archivo de configuración. Se elige uno, no los dos.
 

@@ -6,6 +6,8 @@ En el arranque guiado corresponde a los pasos 6.4 a 6.4.5 de [`ARRANQUE_GUIADO.m
 
 > **Esto se carga a mano, en el panel. Wrangler no lo hace.** Wrangler no tiene comandos para Workers Builds (Root directory, build, deploy, ramas, previews, watch paths) y el permiso de `wrangler login` no alcanza para la API de Builds. En un proyecto real, todos los campos de esta ficha se cargaron a mano en *Settings → Build*. Lo que sí hace el agente: correr [`scripts/cf-builds.sh`](scripts/README.md), que imprime esta tabla con los valores de cada Worker ya resueltos (desde `infra.properties`, el `wrangler.jsonc` y los `package.json`), dictarla y verificar.
 >
+> **Con el navegador (Claude in Chrome), el agente puede cargar los campos él mismo** en el panel, con la persona mirando y su sesión ya iniciada, y leer el log de un build que falla (sección 3.6 de [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md)). La persona confirma igual la checklist (6.4.5).
+>
 > Existe una vía por la API de Cloudflare, solo con un token que crea la persona con permiso de Workers Builds (sección 6 de [`CLOUDFLARE_AUTOMATIZADO.md`](CLOUDFLARE_AUTOMATIZADO.md)). **No está probada en una cuenta real**; aunque se use, la persona confirma después los 13 campos en el panel (paso 6.4.5).
 
 ## 1. Tres ideas antes de empezar
@@ -109,6 +111,7 @@ El agente marca cada línea en `SETUP_STATUS.md` (pasos 6.4 a 6.4.5) con cómo l
 | El build de una rama falla con *“The name in your wrangler.jsonc file must match the name of your Worker”* | El Preview command es `npx wrangler versions upload` | Fila 6: `npm run upload:preview` |
 | Dev responde `"env":"prod"` o usa la base de prod | Falta el bloque `previews` o le falta ese binding | Sección 3.3 |
 | Un Preview viejo no toma un cambio de la configuración de builds | Se copia solo a los Previews nuevos | Sección 3.3 |
+| El install corta con *“sh: 1: husky: not found”* (todas las apps a la vez) | El script `prepare` de la raíz es `husky` y Workers Builds instala desde `apps/<app>`, donde husky no está | `"prepare": "husky \|\| true"` en el `package.json` raíz |
 | No se construye nada, ni siquiera `main` | Alguien apretó Disable builds | Sección 5 |
 | Después de transferir el repo a otra organización no dispara nada | La conexión con GitHub quedó en la organización vieja | Reconectar el repo (fila 2) y hacer el primer deploy a mano con `npx wrangler deploy` desde `apps/<app>` |
 | Aparece un Worker nuevo que nadie creó | Se desplegó con un `name` distinto | Borrar el sobrante y corregir el `name` |

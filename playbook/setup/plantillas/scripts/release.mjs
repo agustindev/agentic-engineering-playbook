@@ -109,9 +109,26 @@ if (git('rev-parse', 'HEAD') !== git('rev-parse', 'origin/develop')) {
   fail('develop no está igual a origin/develop: hacé pull o push primero.')
 }
 
-// Commits que van a prod: los de develop que no están en main, sin merges ni releases anteriores.
+/**
+ * Desde dónde contar lo nuevo: el último commit `chore(release): vX.Y.Z` de develop cuya versión ya tiene
+ * tag (salió a prod). No alcanza con `origin/main..HEAD`: si un PR a main se mergeó con squash o rebase, los
+ * commits de develop nunca quedan en la historia de main y se volverían a contar. Sin versión publicada,
+ * origin/main. Lo que ya está en main se excluye igual (`^origin/main`).
+ */
+function releasedBase() {
+  const tags = new Set(git('tag', '--list', 'v*').split('\n'))
+  const releases = git('log', '--first-parent', '--format=%H %s', '--grep=^chore(release): v', 'HEAD').split('\n')
+  for (const line of releases.filter(Boolean)) {
+    const [hash, , version] = line.split(' ')
+    if (tags.has(version)) return hash
+  }
+  return 'origin/main'
+}
+
+// Commits que van a prod: los de develop desde la última versión publicada que no están en main, sin
+// merges ni releases anteriores.
 const SEP = '\u001f'
-const commits = git('log', '--no-merges', `--format=%s${SEP}%b${SEP}%h%x1e`, 'origin/main..HEAD')
+const commits = git('log', '--no-merges', `--format=%s${SEP}%b${SEP}%h%x1e`, `${releasedBase()}..HEAD`, '^origin/main')
   .split('\u001e')
   .map((c) => c.trim())
   .filter(Boolean)

@@ -204,7 +204,7 @@ Guía completa, con los archivos listos para copiar: [`CI_CD.md`](CI_CD.md).
 - [ ] **Playwright** (sección 10.1): crear `apps/e2e/` con `pnpm create playwright`, un primer test `@smoke` del login, y el workflow `e2e.yml` de la sección 8.5, que corre después de cada push a `develop` y en el PR a `main`. Cargar la contraseña del usuario de prueba de dev como secreto del Environment `dev`.
 
 **Antes del CI: control local en cada commit (sección 14.7)**
-- [ ] En la raíz del monorepo: `pnpm add -D husky lint-staged`, y en el `package.json` raíz agregar el script `"prepare": "husky"` y el bloque `lint-staged` de la sección 14.7.
+- [ ] En la raíz del monorepo: `pnpm add -D husky lint-staged`, y en el `package.json` raíz agregar el script `"prepare": "husky || true"` (sin el `|| true` fallan los builds de Cloudflare) y el bloque `lint-staged` de la sección 14.7.
 - [ ] Correr `pnpm install`: el script `prepare` instala los hooks. Los archivos `.husky/pre-commit` y `.husky/pre-push` ya vienen con el playbook.
 - [ ] Revisar que `.claude/settings.json` y `.claude/hooks/` estén en el repo: son los hooks de Claude Code que corren los checks antes de que un agente termine y bloquean `--no-verify`.
 - [ ] Si se clonó el repo en otra máquina, alcanza con `pnpm install`.

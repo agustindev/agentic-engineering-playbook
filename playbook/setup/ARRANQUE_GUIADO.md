@@ -10,6 +10,9 @@ Este documento define **cómo** se conduce el arranque: de a un paso por vez, ve
 - Ve un solo paso por vez, con qué tiene que hacer, dónde y qué va a ver al terminar.
 - Nada se da por hecho sin una prueba: un comando, una respuesta de una API o lo que la persona confirma en pantalla.
 - Puede cortar cuando quiera. Al volver a decir **iniciar**, el agente sabe dónde quedó.
+- En lo que le toca hacer a ella, el agente le ofrece ayuda concreta: hacerlo juntos en el navegador o con un MCP, no solo un texto con instrucciones (sección 3.6).
+
+**A dónde llega.** Al terminar, el proyecto queda como el de referencia que se armó con esta guía: `site`, `backoffice` (o `web`) y `api` en Cloudflare Workers, con dev (`dev-<worker>`) publicado en cada push a `develop` y prod en cada merge a `main`; base en Neon con un proyecto por entorno; CI en cada push; cada pase a prod es una versión `vX.Y.Z` con tag, migración y verificación automáticas; `/health` dice entorno, versión y base; Sentry crea issues en Linear; hooks locales que frenan código roto y commits a `main`; y la primera versión en prod.
 
 ## 2. El registro: `SETUP_STATUS.md`
 
@@ -91,7 +94,7 @@ Para cada paso, siempre este ciclo:
 1. **Anunciar.** Una línea: `Paso <ID> de <total del bloque>: <paso>.` y para qué sirve, en una frase.
 2. **Hacer o pedir.**
    - Si es del **agente**: hacelo (CLI, MCP o API) y mostrá el resultado en una línea.
-   - Si es de la **persona**: decile, en pocas líneas numeradas, qué abrir, qué tocar y qué tiene que ver al terminar. Marcá el paso `esperando a la persona` y **esperá** a que diga que terminó. No pases a otro paso mientras tanto.
+   - Si es de la **persona**: decile, en pocas líneas numeradas, qué abrir, qué tocar y qué tiene que ver al terminar, y ofrecé en una línea las ayudas que haya para ese paso (sección 3.6). Marcá el paso `esperando a la persona` y **esperá** a que diga que terminó. No pases a otro paso mientras tanto.
 3. **Verificar.** Corré la verificación del catálogo. Si falla, decí qué viste, proponé cómo corregirlo y volvé al punto 2. No avances con un paso fallado.
 4. **Registrar.** Actualizá la fila y agregá la línea al registro.
 5. **Proponer el siguiente.** Una línea con el próximo paso y la pregunta “¿Seguimos?”. Al terminar un bloque, además: qué quedó listo y commit del registro.
@@ -110,6 +113,23 @@ El agente lo pide, explica dónde y espera. **Nunca** lo hace por ella, ni pide 
 - Si la pantalla que ve la persona no coincide con la guía, pedile que te diga qué ve, adaptá la instrucción y anotá en el registro la diferencia como **(verificar)**.
 - Si una herramienta no tiene la operación que hace falta, el paso pasa a la persona. No se inventan comandos.
 - Si la persona quiere saltear un paso, preguntá si va como `después` o `no aplica` y anotá el motivo.
+
+### 3.6 Cómo ayuda el agente en los pasos de la persona
+
+En cada paso de la persona, el agente ofrece las formas de hacerlo que haya, en este orden de preferencia, y la persona elige. La elección general (por ejemplo “usá el navegador siempre que se pueda”) se anota en las notas de `SETUP_STATUS.md` y no se vuelve a preguntar.
+
+| Ayuda | Cuándo existe | Qué hace el agente | Qué sigue siendo de la persona |
+|---|---|---|---|
+| **CLI o MCP** | `gh`, `wrangler`, `neon` instalados; MCP de Linear, Sentry, Cloudflare o Neon conectado | Hace el paso con el comando o la herramienta y muestra el resultado | Autorizar: `gh auth login`, `wrangler login`, `/mcp` |
+| **Navegador** | Claude in Chrome (o el navegador integrado de Claude) conectado | Abre el panel en una pestaña nueva, navega, completa los campos que no son secretos, lee la pantalla para verificar y lee logs (por ejemplo, el log de un build fallado de Workers Builds) | Iniciar sesión, aceptar términos, aprobar permisos e instalar apps, pagar, y escribir tokens, contraseñas o connection strings |
+| **Instrucciones** | Siempre | Dicta qué abrir y qué tocar, un campo por mensaje, y verifica después | Todo el paso |
+
+Reglas:
+- Al empezar (3.1), el agente se fija qué ayudas tiene disponibles (los MCP conectados, si el navegador responde) y lo dice en una línea: “Puedo ayudarte con: GitHub y Cloudflare por terminal, Linear por MCP y el navegador”. Si falta alguna que serviría (por ejemplo, el MCP de Linear antes del bloque 4), explica en una línea cómo conectarla.
+- Con el navegador, la persona ve lo que pasa. Antes de guardar un cambio en un panel, el agente dice qué va a guardar y espera el sí. En una pantalla de login, de pago, de términos o de un secreto, el agente frena y le pasa el control.
+- Lo de la sección 3.4 no cambia con ninguna ayuda: nunca la hace el agente.
+- La verificación del paso se hace igual que siempre. Que el agente lo haya hecho con el navegador no lo da por `hecho`: la prueba es la del catálogo.
+- Ejemplos donde más rinde: Workers Builds (6.4 a 6.4.5: cargar los 13 campos de cada Worker y leer el log si el build falla), Environments y secretos de GitHub (3.6, 7.2: el agente abre la pantalla y la persona pega el valor), vistas y plantillas de Linear (4.6, 4.7), alertas y monitor de Sentry (5.4), Preview URLs (6.4.3).
 
 ## 4. Cómo arranca la persona (lo que dice el README)
 
@@ -171,7 +191,7 @@ Cada paso tiene un ID fijo, quién lo hace y cómo se verifica. El detalle de c�
 | 3.3 | Playbook en el repo y remotos | agente | `git remote -v` muestra `origin` → `<org>/<repo>`; existen `AGENTS.md`, `CLAUDE.md` y `playbook/` |
 | 3.4 | Monorepo: workspaces, turbo y apps | agente | `package.json` raíz con `workspaces` y `packageManager`, `turbo.json`, el lockfile en la raíz, `apps/site`, `apps/backoffice` (o `apps/web`) y `apps/api`; el install y el build de la raíz terminan en verde |
 | 3.4.1 | Paquete de la base `packages/db` | agente | existen `packages/db` con `src/client.ts`, `src/schema/index.ts`, `migrations/`, `drizzle.config.ts` y `package.json` (`@<scope>/db`, scripts `db:*`); `apps/api` lo declara como dependencia; `git check-ignore packages/db/.neon packages/db/.env.local` los muestra ignorados; `pnpm --filter @<scope>/db typecheck` en verde |
-| 3.5 | Ramas `develop` (por defecto) y `main`, y nada más | agente | `git ls-remote --heads origin` lista solo `develop` y `main`; `gh api repos/<org>/<repo> --jq .default_branch` dice `develop`. Reglas de rama en `main` solo si el plan lo permite ([`CI_CD.md`](CI_CD.md), sección 4) |
+| 3.5 | Ramas `develop` (por defecto) y `main`, y nada más; solo merge commit | agente | `git ls-remote --heads origin` lista solo `develop` y `main`; `gh api repos/<org>/<repo> --jq .default_branch` dice `develop`; squash y rebase apagados ([`CI_CD.md`](CI_CD.md), sección 4, paso 6). Reglas de rama en `main` solo si el plan lo permite (sección 4, paso 7) |
 | 3.6 | Environments `dev` y `prod`; `prod` solo desde `main` | los dos | `gh api repos/<org>/<repo>/environments --jq '.environments[].name'` lista los dos; la persona confirma *Deployment branches* de `prod` = `main` |
 | 3.7 | App de GitHub de Claude con acceso al repo | persona | el agente puede crear una rama de prueba y borrarla |
 
@@ -257,7 +277,7 @@ Neon (6.8) y lo que depende de la base (6.9, 6.10) pueden quedar `después` mien
 |---|---|---|---|
 | 7.1 | Plantillas copiadas: workflows `ci`, `migrate` y `release`, scripts `release.mjs`, `upload-preview.sh` y `verify-deploy.mjs` | agente | existen en la raíz y en `package.json` (`release`, `upload:preview` por app); un push sano a `develop` deja `ci` en verde ([`CI_CD.md`](CI_CD.md), sección 3) |
 | 7.2 | Secretos por Environment | persona | `gh secret list --env dev` y `--env prod` muestran `DATABASE_URL_MIGRATIONS` |
-| 7.3 | Hooks locales (husky, lint-staged) y de Claude Code | agente | un commit con un error de tipos es rechazado; `--no-verify` queda bloqueado |
+| 7.3 | Hooks locales (husky, lint-staged) y de Claude Code | agente | `git config core.hooksPath` dice `.husky/_`; un commit con un error de tipos es rechazado; un commit en `main` y un push a `main` son rechazados; `--no-verify` queda bloqueado; `prepare` es `husky \|\| true` |
 | 7.4 | Playwright con el smoke del login | agente | el workflow `e2e.yml` corre después de un push a `develop` |
 | 8.1 | Feedback desde la app (opcional) | los dos | un reporte de prueba en dev llega a Triage, o `no aplica` |
 | 9.1 | Notion para documentación pública (opcional) | los dos | la página abre en una ventana privada, o `no aplica` |
