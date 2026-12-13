@@ -63,14 +63,27 @@ npm run release ──► PR develop → main (la persona mergea) ──► prod
 - Cada rol usa el modelo que le corresponde según la fase (ver sección 17 de las guidelines): nivel alto para definir, niveles más livianos para implementar piezas chicas.
 - Antes de la primera pantalla del proyecto, UX/UI y Front dejan definido el estándar de UI (`playbook/design/ESTANDAR_UI.md`) y armados sus componentes reutilizables (sección 4.6 de las guidelines). Ningún rol lo trae resuelto de otro proyecto: se decide en cada uno.
 
-## ¿Un agente por rol o uno que cambia de skill?
+## Un agente por defecto, varios solo en paralelo
 
-Los dos sirven; se elige según el tamaño del trabajo. Lo que no cambia: **quien revisa nunca es la misma sesión que hizo el trabajo**.
+**Por defecto trabaja un solo agente que cambia de skill según la fase.** La misma sesión toma el issue y recorre los roles en orden: carga `product-owner` o `architect` para el spec, `ux-ui-designer` (con `estandar-ui`) para las pantallas, `data-dev` para el esquema, `backend-dev` para la API y `frontend-dev` para la UI. Al cambiar de rol carga el skill nuevo y deja escrita la entrega de la fase que cierra: el spec en Linear, el diseño en `playbook/design/<feature>.md`, el contrato en el OpenAPI, la decisión en un ADR. La fase siguiente trabaja sobre esa entrega escrita, no sobre lo que el agente recuerda.
 
-| Trabajo | Cómo | Por qué |
+**Se usan agentes separados solo cuando hay trabajo que puede ir en paralelo.** Son tres casos:
+
+| Caso | Qué se reparte | Condición |
 |---|---|---|
-| Grande o nuevo: el estándar de UI, una feature con pantallas nuevas, un flujo, algo que toca estructura | **Agentes separados**, uno por rol y cada uno con su skill (por ejemplo, subagentes o sesiones distintas): UX/UI diseña y entrega `playbook/design/<feature>.md`, Front implementa desde ese documento, y UX/UI y el Code Reviewer revisan | Cada uno trabaja con el contexto de su rol sin mezclar criterios, la entrega entre roles queda escrita, y la revisión es de verdad cruzada |
-| Chico y ya cubierto por el estándar: una variante, un ajuste de una pantalla, un estado que faltaba | **Un solo agente que cambia de skill**: carga `ux-ui-designer` + `estandar-ui` para decidir, deja la decisión escrita, y carga `frontend-dev` para implementar | Separar sesiones cuesta más que el cambio; la decisión ya está tomada en el estándar |
-| Cualquier tamaño, al revisar | Siempre **otra sesión** con el skill del revisor (Code Reviewer, UX/UI, Seguridad) | Una sesión no revisa con objetividad lo que acaba de producir |
+| **Revisión** (siempre) | Un subagente por revisor obligatorio: Code Reviewer, Seguridad, Datos, UX/UI, QA, según lo que toca el cambio ([`CODE_REVIEW.md`](CODE_REVIEW.md)) | Ninguna: la revisión siempre es de otro agente, porque nadie revisa lo que acaba de hacer |
+| **Piezas independientes de un mismo trabajo** | Por ejemplo, backend y frontend de una feature, o dos módulos que no se tocan | El contrato entre las piezas ya está escrito y aprobado antes de repartir (OpenAPI, esquema, diseño) y cada pieza tiene sus propios archivos |
+| **Investigación que no bloquea** | Relevar documentación, un inventario del repo, comparar opciones | El resultado es un informe; no cambia código |
 
-Señales para pasar de un agente a varios: el cambio necesita decidir algo que el estándar no cubre, toca más de una feature, o el agente lleva dos intentos fallidos con el mismo enfoque.
+**Cómo coordina el playbook cuando se reparte.** El agente principal es el coordinador y sigue siendo el responsable del issue:
+
+1. **Prepara antes de repartir.** Termina la fase de definición (spec, contrato, diseño) con un solo agente. Si el contrato no está cerrado, no se reparte.
+2. **Escribe un encargo por subagente.** Cada encargo dice el rol y el skill que carga, el issue y el spec, qué archivos o carpetas puede tocar y cuáles no, qué tiene que devolver y cómo se verifica.
+3. **Lanza los subagentes juntos y espera.** No hace él mismo el trabajo que delegó, ni le pide a un subagente lo que depende de otro.
+4. **Los subagentes no cierran nada.** No commitean, no pushean ni mueven estados en Linear: devuelven el cambio y un resumen.
+5. **Integra y verifica.** Junta los cambios, corre lint, typecheck y tests, y lanza la revisión (que es otro reparto en paralelo).
+6. **Registra.** El comentario de cierre y el tiempo en Linear los deja el coordinador, con lo que hizo cada subagente.
+
+Pocos a la vez: dos a cuatro subagentes alcanzan. Cada uno cuesta contexto y tokens, y más agentes no hacen mejor un trabajo que no es independiente.
+
+**Cuándo no se reparte:** las piezas dependen una de otra en secuencia, el contrato todavía se está decidiendo, o el trabajo es chico. Si el agente lleva dos intentos fallidos con el mismo enfoque, la respuesta no es sumar agentes: se vuelve a la fase de definición (UX/UI o Arquitecto dejan escrita la decisión) y se sube el nivel del modelo (sección 17 de las guidelines).

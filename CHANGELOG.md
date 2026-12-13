@@ -7,6 +7,16 @@ Cada entrada tiene tres secciones:
 - **Rompe:** lo que obliga a un proyecto existente a hacer algo al actualizar, con qué hacer.
 - **Arreglos:** lo que estaba mal y ahora está bien.
 
+## v37 (2026-12-13)
+
+### Cambia
+
+- **Un agente por defecto, varios solo en paralelo** (`TEAM.md` y `AGENTS.md`): trabaja un solo agente que cambia de skill según la fase (spec, UX/UI, datos, back, front) y deja escrita la entrega de cada una. Los agentes separados se usan solo para trabajo que puede ir en paralelo: la revisión (siempre), piezas independientes con el contrato ya cerrado e investigación que no bloquea. El agente principal coordina: prepara, escribe un encargo por subagente, integra, verifica y registra; los subagentes no commitean ni mueven estados.
+
+### Rompe
+
+- Reemplaza la regla anterior de `TEAM.md`, que mandaba agentes separados por rol para el trabajo grande o nuevo. Un proyecto que la copió en sus propios documentos la actualiza al traer esta versión.
+
 ## v36 (2026-12-13)
 
 ### Cambia

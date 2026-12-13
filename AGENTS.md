@@ -18,7 +18,7 @@ Si algo no está en estos documentos, se propone y se espera aprobación. No se 
 
 ## Equipo y skills
 
-Todo trabajo lo hace un rol. Cada rol es un skill de Claude Code (`.claude/skills/<rol>/SKILL.md`) que se carga en la sesión: la misma sesión cambia de rol cargando otro skill. La verificación en paralelo (code review, seguridad, QA) se hace con subagentes (herramienta Agent): cada uno carga el skill de su revisor y recibe el diff (`playbook/team/CODE_REVIEW.md`). Ver `playbook/team/TEAM.md`.
+Todo trabajo lo hace un rol. Cada rol es un skill de Claude Code (`.claude/skills/<rol>/SKILL.md`) que se carga en la sesión. **Por defecto trabaja un solo agente que cambia de skill según la fase** (spec, UX/UI, datos, back, front) y deja escrita la entrega de cada una. Los agentes separados se usan solo para trabajo que puede ir en paralelo, coordinados por el agente principal (`playbook/team/TEAM.md`, “Un agente por defecto, varios solo en paralelo”). La verificación en paralelo (code review, seguridad, QA) se hace con subagentes (herramienta Agent): cada uno carga el skill de su revisor y recibe el diff (`playbook/team/CODE_REVIEW.md`). Ver `playbook/team/TEAM.md`.
 
 | Rol | Skill |
 |---|---|
@@ -33,7 +33,7 @@ Todo trabajo lo hace un rol. Cada rol es un skill de Claude Code (`.claude/skill
 | DevOps | `.claude/skills/devops` |
 | Code Reviewer | `.claude/skills/code-reviewer` |
 
-Skill transversal: `.claude/skills/estandar-ui`, que cargan UX/UI y Frontend antes de cualquier pantalla. Si el proyecto todavía no tiene `playbook/design/ESTANDAR_UI.md` aprobado, definirlo es lo primero (guidelines, sección 4.6). Cuándo trabajar con agentes separados por rol y cuándo con uno que cambia de skill: `playbook/team/TEAM.md`.
+Skill transversal: `.claude/skills/estandar-ui`, que cargan UX/UI y Frontend antes de cualquier pantalla. Si el proyecto todavía no tiene `playbook/design/ESTANDAR_UI.md` aprobado, definirlo es lo primero (guidelines, sección 4.6). Cuándo se reparte el trabajo entre agentes y cómo se coordina: `playbook/team/TEAM.md`.
 
 ## Reglas de oro
 
