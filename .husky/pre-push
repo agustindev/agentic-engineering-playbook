@@ -1,7 +1,7 @@
-# Control antes de subir (guidelines, sección 14.7): tests de lo afectado.
-# Funciona con npm y con pnpm: lo decide el lockfile de la raíz (pnpm-lock.yaml → pnpm; si no, npm).
-
-# main solo cambia por el PR develop → main (sección 8): no se pushea a main.
+# Control antes de subir (guidelines, sección 14.7): main solo cambia por el PR develop → main (sección 8), así que
+# no se pushea a main.
+# Los tests no corren acá: los de lo que se tocó se corren antes de commitear, y la suite completa, con base, la
+# corre el CI en cada push a develop con el caché de turbo (sección 8.5). Así pushear tarda segundos.
 # Git pasa por stdin una línea por ref: <ref local> <sha local> <ref remota> <sha remota>.
 while read -r _ _ remote_ref _; do
   if [ "$remote_ref" = "refs/heads/main" ]; then
@@ -9,20 +9,4 @@ while read -r _ _ remote_ref _; do
     exit 1
   fi
 done
-
-# Sin package.json o sin turbo instalado (arranque del proyecto) no hay tests que correr.
-[ -f package.json ] || exit 0
-if [ ! -x node_modules/.bin/turbo ]; then
-  echo "pre-push: turbo no está instalado todavía; salteo los tests." >&2
-  exit 0
-fi
-
-if [ -f pnpm-lock.yaml ]; then
-  ejecutar() { pnpm exec "$@"; }
-else
-  ejecutar() { npx --no-install "$@"; }
-fi
-
-# Lo afectado, contra develop. En el primer push (todavía no existe origin/develop) se corre todo.
-if git rev-parse -q --verify origin/develop >/dev/null; then set -- --filter="...[origin/develop]"; else set --; fi
-ejecutar turbo run test "$@"
+exit 0

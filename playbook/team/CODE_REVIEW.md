@@ -1,6 +1,17 @@
 # Code Review
 
-**Ningún cambio llega a `develop` sin la revisión de al menos un rol distinto al autor.** Como a `develop` se sube sin PR (guidelines, sección 8.1), la revisión se hace sobre el diff de los commits locales, antes del push, y el resultado queda en el issue. El autor no puede aprobar su propio cambio. El PR `develop → main` se revisa entero antes de que la persona lo mergee.
+**Ningún cambio llega a `main` sin la revisión de al menos un rol distinto al autor.** Como a `develop` se sube sin PR (guidelines, sección 8.1), la revisión se hace sobre el diff de los commits locales y el resultado queda en el issue. El autor no puede aprobar su propio cambio. Cuándo se revisa depende del riesgo del cambio (abajo). El PR `develop → main` se revisa entero antes de que la persona lo mergee.
+
+## Cuándo se revisa: antes del push o agrupada
+
+| El cambio | Cuándo se revisa |
+|---|---|
+| Código de la app (salvo los arreglos de la fila de abajo); migraciones y datos; auth, permisos, archivos y secretos; CI/CD, hooks, `wrangler.jsonc` e infraestructura; UI y todo lo que ve el usuario; documentos que definen reglas o instrucciones para agentes (`AGENTS.md`, `CLAUDE.md`, las guidelines, `playbook/team/`, `.claude/`, los ADR); tests que se borran, se saltean (`skip`) o se aflojan, y la configuración de los tests | **Antes del push**, con los revisores de la tabla de abajo |
+| Docs que no definen reglas (README, guías de uso, comentarios, el changelog); tests nuevos o más estrictos, sin tocar el código de la app; arreglos de una o dos líneas sin cambio de comportamiento ni de lo que ve el usuario (un tipeo en un comentario, un nombre interno) | **Agrupada, antes del pase a prod**: el commit lleva al final la línea `Revisión: agrupada` |
+
+Si un cambio toca algo de la primera fila, va antes del push aunque sea de una línea. Ante la duda, antes del push. Revisar cada cambio chico por separado frena el push más de lo que aporta; agruparlos mantiene la revisión de otro rol sin frenar.
+
+**La revisión agrupada:** antes de `npm run release`, el autor lanza un subagente Code Reviewer, y los revisores de la tabla de abajo que correspondan, con todos los commits marcados desde el último tag: `git log -p --grep "Revisión: agrupada" <último tag>..HEAD` (sin tag todavía, toda la historia). El revisor verifica también que cada commit admitía ir agrupado: si no, es bloqueante. Lo bloqueante se arregla antes de abrir el PR, y el resultado queda en el PR `develop → main`.
 
 ## Revisores obligatorios según lo que toca el cambio
 

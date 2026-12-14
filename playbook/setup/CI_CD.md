@@ -10,7 +10,7 @@ En el arranque guiado corresponde a los pasos 3 (GitHub), 6 (Cloudflare y Neon) 
 
 ```
   trabajo local ── commit (hooks) ── push ──▶ develop
-                                               │  ci.yml: lint, typecheck y tests de lo afectado
+                                               │  ci.yml: lint, typecheck y tests con base (caché de turbo)
                                                │  migrate.yml: migraciones de dev, admin por defecto incluido (si cambiaron)
                                                │  Workers Builds: Worker Preview "dev" de cada app
                                                │  e2e.yml: Playwright contra dev (si hay apps/e2e)
@@ -30,7 +30,7 @@ En el arranque guiado corresponde a los pasos 3 (GitHub), 6 (Cloudflare y Neon) 
 
 | Evento | GitHub Actions | Cloudflare Workers Builds | Linear |
 |---|---|---|---|
-| Push a `develop` | `ci` (checks de lo afectado); `migrate` si cambió `database/migrations/`; `e2e` contra dev | Worker Preview `dev` de cada app cuyos watch paths cambiaron | La persona o el agente pasa el issue a **En QA** |
+| Push a `develop` | `ci` (checks con base; el caché de turbo corre solo lo que cambió); `migrate` si cambió `database/migrations/`; `e2e` contra dev | Worker Preview `dev` de cada app cuyos watch paths cambiaron | La persona o el agente pasa el issue a **En QA** |
 | Push a otra rama (opcional) | — | Worker Preview con el nombre de la rama | — |
 | PR `develop → main` | `ci` completo: `checks`, `release-checks`, `solo-desde-develop`; y `e2e` | — | Los issues del PR quedan vinculados (`Fixes ABC-123`) |
 | Merge a `main` | `release`: migraciones de prod, tag `vX.Y.Z`, Release de GitHub, verificación de prod | Deploy a prod de cada app cuyos watch paths cambiaron | Los issues del PR pasan a **Hecho** |
@@ -57,7 +57,7 @@ chmod +x scripts/upload-preview.sh
 
 | Archivo | Qué hace |
 |---|---|
-| `.github/workflows/ci.yml` | Checks de lo afectado en cada push a `develop` y en cada PR. En el PR a `main`, además, `release-checks` (todo el monorepo, Postgres del CI, build, `db:check`, audit, dev sano en la versión) y `solo-desde-develop`. |
+| `.github/workflows/ci.yml` | Lint, typecheck y tests (con un Postgres del CI) en cada push a `develop` y en cada PR, con el caché de turbo: solo corre lo que cambió. En el PR a `main`, además, `release-checks` (todo el monorepo, Postgres del CI, build, `db:check`, audit, dev sano en la versión) y `solo-desde-develop`. |
 | `.github/workflows/migrate.yml` | Migraciones de dev en cada push a `develop` que toca `database/migrations/`; a mano (`workflow_dispatch`) para cualquier entorno. Aplica todas, estructura y datos precargados, incluida la del admin por defecto (`<NNNN>_admin_por_defecto.sql`, guidelines 5.7), que crea la cuenta con el hash de la contraseña inicial. No hay variables ni secretos del admin en GitHub. |
 | `.github/workflows/release.yml` | Al mergear a `main`: migraciones de prod (las mismas que se probaron en dev, admin por defecto incluido), tag y Release, y espera a que prod responda sano en la versión nueva. |
 | `scripts/release.mjs` | `npm run release`: versión nueva, `CHANGELOG.md`, commit, push y PR `develop → main` con los issues de Linear (`Fixes ABC-123`). |
@@ -247,9 +247,9 @@ Cada Worker se conecta al repo con la ficha [`CLOUDFLARE_WORKERS_BUILDS.md`](CLO
 
 ## 9. El día a día
 
-1. Commit en `develop` (los hooks corren lint, typecheck y tests de lo afectado) y push. El CI corre igual en GitHub.
+1. Commit en `develop` (los hooks corren lint y typecheck de lo afectado; los tests de lo que tocaste, a mano) y push. El CI corre la suite completa, con base, en GitHub.
 2. Workers Builds publica dev; si hubo migraciones, `migrate` las aplica en dev. Se prueba en `dev-<worker>`. El issue pasa a En QA.
-3. Cuando la persona pide pasar a prod: `npm run release` en `develop`. Abre (o actualiza) el PR `develop → main`. Correrlo dos veces antes de mergear no duplica nada.
+3. Cuando la persona pide pasar a prod: primero la revisión agrupada de los commits `Revisión: agrupada` desde el último tag (`playbook/team/CODE_REVIEW.md`), y después `npm run release` en `develop`. Abre (o actualiza) el PR `develop → main`. Correrlo dos veces antes de mergear no duplica nada.
 4. `release-checks` espera a que dev corra esa versión y valida todo. Con todo en verde, la persona mergea con *Create a merge commit*.
 5. `release` migra prod, crea el tag y el Release, y espera a que prod responda sano en la versión nueva. Si queda en rojo, se vuelve atrás (sección 10).
 

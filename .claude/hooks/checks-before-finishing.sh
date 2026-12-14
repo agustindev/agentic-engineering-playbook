@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Hook Stop de Claude Code (guidelines, sección 14.7).
 # Antes de que el agente dé por terminado un cambio, corre lint y typecheck de lo afectado. Si algo falla, lo
-# bloquea y le devuelve el error para que lo arregle. Los tests no corren acá (tardan): los corre el pre-push.
+# bloquea y le devuelve el error para que lo arregle. Los tests no corren acá (tardan): los de lo que se tocó
+# se corren antes de commitear, y la suite completa, con base, la corre el CI (sección 14.7).
 # Funciona con npm y con pnpm: lo decide el lockfile de la raíz. El timeout está en .claude/settings.json.
 set -u
 input=$(cat)

@@ -120,7 +120,7 @@ Si no está, abrí un [issue](https://github.com/beaglecoder/agentic-engineering
 │  └─ assets/                        → diagramas del README (SVG) y su generador, generate-diagrams.py
 ├─ .claude/skills/<rol>/SKILL.md     → un skill por rol del equipo, más estandar-ui, iniciar y actualizar-playbook
 ├─ .claude/settings.json + hooks/    → hooks de Claude Code: checks antes de terminar y bloqueo de --no-verify
-├─ .husky/pre-commit, pre-push       → hooks de git: lint, typecheck y tests antes de commitear y de subir
+├─ .husky/pre-commit, pre-push       → hooks de git: lint, typecheck y formato al commitear; bloqueo de main al subir
 ├─ .github/pull_request_template.md  → plantilla del PR develop → main
 ├─ .github/ISSUE_TEMPLATE/           → plantillas de issues de este repo: bug y mejora
 ├─ .github/workflows/ci.yml          → CI de este repo: shellcheck, actionlint, links y tests de hooks
