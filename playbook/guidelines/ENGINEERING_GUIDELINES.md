@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/TEMPLATES.md`) y queda en un ADR.
 
-Versión 43 · 2026-12-14
+Versión 44 · 2026-12-14
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/GETTING_STARTED.md` (a mano).
 
@@ -767,7 +767,7 @@ export async function withUser<T>(env: Env, user: AuthUser, fn: (tx: Tx) => Prom
 - **Dos entornos: dev y prod.** Cada componente tiene su versión dev y su versión prod, totalmente separadas (base, bucket, colas, secretos, claves de firma, dominios).
 - **Dos ramas largas y nada más:** `develop` (dev, rama por defecto del repo) y `main` (prod).
 - **Flujo:**
-  - Todo se sube **directo a `develop`, sin PR**. Una rama de trabajo es opcional: si se usa, se mergea a `develop` sin PR y se borra. Los hooks locales (14.7) y el CI de cada push son la barrera; la revisión por rol (`playbook/team/CODE_REVIEW.md`) se hace sobre el diff después del push, en segundo plano, salvo las migraciones nuevas, que se revisan antes; y antes del pase a prod se revisa todo lo que entró desde el último tag.
+  - Todo se sube **directo a `develop`, sin PR**. Una rama de trabajo es opcional: si se usa, se mergea a `develop` sin PR y se borra. Los hooks locales (14.7) y el CI de cada push son la barrera; la revisión por rol (`playbook/team/CODE_REVIEW.md`) se hace una sola vez, antes del pase a prod, sobre todo lo que entró desde el último tag. Una migración nueva se prueba con los tests de base antes del push.
   - Cada push a `develop` → **despliega automáticamente a dev** (el Worker Preview `dev` de cada app, 8.3) y aplica las migraciones de dev.
   - **El único PR es `develop → main`**: lo abre `npm run release` con la versión nueva (8.7), solo cuando la persona responsable pide pasar a prod, y lo mergea ella con **merge commit** (nunca squash ni rebase: `main` y `develop` tienen que compartir historia).
   - Merge a `main` → **despliega automáticamente a prod**, migra prod, crea el tag `vX.Y.Z` y verifica prod.
@@ -1442,7 +1442,7 @@ packages/core/
   - Plan de vuelta atrás (8.7).
 - Qué cambia, cómo se probó, docs y riesgos de cada cambio van en su issue (`playbook/team/CODE_REVIEW.md`).
 - **CODEOWNERS** por carpeta (plantilla en `playbook/setup/templates/.github/CODEOWNERS`). El PR `develop → main` se mergea con **merge commit**, nunca squash ni rebase: `main` y `develop` tienen que compartir historia para que la próxima versión mire solo lo nuevo.
-- Checklist antes de cada push a `develop`: lint, typecheck y tests de lo que se tocó en verde, docs, sin secretos y, si hay una migración nueva, los tests de base y la revisión de Datos y Seguridad hechos. Después del push: la revisión por rol en segundo plano, y lo bloqueante en el commit siguiente (`playbook/team/CODE_REVIEW.md`). Antes de `npm run release`: la revisión de todo lo que entró desde el último tag, sin bloqueantes. Antes de mergear a `main`: CI verde (`checks`, `release-checks`, `solo-desde-develop`) y la persona responsable de acuerdo.
+- Checklist antes de cada push a `develop`: lint, typecheck y tests de lo que se tocó en verde, docs, sin secretos y, si hay una migración nueva, los tests de base en verde. En dev no hay code review por cambio. Antes de `npm run release`: la revisión por rol de todo lo que entró desde el último tag, sin bloqueantes (`playbook/team/CODE_REVIEW.md`). Antes de mergear a `main`: CI verde (`checks`, `release-checks`, `solo-desde-develop`) y la persona responsable de acuerdo.
 
 ### 14.7 Control local antes de cada commit
 
@@ -1802,7 +1802,7 @@ El team configura estos estados (Linear permite estados propios por team, dentro
 | En refinamiento | PO (+ UX/UI y Arquitecto si hace falta) | Se escribe el spec en Linear (18.7), con criterios de aceptación, diseño y plan, y se corta en piezas chicas. | Máximo |
 | **Listo** | **Humano** (aprobación) | Definido y aprobado: un agente lo puede tomar. | — |
 | En curso | El agente que lo toma, con el MCP | Se está implementando, con commits locales sobre `develop` (8.1). | Liviano, se escala si falla |
-| En revisión | El agente autor, con el MCP, al pushear a `develop` | Checks locales en verde y pusheado; el code review por rol del diff corre en segundo plano (una migración nueva se revisa antes del push; CODE_REVIEW.md). | Igual o mayor que el de implementación |
+| En revisión | El agente autor, con el MCP, al pushear a `develop` | Checks locales en verde y pusheado (una migración nueva, con los tests de base). El code review por rol se hace todo junto antes del pase a prod (CODE_REVIEW.md). | Igual o mayor que el de implementación |
 | En QA | El agente autor, con el MCP, con la revisión sin bloqueantes | Desplegado en dev y revisado; QA verifica los criterios y el PO acepta. Aceptado, sigue acá hasta llegar a prod, con el comentario de aceptación del PO. | Estándar / Liviano |
 | Hecho | La integración de GitHub, con el merge del PR `develop → main` que lo lleva (`Fixes ABC-123`) | **En prod.** Nadie lo mueve a mano antes del merge a `main`. | — |
 | Descartado | **Humano** | No se hace. Se deja el motivo en un comentario. | — |
@@ -1815,7 +1815,7 @@ Automatizaciones con GitHub (verificado): un issue se vincula a un PR por su ID 
 2. Al tomarlo: lo mueve a **En curso** y se lo asigna o delega. Trabaja sobre `develop`; cada commit nombra el issue (`feat(api): login (ABC-123)`).
 3. Si el issue es grande, no lo implementa entero: crea sub-issues chicos y vuelve a dejar el padre en refinamiento.
 4. Si aparece ambigüedad de producto, comenta y lo devuelve al PO; si es estructural, al Arquitecto. No adivina.
-5. Con los checks locales en verde, commitea, pushea a `develop`, lo pasa a **En revisión** y lanza el code review por rol del diff en segundo plano (CODE_REVIEW.md; una migración nueva se revisa antes del push). Arregla lo bloqueante en el commit siguiente y, sin bloqueantes, lo pasa a **En QA**. QA verifica en dev y el PO acepta; el issue sigue en En QA hasta que el PR `develop → main` lo lleva con `Fixes ABC-123` y su merge lo pasa a **Hecho**.
+5. Con los checks locales en verde, commitea, pushea a `develop`, lo pasa a **En revisión** y, cuando QA puede verificarlo en dev, a **En QA**. El code review por rol se hace todo junto antes del pase a prod (CODE_REVIEW.md), y lo bloqueante se arregla antes de abrir el PR `develop → main`. QA verifica en dev y el PO acepta; el issue sigue en En QA hasta que el PR `develop → main` lo lleva con `Fixes ABC-123` y su merge lo pasa a **Hecho**.
 6. Al terminar su parte deja un **comentario de cierre** en el issue:
 
 ```

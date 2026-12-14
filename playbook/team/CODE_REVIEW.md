@@ -1,15 +1,10 @@
 # Code Review
 
-**Ningún cambio llega a `main` sin la revisión de al menos un rol distinto al autor.** Como a `develop` se sube sin PR (guidelines, sección 8.1), la revisión se hace sobre el diff de los commits y el resultado queda en el issue. El autor no puede aprobar su propio cambio. En dev se revisa después del push, salvo lo que no se puede deshacer (abajo). Antes del pase a prod se revisa todo junto, y el PR `develop → main` se revisa entero antes de que la persona lo mergee.
+**Ningún cambio llega a `main` sin la revisión de al menos un rol distinto al autor.** Como a `develop` se sube sin PR (guidelines, sección 8.1), la revisión se hace sobre el diff de los commits y el resultado queda en el issue. El autor no puede aprobar su propio cambio. En dev no se revisa cada cambio: antes del pase a prod se revisa todo junto, y el PR `develop → main` se revisa entero antes de que la persona lo mergee.
 
-## Cuándo se revisa: después del push a dev, todo junto antes de prod
+## Cuándo se revisa: una sola vez, todo junto antes de prod
 
-Dev es para probar rápido: lo que frena el push es lo que no se puede deshacer, no la revisión.
-
-| El cambio | Cuándo se revisa |
-|---|---|
-| **Migraciones nuevas** (`database/migrations`): una vez subidas no se editan y `migrate.yml` las aplica en dev enseguida | **Antes del push:** Dev de Datos y Revisor de Seguridad, con los tests de base corridos en local (`TEST_DATABASE_URL=… npm test -w @<scope>/api`) |
-| Todo lo demás: código, UI, auth y permisos, CI, documentos y tests | **Después del push:** un solo subagente revisor en segundo plano, con los roles de la tabla de abajo que correspondan. Lo bloqueante se arregla en el commit siguiente, antes de seguir con otra cosa |
+Dev es para probar rápido: en dev no hay code review por cambio. Antes de cada push van lint, typecheck y los tests de lo que se tocó; con una **migración nueva**, además los tests de base en local (`TEST_DATABASE_URL=… npm test -w @<scope>/api`), porque una vez subida no se edita y `migrate.yml` la aplica en dev enseguida. Si la revisión antes de prod encuentra algo en una migración, se corrige con otra migración.
 
 **Antes del pase a prod, siempre:** antes de `npm run release`, los revisores que correspondan revisan juntos todo lo que entró desde el último tag (`git log -p <último tag>..HEAD`; sin tag todavía, toda la historia). Lo bloqueante se arregla antes de abrir el PR `develop → main`, y el resultado queda en el PR. Prod no pierde ningún control: `release-checks` corre todo de cero, las migraciones de prod las aplica el CI y `release` verifica prod.
 
@@ -27,11 +22,11 @@ Dev es para probar rápido: lo que frena el push es lo que no se puede deshacer,
 
 ## Cómo se corre la revisión
 
-Cada revisor es un rol con su skill (`.claude/skills/<rol>/SKILL.md`). Para que la revisión sea de alguien distinto al autor y no frene, el autor lanza **un subagente revisor** con la herramienta Agent, en segundo plano, y sigue trabajando:
+Cada revisor es un rol con su skill (`.claude/skills/<rol>/SKILL.md`). Para que la revisión sea de alguien distinto al autor, antes de `npm run release` el agente lanza **un subagente por revisor**, en paralelo, con la herramienta Agent:
 
-1. Arma el diff de lo que pusheó: `git diff <commit anterior al push>..HEAD` (y el issue con su spec).
-2. El subagente carga el SKILL.md de cada rol de la tabla de arriba que corresponda (siempre Code Reviewer; Seguridad si toca auth, permisos o datos; y así) y devuelve hallazgos `bloqueante` o `sugerencia`, o “aprobado”. En las migraciones nuevas y en el pase a prod, un subagente por revisor, en paralelo.
-3. El autor arregla los bloqueantes en el commit siguiente y deja el resultado en el issue.
+1. Arma el diff de lo que entró desde el último tag: `git log -p <último tag>..HEAD` (y los issues con su spec).
+2. Cada subagente carga el SKILL.md de su rol de la tabla de arriba (siempre Code Reviewer; Seguridad si se tocó auth, permisos o datos; Datos si hay migraciones; y así) y devuelve hallazgos `bloqueante` o `sugerencia`, o “aprobado”.
+3. Lo bloqueante se arregla antes de abrir el PR `develop → main`, y el resultado queda en el PR.
 
 Si el agente no tiene subagentes, cada revisión se hace en una sesión aparte con el skill del revisor cargado. La persona puede pedir una revisión humana además de esta.
 

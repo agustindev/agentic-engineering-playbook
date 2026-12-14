@@ -247,8 +247,8 @@ Cada Worker se conecta al repo con la ficha [`CLOUDFLARE_WORKERS_BUILDS.md`](CLO
 
 ## 9. El día a día
 
-1. Commit en `develop` (los hooks corren lint y typecheck de lo afectado; los tests de lo que tocaste, a mano; con una migración nueva, también los de base y la revisión de Datos y Seguridad antes del push) y push. El CI corre la suite completa, con base, en GitHub: no se espera con la sesión frenada, se mira al final y, si falla, se arregla enseguida.
-2. Workers Builds publica dev; si hubo migraciones, `migrate` las aplica en dev. Se prueba en `dev-<worker>`. Mientras, un subagente revisor revisa el diff en segundo plano y lo bloqueante se arregla en el commit siguiente (`playbook/team/CODE_REVIEW.md`). Sin bloqueantes, el issue pasa a En QA.
+1. Commit en `develop` (los hooks corren lint y typecheck de lo afectado; los tests de lo que tocaste, a mano; con una migración nueva, también los de base) y push. En dev no hay code review por cambio: se revisa todo junto antes del pase a prod. El CI corre la suite completa, con base, en GitHub: no se espera con la sesión frenada, se mira al final y, si falla, se arregla enseguida.
+2. Workers Builds publica dev; si hubo migraciones, `migrate` las aplica en dev. Se prueba en `dev-<worker>` y el issue pasa a En QA. El code review se hace todo junto antes del pase a prod (`playbook/team/CODE_REVIEW.md`).
 3. Cuando la persona pide pasar a prod: primero los revisores revisan juntos todo lo que entró desde el último tag (`git log -p <último tag>..HEAD`) y lo bloqueante se arregla, y después `npm run release` en `develop`. Abre (o actualiza) el PR `develop → main`. Correrlo dos veces antes de mergear no duplica nada.
 4. `release-checks` espera a que dev corra esa versión y valida todo. Con todo en verde, la persona mergea con *Create a merge commit*.
 5. `release` migra prod, crea el tag y el Release, y espera a que prod responda sano en la versión nueva. Si queda en rojo, se vuelve atrás (sección 10).

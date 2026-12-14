@@ -7,6 +7,19 @@ Cada entrada tiene tres secciones:
 - **Rompe:** lo que obliga a un proyecto existente a hacer algo al actualizar, con qué hacer.
 - **Arreglos:** lo que estaba mal y ahora está bien.
 
+## v44 (2026-12-14)
+
+### Cambia
+
+- **Una sola revisión de código, todo junto antes del pase a prod** (`playbook/team/CODE_REVIEW.md`, `TEAM.md`, guidelines 8.1, 14 y 18, `AGENTS.md`, `CI_CD.md`, `GETTING_STARTED.md`, `BOOTSTRAP_AGENT.md` y los skills de los roles). Viene de un proyecto real: aun en segundo plano, revisar cada push sumaba tiempo y vueltas en dev, donde no hace falta.
+  - **En dev no hay code review por cambio**, tampoco el de las migraciones antes del push. Antes de cada push siguen lint, typecheck y los tests de lo que se tocó; con una migración nueva, además los tests de base en local. Si después aparece algo en una migración, se corrige con otra.
+  - **Antes de `npm run release`**, un subagente por revisor, en paralelo, revisa todo lo que entró desde el último tag. Lo bloqueante se arregla antes de abrir el PR `develop → main`, y el resultado queda en el PR.
+  - Prod no cambia: `release-checks` corre todo de cero, las migraciones de prod las aplica el CI y `release` verifica prod.
+
+### Rompe
+
+- **Actualizar el playbook en un proyecto existente:** traer `playbook/team/`, las guidelines, `AGENTS.md` (la regla de oro de la revisión) y los skills. Un proyecto que prefiera seguir revisando cada push puede dejarlo así y anotarlo como adaptación en su `AGENTS.md`.
+
 ## v43 (2026-12-14)
 
 ### Cambia
