@@ -20,8 +20,8 @@ Cargá el skill `estandar-ui`. **Sin `playbook/design/UI_STANDARD.md` aprobado n
 - Cliente de API único (`lib/api.ts`); JWT solo en memoria.
 - Estados de carga, vacío y error en cada pantalla.
 - Accesibilidad según el diseño; componentes base de `components/ui`.
-- **Las pantallas componen patrones, no los reimplementan:** página de listado, filtros, drawer de ficha, confirmación de archivado, estados vacíos y demás salen del catálogo del estándar. Si un armado aparece en dos features, se extrae a patrón compuesto y se suma al estándar.
-- La superficie (popover, modal, modal de dos columnas, drawer o página) es la que indica el estándar para ese tipo de tarea; si no lo cubre, se eleva a UX/UI antes de elegir.
+- **Las pantallas componen patrones, no los reimplementan:** página de listado, filtros, modal ancho de ficha, confirmación de archivado, estados vacíos y demás salen del catálogo del estándar. Si un armado aparece en dos features, se extrae a patrón compuesto y se suma al estándar.
+- La superficie (popover, modal, modal ancho, modal con pasos, modal de ajustes o página) es la que indica el estándar para ese tipo de tarea; si no lo cubre, se eleva a UX/UI antes de elegir.
 - Lazy loading por ruta.
 - Sentry inicializado con `environment` y `release` (`VITE_APP_ENV` y `VITE_RELEASE`, que define el `vite.config` en el build).
 

@@ -4,7 +4,7 @@
 >
 > Es parte de la sección 4 de las [guidelines](ENGINEERING_GUIDELINES.md) (4.6). Lo usan el Diseñador UX/UI (lo define) y el Dev Frontend (arma la arquitectura de componentes y lo sigue), con el skill `estandar-ui`.
 
-Versión 1 · 13/12/2026
+Versión 2 · 14/12/2026
 
 ## Índice
 
@@ -22,7 +22,7 @@ Versión 1 · 13/12/2026
 **Ninguna pantalla se construye sin el estándar de UI del proyecto aprobado.** El estándar vive en el repo del proyecto, en `playbook/design/UI_STANDARD.md` (es un archivo **del proyecto**: actualizar el playbook nunca lo pisa), y dice tres cosas:
 
 1. **Cómo se ve:** estética, tokens y librería de componentes.
-2. **Cómo se comporta:** qué superficie se usa para cada tipo de tarea (inline, popover, modal, modal de dos columnas, drawer, página), cómo son los listados, los formularios, las confirmaciones, los estados y la navegación.
+2. **Cómo se comporta:** qué superficie se usa para cada tipo de tarea (inline, popover, modal, modal ancho de dos o tres columnas, modal con pasos, modal de ajustes, página), cómo son los listados, los formularios, las confirmaciones, los estados y la navegación.
 3. **Cómo se construye:** qué componentes reutilizables existen, en qué capa vive cada uno y cuál usar para cada caso.
 
 Si alguien (persona o agente) llega a una pantalla y el estándar no existe o no cubre el caso, **no lo resuelve por su cuenta**: lo eleva al Diseñador UX/UI, que suma la decisión al estándar y después se construye.
@@ -52,10 +52,10 @@ El Diseñador UX/UI recorre esta lista; cada punto queda decidido en el estánda
 
 **Cómo se comporta**
 - [ ] Navegación principal: lateral o superior; breadcrumb; búsqueda global o paleta de comandos.
-- [ ] Superficies: cuándo edición inline, tooltip, popover, menú de acciones, modal, modal de dos columnas, drawer y página completa (tamaños y comportamiento de cierre).
+- [ ] Superficies: cuándo edición inline, tooltip, popover, menú de acciones, modal (chico, mediano o ancho, con cuántas columnas cada uno), modal con pasos, modal de ajustes y página completa (tamaños y comportamiento de cierre). Si se usan drawers para algo más que el menú en mobile (default sugerido: no; ver 4.1).
 - [ ] Regla de capas: cuántas superficies se pueden apilar.
 - [ ] Listados: estructura de la página, tabla, búsqueda, filtros rápidos y avanzados, vistas guardadas, selección y acciones masivas, estado en la URL. La carga de a tandas, el detalle al abrir y los selectores ya los fija la sección 4.7 de las guidelines.
-- [ ] Ficha de un registro: página, drawer o los dos; ver vs editar; historial.
+- [ ] Ficha de un registro: página, modal ancho o los dos; ver vs editar; historial.
 - [ ] Formularios: orden de carga, secciones, grilla (cuántas columnas por ancho de superficie y cuánto ocupa cada campo), validación, errores, obligatorios/opcionales, guardado explícito o automático, cambios sin guardar.
 - [ ] Confirmaciones y **borrado lógico**: cómo se llama la acción, cuándo deshacer y cuándo confirmar, cómo se ve y se restaura lo archivado.
 - [ ] Feedback: carga, éxito, vacíos (primer uso, sin resultados, sin permisos) y errores por tipo.
@@ -66,7 +66,7 @@ El Diseñador UX/UI recorre esta lista; cada punto queda decidido en el estánda
 
 **Cómo se construye**
 - [ ] Capas de componentes y dónde vive cada una (sección 5).
-- [ ] Catálogo inicial de patrones compuestos (página de listado, barra de filtros, drawer de ficha, confirmación de archivado, estados vacíos…).
+- [ ] Catálogo inicial de patrones compuestos (página de listado, barra de filtros, modal ancho de ficha, confirmación de archivado, estados vacíos…).
 - [ ] Dónde se documenta cada componente (Storybook).
 
 ## 4. Opciones y criterios por tema
@@ -82,9 +82,11 @@ Un árbol de decisión que suele funcionar (el proyecto lo ajusta y lo copia en 
 ¿Es ayuda o un dato extra sin acción?                            → tooltip
 ¿Es un conjunto de acciones sobre un elemento?                   → menú desplegable (⋯)
 ¿Pide confirmar algo con consecuencias?                          → diálogo de confirmación (o deshacer, ver 4.3)
-¿Hay que ver o editar un registro sin perder el listado?         → drawer
 ¿Es corta y enfocada (≈ hasta 6-8 campos, menos de un minuto)?   → modal
-¿Es corta pero necesita contexto al lado?                        → modal de dos columnas
+¿Hay que ver o editar un registro sin salir del listado, o
+  necesita contexto al lado (datos + lista, matriz o detalle)?   → modal ancho, dos o tres columnas
+¿Son pasos que dependen uno del otro?                            → modal con pasos (stepper arriba)
+¿Son ajustes con varias secciones independientes?               → modal de ajustes (secciones a la izquierda)
 ¿Es larga, con secciones o tabs, lleva minutos o se comparte?    → página completa
 ```
 
@@ -94,17 +96,20 @@ Un árbol de decisión que suele funcionar (el proyecto lo ajusta y lo copia en 
 | Popover ("flotante chiquito con un botón secundario") | Asignar, cambiar fecha, renombrar, filtro de una columna, tarjeta con un dato y una acción | Más de 3 campos, scroll, acciones destructivas o masivas | 240–360 px |
 | Menú de acciones | Acciones de una fila o ficha, variantes de un botón | La acción principal de la vista | 3 a ~8 ítems |
 | Modal | Alta o edición de algo simple, elegir, pedir un dato para seguir | Formularios largos, varios pasos, comparar con lo de atrás | 480–640 px |
-| Modal de dos columnas | Elegir de una lista + ver detalle; formulario + vista previa; asistente corto con pasos a la izquierda; resolver un duplicado | "Partir un formulario largo en dos" (eso es una página) | 800–1040 px, proporción ~1/3–2/3 |
-| Drawer (panel lateral) | Maestro-detalle desde un listado, filtros avanzados, crear algo en contexto | Asistentes, fichas muy estructuradas, un drawer sobre otro | 400–640 px, a la derecha |
+| Modal ancho (dos o tres columnas) | Ver o editar el detalle de una fila sin salir del listado (maestro-detalle); datos + una lista o matriz (por ejemplo, un perfil y sus permisos); elegir de una lista + ver detalle; formulario + vista previa; muchos datos cortos en tres columnas; resolver un duplicado | "Partir un formulario largo en dos" (eso es una página) | 800–1040 px; dos bloques en proporción ~1/3–2/3 o una grilla de tres columnas |
+| Modal con pasos | Un alta en pasos que dependen uno del otro: stepper arriba con los pasos numerados y su nombre, Cancelar a la izquierda, Atrás y Siguiente a la derecha, y el último botón dice la acción ("Crear turno") | Pasos que no dependen uno del otro (eso es un formulario con secciones) o más de ~4 pasos (eso es una página) | Como el modal ancho |
+| Modal de ajustes | Preferencias o ajustes con varias secciones independientes: la lista de secciones a la izquierda y el contenido de la elegida a la derecha | Ajustes que se comparten por URL o crecen mucho (eso es una página con la misma forma) | Como el modal ancho |
+| Drawer (panel lateral) | Default sugerido: **no se usa para contenido**, solo para el menú de navegación en mobile. El detalle, los formularios y los filtros avanzados van en un modal ancho, que se ve centrado, aprovecha la pantalla y deja una sola forma de abrir cosas | Detalle, formularios, asistentes, un drawer sobre otro | Solo el menú: el ancho del sidebar |
 | Página completa | Altas y fichas complejas, configuración, reportes, flujos largos | Cambiar un solo campo | Todo el contenido |
 
 Decisiones que el estándar tiene que cerrar sí o sí:
 - **Capas:** default sugerido, página → una superficie → como mucho una confirmación. Nunca modal sobre modal.
 - **Cierre:** si clic afuera y `Esc` cierran, y qué pasa con cambios sin guardar (default sugerido: se pregunta antes de descartar).
-- **URL:** qué superficies tienen URL propia (default sugerido: páginas siempre; drawers de detalle y filtros también, para recargar, compartir y volver con "atrás").
-- **Drawer modal o no modal** (con overlay para editar, sin overlay para revisar uno por uno): uno por caso de uso, igual en todo el sistema.
+- **URL:** qué superficies tienen URL propia (default sugerido: páginas siempre; el modal ancho de detalle y los filtros también, para recargar, compartir y volver con "atrás").
+- **Anchos de modal:** cuántos tamaños hay (default sugerido: chico de una columna, mediano de dos, ancho de dos o tres) y qué grilla usa cada uno, para que los formularios tomen las columnas del modal donde están.
+- **Drawers:** si el proyecto los usa para algo más que el menú en mobile (default sugerido: no). Si los usa, para qué casos, y si con overlay o sin él, igual en todo el sistema.
 
-Señales de que una superficie está mal elegida: modal con scroll largo o tabs, drawer con varios pasos, página para un solo campo, popover con cinco campos, tooltip con un link.
+Señales de que una superficie está mal elegida: modal angosto con scroll largo o tabs (pasa a modal ancho o a página), pasos sin stepper, página para un solo campo, popover con cinco campos, tooltip con un link.
 
 ### 4.2 Navegación
 
@@ -134,7 +139,7 @@ En sistemas con **borrado lógico** (el registro se marca y se puede recuperar),
 
 ### 4.4 Listados
 
-Qué cerrar: estructura de la página (título y acción principal, búsqueda, filtros rápidos, chips de filtros activos, tabla), acción principal de la fila (default sugerido: abrir el detalle; el resto en `⋯`), filtros rápidos vs avanzados (barra vs drawer), vistas guardadas sí o no, selección y barra de acciones masivas, columnas configurables, densidad, y **qué parte del estado va en la URL** (sugerido: búsqueda, filtros, orden y registro abierto).
+Qué cerrar: estructura de la página (título y acción principal, búsqueda, filtros rápidos, chips de filtros activos, tabla), acción principal de la fila (default sugerido: abrir el detalle; el resto en `⋯`), filtros rápidos vs avanzados (barra vs modal), vistas guardadas sí o no, selección y barra de acciones masivas, columnas configurables, densidad, y **qué parte del estado va en la URL** (sugerido: búsqueda, filtros, orden y registro abierto).
 
 Lo que no se decide en cada proyecto, porque lo fijan las guidelines (secciones 3.1 y 4.7):
 
@@ -163,7 +168,7 @@ Qué cerrar: skeleton vs spinner, actualizaciones optimistas sí o no, cuándo h
 
 ### 4.7 Responsive
 
-Qué es cada cosa en mobile. Equivalencias habituales: sidebar → menú off-canvas; modal → pantalla completa u hoja desde abajo; modal de dos columnas → columnas apiladas o pasos; drawer → pantalla completa; popover → hoja desde abajo; tabla → tarjetas o scroll horizontal con la primera columna fija; filtros → botón "Filtros (2)".
+Qué es cada cosa en mobile. Equivalencias habituales: sidebar → menú off-canvas; modal → pantalla completa u hoja desde abajo; modal ancho → columnas apiladas; modal con pasos → pantalla completa con el stepper arriba; modal de ajustes → la lista de secciones arriba (o primero la lista y después la sección); popover → hoja desde abajo; tabla → tarjetas o scroll horizontal con la primera columna fija; filtros → botón "Filtros (2)".
 
 ### 4.8 Accesibilidad
 
@@ -179,7 +184,7 @@ Mínimo WCAG 2.2 AA (skill de UX/UI). Para estas superficies: el foco entra al a
 | Mantine, MUI, Ant Design / PrimeVue, Vuetify | Se prioriza tener muchos componentes resueltos (tablas, fechas) y se acepta su estética |
 | Propia sobre primitivas sin estilo (Radix, Headless UI, Reka) | Marca muy fuerte o necesidades muy particulares |
 
-Si se elige shadcn/ui, una correspondencia de referencia: `Tooltip`, `Popover` (+ `Command`, sobre `cmdk`, para el `Combobox`, el único selector), `DropdownMenu`, `Dialog`, `AlertDialog`, `Sheet` (drawer), `Drawer` de vaul (hoja en mobile), `Table` + TanStack Table, `Form` + React Hook Form + zod, `Sonner` (toast), `Alert`, `Skeleton`, `Sidebar`, `Breadcrumb`, `Command` (paleta), `Tabs`, `Badge`. Es referencia, no código para copiar (como en 5.6).
+Si se elige shadcn/ui, una correspondencia de referencia: `Tooltip`, `Popover` (+ `Command`, sobre `cmdk`, para el `Combobox`, el único selector), `DropdownMenu`, `Dialog`, `AlertDialog`, `Sheet` (solo el menú off-canvas en mobile, si no se usan drawers para contenido), `Drawer` de vaul (hoja en mobile), `Table` + TanStack Table, `Form` + React Hook Form + zod, `Sonner` (toast), `Alert`, `Skeleton`, `Sidebar`, `Breadcrumb`, `Command` (paleta), `Tabs`, `Badge`. Es referencia, no código para copiar (como en 5.6).
 
 ## 5. Arquitectura de componentes reutilizables
 
@@ -190,8 +195,8 @@ El objetivo es que **cada patrón del estándar exista una sola vez en código**
 | Capa | Dónde vive | Qué tiene | Conoce el negocio | Llama a la API |
 |---|---|---|---|---|
 | 1. Tokens | Tema (variables CSS / config de Tailwind) | Colores, tipografía, espaciado, radios, densidad | No | No |
-| 2. Componentes base | `components/ui` (o `packages/ui` si los comparten varias apps) | Button, Input, Dialog, Sheet, Popover, Table, Badge… de la librería elegida, con las variantes del estándar | No | No |
-| 3. Patrones compuestos | `components/patterns` (o `packages/ui/patterns`) | Página de listado, barra de filtros con chips, tabla con scroll infinito, virtualización, selección y acciones masivas, drawer de ficha, formulario en modal, confirmación de archivado con deshacer, estados vacío/error/sin permisos, layout con navegación | No: reciben datos, columnas y acciones por props | No |
+| 2. Componentes base | `components/ui` (o `packages/ui` si los comparten varias apps) | Button, Input, Dialog, Sheet (menú en mobile), Popover, Table, Badge… de la librería elegida, con las variantes del estándar | No | No |
+| 3. Patrones compuestos | `components/patterns` (o `packages/ui/patterns`) | Página de listado, barra de filtros con chips, tabla con scroll infinito, virtualización, selección y acciones masivas, modal ancho de ficha, formulario en modal (con sus anchos), modal con pasos, modal de ajustes, confirmación de archivado con deshacer, estados vacío/error/sin permisos, layout con navegación | No: reciben datos, columnas y acciones por props | No |
 | 4. Features | `features/<feature>` (guidelines 4.2) | Pantallas que **componen** los patrones con los datos de su recurso (hooks de TanStack Query) | Sí | Sí, por sus hooks |
 
 Reglas:
@@ -214,7 +219,7 @@ export function ClientesPage() {
       filters={clientesFilters}
       columns={clientesColumns}
       rowActions={[archivarCliente]}                    // usa ConfirmArchive / deshacer del estándar
-      detail={(id) => <ClienteDrawer id={id} />}         // drawer con URL (?cliente=123)
+      detail={(id) => <ClienteDialog id={id} />}         // modal ancho con URL (?cliente=123)
       query={query}                                     // carga, vacío, error y sin resultados los resuelve el patrón
     />
   );

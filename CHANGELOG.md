@@ -7,6 +7,22 @@ Cada entrada tiene tres secciones:
 - **Rompe:** lo que obliga a un proyecto existente a hacer algo al actualizar, con qué hacer.
 - **Arreglos:** lo que estaba mal y ahora está bien.
 
+## v43 (2026-12-14)
+
+### Cambia
+
+- **Sin drawers para contenido: modales anchos** (`playbook/guidelines/UI_STANDARD.md`, secciones 1, 3, 4.1, 4.4, 4.7, 4.9 y 5; guidelines 4.6; skills `estandar-ui`, `ux-ui-designer` y `frontend-dev`). Viene de un proyecto real, donde el único panel lateral (el de un perfil con su matriz de permisos) quedaba angosto y distinto del resto: se pasó a un modal centrado de dos columnas, como los de las apps actuales.
+  - **Default sugerido: el drawer no se usa para contenido**, solo para el menú de navegación en mobile. El detalle de una fila, los formularios y los filtros avanzados van en un modal.
+  - **Modal ancho, de dos o tres columnas**, reemplaza al “modal de dos columnas” y al drawer: maestro-detalle sin salir del listado, datos más una lista o matriz, formulario más vista previa, muchos datos cortos. En mobile, las columnas se apilan.
+  - **Modal con pasos:** stepper arriba con los pasos numerados y su nombre; Cancelar a la izquierda, Atrás y Siguiente a la derecha, y el último botón dice la acción. Solo para pasos que dependen uno del otro.
+  - **Modal de ajustes:** la lista de secciones a la izquierda y el contenido de la elegida a la derecha.
+  - El modal ancho de detalle tiene URL propia, como antes el drawer. El estándar del proyecto fija cuántos anchos de modal hay y qué grilla usa cada uno.
+  - El estándar de UI genérico pasa a la versión 2.
+
+### Rompe
+
+- **Actualizar el playbook en un proyecto existente:** traer `playbook/guidelines/UI_STANDARD.md` y los skills `estandar-ui`, `ux-ui-designer` y `frontend-dev`. El estándar del proyecto (`playbook/design/UI_STANDARD.md`) no se pisa: si usa drawers para contenido, puede seguir así (decisión del proyecto) o pasarlos a modal ancho cuando toque esas pantallas, y anotar la decisión en su estándar.
+
 ## v42 (2026-12-14)
 
 ### Cambia
