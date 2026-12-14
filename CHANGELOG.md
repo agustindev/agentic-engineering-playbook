@@ -7,6 +7,37 @@ Cada entrada tiene tres secciones:
 - **Rompe:** lo que obliga a un proyecto existente a hacer algo al actualizar, con qué hacer.
 - **Arreglos:** lo que estaba mal y ahora está bien.
 
+## v42 (2026-12-14)
+
+### Cambia
+
+- **Dev rápido: la revisión va después del push, y todo junto antes de prod.** Viene de un proyecto real, donde tres cambios chicos tardaban unos 45 minutos en llegar a dev por los revisores que frenaban el push, la suite con base corrida en local y la sesión esperando al CI y al deploy. Reemplaza la revisión según el riesgo de la v41 (`playbook/team/CODE_REVIEW.md`, “Cuándo se revisa” y “Cómo se corre la revisión”; guidelines 8.1, 14.6, 14.7, 18.2 y 18.3).
+  - **Antes del push:** lint, typecheck y los tests de lo que se tocó. Una migración nueva, además, corre los tests de base y la revisan Datos y Seguridad antes del push, porque una vez subida no se edita y se aplica en dev enseguida.
+  - **Después del push:** un subagente revisor en segundo plano, con los roles que correspondan. Lo bloqueante se arregla en el commit siguiente. El issue pasa a En revisión al pushear, y a En QA con la revisión sin bloqueantes.
+  - **La suite completa, con base, la corre el CI.** No se corre en local ni se espera al CI o al deploy de dev con la sesión frenada: se mira al final y, si el CI falla, se arregla enseguida.
+  - **Antes del pase a prod:** los revisores revisan juntos todo lo que entró desde el último tag (`git log -p <último tag>..HEAD`) y lo bloqueante se arregla antes del PR `develop → main`. Los controles de prod no cambian.
+  - Sale la línea `Revisión: agrupada`: antes de prod se revisa todo.
+- **Subagentes solo para lo grande** (`TEAM.md` y `AGENTS.md`): los cambios chicos y medianos los hace el agente principal, sin subagentes, porque cada uno cuesta minutos de arranque, contexto e integración. Los subagentes en paralelo quedan para trabajo grande e independiente, con un encargo acotado: no corren la suite completa ni escriben documentación que nadie pidió. Y sin extras por defecto: si el pedido es simple, nada de virtualización, guías ni tests exhaustivos que nadie pidió.
+- **Patrón de listados** (guidelines 3.1, 4.7, 14.8 y regla 16; `UI_STANDARD.md`, secciones 3, 4.4, 4.5 y 4.9, y la plantilla). Viene del mismo proyecto, donde cada listado paginaba distinto, devolvía la entidad completa y los selectores eran `<select>` nativos.
+  - **API:** cursor opaco con keyset (base64url de los valores de orden y el id; inválido, `400 invalid_cursor`), `limit` de 1 a 100 con 50 por defecto, `search` para el texto, respuesta `{ data, nextCursor }`, orden útil con el id al final y un solo helper compartido para el `limit + 1` (`database/src/pagination.ts`). La lista devuelve un resumen con lo que muestra la pantalla y `GET /:id`, la entidad completa.
+  - **Front:** un solo `useInfiniteList` sobre `useInfiniteQuery`, scroll infinito con un centinela (`IntersectionObserver`) y un “Cargar más” visible de respaldo, virtualización solo cuando la lista se hace larga, el detalle se pide al abrir la fila y una fábrica de claves de query por feature. Los selectores son un `Combobox` con buscador (con shadcn/ui, `Popover` + `Command`, sobre `cmdk`), nunca `<select>` nativo, con búsqueda en el servidor si el listado es grande.
+  - El estándar de UI de cada proyecto ya no elige entre paginación numerada o infinita: la carga de a tandas la fijan las guidelines.
+  - El starter todavía no sigue el patrón (usa el id crudo como cursor y un `<select>` nativo en tareas): queda en el [`ROADMAP.md`](ROADMAP.md).
+
+### Rompe
+
+- **Actualizar el playbook en un proyecto existente:**
+  - Reemplazar en `playbook/team/CODE_REVIEW.md` “Cuándo se revisa” y “Cómo se corre la revisión”, y traer `TEAM.md`, los skills (`architect`, `backend-dev`, `code-reviewer`, `data-dev`, `frontend-dev`, `security-reviewer` y `ux-ui-designer`), la plantilla del PR y las reglas de oro de revisión, checks y subagentes del `AGENTS.md` del proyecto.
+  - Si el proyecto marcó commits con `Revisión: agrupada` desde el último tag, entran en la revisión de todo lo que entró antes del próximo pase a prod: no hace falta nada más.
+  - En el CI no cambia nada.
+  - Los listados que ya existen se pasan al patrón nuevo cuando se tocan. Si el `UI_STANDARD.md` del proyecto eligió paginación numerada, se actualiza (o se deja un ADR que explique la excepción).
+
+### Arreglos
+
+- **Las guidelines decían que lo lento de los hooks iba al push** (sección 14.7): desde la v41, `pre-push` no corre tests. Lo lento, la suite completa con base, va al CI.
+- **El `README` decía que el code review era antes de subir a `develop`.** Ahora dice cuándo se revisa.
+- **El ejemplo de `useTasks` de la sección 4.3** traía el listado entero como un array; ahora usa `useInfiniteList` y la fábrica de claves.
+
 ## v41 (2026-12-14)
 
 ### Cambia

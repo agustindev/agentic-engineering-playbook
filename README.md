@@ -58,7 +58,7 @@ Want to see it working first? Type **quick mode**: the starter running on `*.wor
 
 **After setup**
 - Each task is taken by the right role ([`TEAM.md`](playbook/team/TEAM.md)), with its skill loaded.
-- Every change goes through role-based code review before it reaches `develop`.
+- Every change goes through role-based code review: in dev, after the push and in the background (new migrations, before it); before prod, everything since the last release.
 - New production errors reach Linear from Sentry; `/health` tells which version is running; a bad release goes back with `wrangler rollback` and a `git revert`.
 - To bring in a new version of the playbook, say **update the playbook**: the agent brings what is new without touching what is yours.
 

@@ -54,6 +54,7 @@ Vienen de la sección 19 de [`ENGINEERING_GUIDELINES.md`](playbook/guidelines/EN
 | **README y documentos completos en inglés** | Hoy la portada ([`README.md`](README.md)) está en inglés y el resto, en español. El agente habla en tu idioma, pero quien lee los documentos para decidir si lo usa necesita entenderlos. |
 | **Mobile y escritorio en detalle** | Las plantillas de arquitectura los nombran, pero el detalle técnico es para web. Falta stack, CI/CD y publicación en tiendas. |
 | **Proyecto de ejemplo público y desplegado** | Ver un producto real hecho con el playbook (repo, Linear de ejemplo, dev y prod andando) convence más que cualquier README. |
+| **El starter con el patrón de listados** | Las guidelines fijan el patrón desde la v42 (secciones 3.1 y 4.7), pero el starter todavía usa el id crudo como cursor, repite la lógica de `limit + 1` y tiene un `<select>` nativo en tareas. Alinearlo (`database/src/pagination.ts`, `useInfiniteList`, `Combobox`) deja el patrón listo para copiar. |
 | **Video o GIF de una sesión de “iniciar”** | Muestra en un minuto cómo trabaja el agente: un paso por vez, qué hace él y qué hacés vos. |
 
 ## Cómo sumar un ítem

@@ -16,6 +16,7 @@ Leé la historia, el diseño técnico del Arquitecto y las secciones 3, 5, 6 y 1
 - Todo `/v1` protegido según el patrón de sesión por defecto (sección 5.6): un solo control de sesión antes de los controllers, implementado una vez y compartido por todos los Workers; los routers no declaran auth y lo público va solo en la lista de rutas públicas, con método y path exactos. La implementación de `playbook/references/protected-by-default/` es una guía, no código para copiar: se adapta al stack del proyecto. `requirePermission` por ruta (sección 5.5; `requireRole` solo si el JWT trae el rol); 404 para recursos ajenos.
 - La base, solo por el módulo compartido de la base (en monorepo, `database/`), según el patrón de conexión de la sección 14.8: ninguna app arma conexiones ni lee credenciales, y todos los Workers usan el mismo binding de Hyperdrive.
 - Validación con zod (`@hono/zod-openapi`) → OpenAPI generado.
+- Listados según la sección 3.1: query de paginación compartida (`limit` de 1 a 100, 50 por defecto, `cursor` y `search`), respuesta `{ data, nextCursor }`, keyset con un orden útil y el id al final, el helper único de `database/src/pagination.ts` (cursor inválido → `400 invalid_cursor`), un resumen en la lista y la entidad completa en `GET /:id`.
 - Crons solo encolan; consumidores idempotentes con ack/retry y DLQ.
 - Archivos con URLs firmadas cortas.
 - IA siempre vía `packages/ai` y AI Gateway, con registro de uso y cuota.
@@ -43,7 +44,7 @@ Ver la sección 18 de las guidelines.
 - Tomás solo issues `rol:back` en **Listo**: los movés a **En curso**; trabajás sobre `develop` y cada commit lleva el ID del issue.
 - Los bugs que vienen de Sentry traen el link al error y, si se corrió, el análisis de causa raíz: partís de ahí.
 - Si el proyecto usa feedback desde el producto (sección 18.8), el Worker que crea el issue en Triage guarda la clave de Linear como secreto (`LINEAR_API_KEY`, en dev y en prod), tiene `requireAuth` y rate limit, y no copia datos personales al issue.
-- Cada commit nombra el issue (`feat(api): … (ABC-123)`); antes del push pedís el code review del diff (salvo un arreglo de una o dos líneas que admite la revisión agrupada: `playbook/team/CODE_REVIEW.md`) y al terminar dejás el comentario de cierre (sección 18.3).
+- Cada commit nombra el issue (`feat(api): … (ABC-123)`); antes del push corrés lint, typecheck y los tests de lo que tocaste; después del push lanzás el code review del diff en segundo plano y arreglás lo bloqueante en el commit siguiente (una migración nueva se revisa antes del push: `playbook/team/CODE_REVIEW.md`). No esperás al CI ni al deploy de dev con la sesión frenada: los mirás al final y, si el CI falla, lo arreglás enseguida. Al terminar dejás el comentario de cierre (sección 18.3).
 
 ## Documentación pública (Notion, si el producto la tiene)
 Ver la sección 12.1 de las guidelines.

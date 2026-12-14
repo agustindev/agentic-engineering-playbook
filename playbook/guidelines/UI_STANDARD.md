@@ -54,7 +54,7 @@ El Diseñador UX/UI recorre esta lista; cada punto queda decidido en el estánda
 - [ ] Navegación principal: lateral o superior; breadcrumb; búsqueda global o paleta de comandos.
 - [ ] Superficies: cuándo edición inline, tooltip, popover, menú de acciones, modal, modal de dos columnas, drawer y página completa (tamaños y comportamiento de cierre).
 - [ ] Regla de capas: cuántas superficies se pueden apilar.
-- [ ] Listados: estructura de la página, tabla, búsqueda, filtros rápidos y avanzados, vistas guardadas, paginación, selección y acciones masivas, estado en la URL.
+- [ ] Listados: estructura de la página, tabla, búsqueda, filtros rápidos y avanzados, vistas guardadas, selección y acciones masivas, estado en la URL. La carga de a tandas, el detalle al abrir y los selectores ya los fija la sección 4.7 de las guidelines.
 - [ ] Ficha de un registro: página, drawer o los dos; ver vs editar; historial.
 - [ ] Formularios: orden de carga, secciones, grilla (cuántas columnas por ancho de superficie y cuánto ocupa cada campo), validación, errores, obligatorios/opcionales, guardado explícito o automático, cambios sin guardar.
 - [ ] Confirmaciones y **borrado lógico**: cómo se llama la acción, cuándo deshacer y cuándo confirmar, cómo se ve y se restaura lo archivado.
@@ -134,7 +134,13 @@ En sistemas con **borrado lógico** (el registro se marca y se puede recuperar),
 
 ### 4.4 Listados
 
-Qué cerrar: estructura de la página (título y acción principal, búsqueda, filtros rápidos, chips de filtros activos, tabla, paginación), acción principal de la fila (default sugerido: abrir el detalle; el resto en `⋯`), filtros rápidos vs avanzados (barra vs drawer), vistas guardadas sí o no, paginación numerada o infinita (sugerido: numerada y del lado del servidor), selección y barra de acciones masivas, columnas configurables, densidad, y **qué parte del estado va en la URL** (sugerido: búsqueda, filtros, orden, página y registro abierto).
+Qué cerrar: estructura de la página (título y acción principal, búsqueda, filtros rápidos, chips de filtros activos, tabla), acción principal de la fila (default sugerido: abrir el detalle; el resto en `⋯`), filtros rápidos vs avanzados (barra vs drawer), vistas guardadas sí o no, selección y barra de acciones masivas, columnas configurables, densidad, y **qué parte del estado va en la URL** (sugerido: búsqueda, filtros, orden y registro abierto).
+
+Lo que no se decide en cada proyecto, porque lo fijan las guidelines (secciones 3.1 y 4.7):
+
+- **Carga de a tandas con scroll infinito:** `useInfiniteList` contra el cursor de la API, un centinela al pie que pide la tanda siguiente y un botón “Cargar más” siempre visible. Sin páginas numeradas ni total: se busca (`search`, con una espera corta mientras se escribe) y se filtra. Al cambiar un filtro, se sigue viendo el resultado anterior hasta que llega el nuevo.
+- **Virtualización** cuando la lista se hace larga, resuelta en el patrón de tabla y no en cada pantalla.
+- **Resumen en la lista, detalle al abrir:** la fila muestra lo que trae el resumen; lo que abre una fila pide la entidad completa y, mientras llega, muestra lo que ya tiene y el resto con su estado de carga.
 
 ### 4.5 Formularios
 
@@ -149,6 +155,7 @@ Criterios que funcionan (sugeridos), porque son los que más se rompen cuando ca
 - **Filas que no se desalinean:** todos los campos de una línea miden lo mismo, las celdas se alinean arriba y la ayuda o el error empujan solo hacia abajo, sin mover la etiqueta ni el campo de al lado.
 - **Lo que no se edita se muestra como dato**, en una caja de la altura de un campo, no como un campo deshabilitado.
 - **Lo que se puede deducir se propone** (un usuario a partir de nombre y apellido) y no se pisa si la persona lo cambió.
+- **Selectores con buscador, nunca `<select>` nativo** (guidelines, sección 4.7): un `Combobox` que filtra en el navegador si hay pocas opciones y busca en el servidor si el listado es grande.
 
 ### 4.6 Feedback
 
@@ -172,7 +179,7 @@ Mínimo WCAG 2.2 AA (skill de UX/UI). Para estas superficies: el foco entra al a
 | Mantine, MUI, Ant Design / PrimeVue, Vuetify | Se prioriza tener muchos componentes resueltos (tablas, fechas) y se acepta su estética |
 | Propia sobre primitivas sin estilo (Radix, Headless UI, Reka) | Marca muy fuerte o necesidades muy particulares |
 
-Si se elige shadcn/ui, una correspondencia de referencia: `Tooltip`, `Popover` (+ `Command` para selectores con búsqueda), `DropdownMenu`, `Dialog`, `AlertDialog`, `Sheet` (drawer), `Drawer` de vaul (hoja en mobile), `Table` + TanStack Table, `Form` + React Hook Form + zod, `Sonner` (toast), `Alert`, `Skeleton`, `Sidebar`, `Breadcrumb`, `Command` (paleta), `Tabs`, `Badge`. Es referencia, no código para copiar (como en 5.6).
+Si se elige shadcn/ui, una correspondencia de referencia: `Tooltip`, `Popover` (+ `Command`, sobre `cmdk`, para el `Combobox`, el único selector), `DropdownMenu`, `Dialog`, `AlertDialog`, `Sheet` (drawer), `Drawer` de vaul (hoja en mobile), `Table` + TanStack Table, `Form` + React Hook Form + zod, `Sonner` (toast), `Alert`, `Skeleton`, `Sidebar`, `Breadcrumb`, `Command` (paleta), `Tabs`, `Badge`. Es referencia, no código para copiar (como en 5.6).
 
 ## 5. Arquitectura de componentes reutilizables
 
@@ -184,7 +191,7 @@ El objetivo es que **cada patrón del estándar exista una sola vez en código**
 |---|---|---|---|---|
 | 1. Tokens | Tema (variables CSS / config de Tailwind) | Colores, tipografía, espaciado, radios, densidad | No | No |
 | 2. Componentes base | `components/ui` (o `packages/ui` si los comparten varias apps) | Button, Input, Dialog, Sheet, Popover, Table, Badge… de la librería elegida, con las variantes del estándar | No | No |
-| 3. Patrones compuestos | `components/patterns` (o `packages/ui/patterns`) | Página de listado, barra de filtros con chips, tabla con selección y acciones masivas, drawer de ficha, formulario en modal, confirmación de archivado con deshacer, estados vacío/error/sin permisos, layout con navegación | No: reciben datos, columnas y acciones por props | No |
+| 3. Patrones compuestos | `components/patterns` (o `packages/ui/patterns`) | Página de listado, barra de filtros con chips, tabla con scroll infinito, virtualización, selección y acciones masivas, drawer de ficha, formulario en modal, confirmación de archivado con deshacer, estados vacío/error/sin permisos, layout con navegación | No: reciben datos, columnas y acciones por props | No |
 | 4. Features | `features/<feature>` (guidelines 4.2) | Pantallas que **componen** los patrones con los datos de su recurso (hooks de TanStack Query) | Sí | Sí, por sus hooks |
 
 Reglas:
@@ -252,6 +259,7 @@ Estado: borrador | aprobado (fecha) · ADR: <link al ADR de librería y navegaci
 ## 4. Checklist de revisión de una pantalla
 - [ ] La superficie sale del árbol de 2.2.
 - [ ] Usa los patrones compuestos que existen; no reimplementa ninguno.
+- [ ] Los listados cargan de a tandas con el patrón de tabla y abren el detalle por `GET /:id`; los selectores son el `Combobox` con buscador (guidelines, 4.7).
 - [ ] Los formularios siguen el orden de carga de 2.5, los campos quedan alineados entre columnas y un dato que ya se carga en otra pantalla se carga igual (mismo componente).
 - [ ] Carga, primer uso, sin resultados, error y sin permisos resueltos.
 - [ ] Borrado lógico según 2.6, con forma de ver y restaurar.

@@ -56,7 +56,7 @@ Desde ahí te guía el agente, de a **un paso por vez**. Hace lo que puede por C
 
 **Después del arranque**
 - Cada tarea la toma el rol que corresponde ([`TEAM.md`](playbook/team/TEAM.md)), con su skill cargado.
-- Todo cambio pasa por el code review por rol antes de subirse a `develop`.
+- Todo cambio pasa por el code review por rol: en dev, después del push y en segundo plano (las migraciones nuevas, antes); antes de prod, todo lo que entró desde la última versión.
 - Los errores nuevos de prod llegan de Sentry a Linear; `/health` dice qué versión corre; un pase a prod que salió mal se vuelve atrás con `wrangler rollback` y un `git revert`.
 - Para traer una versión nueva del playbook, decís **actualizar el playbook**: el agente trae lo nuevo sin pisar lo que es tuyo.
 

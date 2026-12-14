@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/TEMPLATES.md`) y queda en un ADR.
 
-Versión 41 · 14/12/2026
+Versión 42 · 2026-12-14
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/GETTING_STARTED.md` (a mano).
 
@@ -202,7 +202,14 @@ Gestor de paquetes: **npm workspaces** (o pnpm, si el proyecto lo elige: lo deci
 - **Un Worker HTTP para toda la API** (`apps/api`, en `api.<dominio>`), con **un router por recurso o dominio** (el "controller") en `src/routes/<recurso>.ts`, con todas sus rutas adentro. Nunca un Worker ni un router por endpoint.
 - **Worker propio para:** webhooks, crons, consumidores, auth, y lo que tenga dependencias pesadas, permisos o bindings distintos. Viven en `apps/api/src/workers/<worker>/` y se despliegan por separado (sección 14.2). Si un recurso de la API llega a necesitar eso, su router pasa a un Worker propio ahí mismo.
 - **Hono** como router: estándar Web, corre en Workers, Deno, Node y Bun.
-- **Contrato:** JSON, códigos HTTP estándar, errores con formato único (`{ error: { code, message } }`), paginación por cursor, versionado `/v1`.
+- **Contrato:** JSON, códigos HTTP estándar, errores con formato único (`{ error: { code, message } }`), paginación por cursor (abajo), versionado `/v1`.
+- **Listados, todos igual:**
+  - **Paginación por keyset con cursor opaco.** El cursor es base64url de los valores de las columnas de orden y el id de la última fila. Uno que no se puede decodificar o no tiene la forma esperada es un `400` con `invalid_cursor`.
+  - **Query:** `limit` de 1 a 100 (50 por defecto) y `cursor`, definidos una sola vez y extendidos por cada listado con sus filtros. La búsqueda de texto se llama siempre `search`.
+  - **Respuesta:** `{ data, nextCursor }`, con `nextCursor: null` en la última tanda.
+  - **Orden útil para la persona** (apellido y nombre, fecha, clave) y el id al final, para que sea total. Se piden `limit + 1` filas para saber si hay más. Codificar y decodificar el cursor y armar la tanda vive en un solo helper compartido del paquete de la base (`database/src/pagination.ts`, sección 14.8), no en cada repositorio.
+  - **Resumen en la lista, entidad completa en el detalle:** `GET /v1/x` devuelve un resumen con lo que muestra la pantalla de lista y lo que necesitan sus acciones de fila; `GET /v1/x/:id` devuelve la entidad completa.
+  - Los catálogos chicos y fijos (por ejemplo, la lista de permisos) pueden ir sin paginar.
 - **Validación** con zod antes de llegar al core. Los esquemas viven en `/packages/shared` y los usa también el frontend.
 - **Handlers finos:** validan, llaman al core y responden.
 
@@ -440,16 +447,16 @@ El framework **no viene fijo**: cada proyecto elige **React o Vue** en el paso 2
 - **Manejo uniforme** de carga, vacío y error en cada pantalla.
 
 ```tsx
-// React: features/tasks/api/useTasks.ts
-export const useTasks = () =>
-  useQuery({ queryKey: ["tareas"], queryFn: () => api.get<Tarea[]>("/v1/tareas") });
+// React: features/tasks/api/useTasks.ts (claves de la fábrica de la feature, listado con useInfiniteList, 4.7)
+export const useTasks = (filtros: FiltrosTareas) =>
+  useInfiniteList(tasksKeys.list(filtros), "/v1/tareas", filtros);
 
 // features/tasks/pages/TasksPage.tsx (contenedor)
 export function TasksPage() {
-  const { data, isLoading, error } = useTasks();
-  if (isLoading) return <Spinner />;
+  const { rows, isLoading, error, hasNextPage, fetchNextPage } = useTasks({});
+  if (isLoading) return <LoadingState />;
   if (error) return <ErrorState error={error} />;
-  return <TasksList tareas={data ?? []} />;   // presentación, sin fetch
+  return <TasksList tareas={rows} hasMore={hasNextPage} onLoadMore={fetchNextPage} />;   // presentación, sin fetch
 }
 ```
 
@@ -477,6 +484,17 @@ El playbook no fija una estética ni un sistema de diseño: cada proyecto define
 - Cubre cómo se ve (estética, tokens, librería), cómo se comporta (cuándo inline, popover, modal, modal de dos columnas, drawer o página; navegación; listados; formularios; confirmaciones y borrado lógico; estados; responsive) y cómo se construye (capas de componentes y catálogo de patrones compuestos).
 - La primera historia con pantallas no pasa a **Listo** sin el issue "Estándar de UI" en Hecho.
 - Cada patrón existe una sola vez en código (`components/ui` y patrones compuestos) y las features lo componen; un caso que el estándar no cubre lo decide UX/UI y se suma al estándar en el mismo commit que lo usa.
+
+### 4.7 Listados y selectores
+
+El contrato de la API es el de la sección 3.1. En el front, todos los listados se resuelven igual:
+
+- **Un solo hook o composable, `useInfiniteList`** (en `lib/`), sobre `useInfiniteQuery` de TanStack Query: pide `limit` y `cursor`, junta las tandas y expone las filas, si hay más y cómo pedir la siguiente. El tipo de la página (`{ data, nextCursor }`) se define una sola vez.
+- **Scroll infinito:** el patrón de tabla pide la tanda siguiente cuando un centinela al pie entra en pantalla (`IntersectionObserver`, con margen para que llegue antes). Abajo queda siempre un botón **“Cargar más”** visible, de respaldo y para quien navega con teclado. No hay páginas numeradas ni total: se busca y se filtra. Si un listado necesita un total, va en un endpoint de conteo aparte.
+- **Virtualización solo cuando hace falta:** cuando un listado llega a tener muchas filas en pantalla, el patrón de tabla dibuja solo las que se ven (por ejemplo, `@tanstack/react-virtual` o `@tanstack/vue-virtual`). Lo resuelve el patrón, no cada pantalla.
+- **Detalle al abrir:** al abrir una fila se pide `GET /v1/x/:id`. Mientras llega, se muestra lo que ya trae el resumen y el resto con su estado de carga.
+- **Claves de query por feature:** una fábrica por feature (`tasksKeys.list(filtros)`, `tasksKeys.detail(id)`). Las claves no se escriben a mano, y las mutaciones invalidan el listado y el detalle con ella.
+- **Selectores con buscador, nunca `<select>` nativo:** un `Combobox` en `components/ui` (con shadcn/ui, `Popover` + `Command`, sobre `cmdk`; con shadcn-vue o con otra librería, su combobox con búsqueda). Con pocas opciones filtra en el navegador. Con un listado grande busca en el servidor: lo que se escribe va como `search` a `useInfiniteList` y al llegar al final pide la tanda siguiente.
 
 ---
 
@@ -749,7 +767,7 @@ export async function withUser<T>(env: Env, user: AuthUser, fn: (tx: Tx) => Prom
 - **Dos entornos: dev y prod.** Cada componente tiene su versión dev y su versión prod, totalmente separadas (base, bucket, colas, secretos, claves de firma, dominios).
 - **Dos ramas largas y nada más:** `develop` (dev, rama por defecto del repo) y `main` (prod).
 - **Flujo:**
-  - Todo se sube **directo a `develop`, sin PR**. Una rama de trabajo es opcional: si se usa, se mergea a `develop` sin PR y se borra. Los hooks locales (14.7) y el CI de cada push son la barrera; la revisión por rol (`playbook/team/CODE_REVIEW.md`) se hace sobre el diff antes del push, salvo los cambios chicos que admiten la revisión agrupada antes del pase a prod.
+  - Todo se sube **directo a `develop`, sin PR**. Una rama de trabajo es opcional: si se usa, se mergea a `develop` sin PR y se borra. Los hooks locales (14.7) y el CI de cada push son la barrera; la revisión por rol (`playbook/team/CODE_REVIEW.md`) se hace sobre el diff después del push, en segundo plano, salvo las migraciones nuevas, que se revisan antes; y antes del pase a prod se revisa todo lo que entró desde el último tag.
   - Cada push a `develop` → **despliega automáticamente a dev** (el Worker Preview `dev` de cada app, 8.3) y aplica las migraciones de dev.
   - **El único PR es `develop → main`**: lo abre `npm run release` con la versión nueva (8.7), solo cuando la persona responsable pide pasar a prod, y lo mergea ella con **merge commit** (nunca squash ni rebase: `main` y `develop` tienen que compartir historia).
   - Merge a `main` → **despliega automáticamente a prod**, migra prod, crea el tag `vX.Y.Z` y verifica prod.
@@ -1422,18 +1440,18 @@ packages/core/
   - Migraciones compatibles hacia atrás, o no hay.
   - Dev probado en esta versión.
   - Plan de vuelta atrás (8.7).
-- Qué cambia, cómo se probó, docs y riesgos de cada cambio van en su issue, antes del push (`playbook/team/CODE_REVIEW.md`).
+- Qué cambia, cómo se probó, docs y riesgos de cada cambio van en su issue (`playbook/team/CODE_REVIEW.md`).
 - **CODEOWNERS** por carpeta (plantilla en `playbook/setup/templates/.github/CODEOWNERS`). El PR `develop → main` se mergea con **merge commit**, nunca squash ni rebase: `main` y `develop` tienen que compartir historia para que la próxima versión mire solo lo nuevo.
-- Checklist antes de cada push a `develop`: checks locales en verde, tests, docs, sin secretos, revisión por rol hecha (o, en los cambios que lo admiten, el commit marcado `Revisión: agrupada`: `playbook/team/CODE_REVIEW.md`). Antes de mergear a `main`: CI verde (`checks`, `release-checks`, `solo-desde-develop`) y la persona responsable de acuerdo.
+- Checklist antes de cada push a `develop`: lint, typecheck y tests de lo que se tocó en verde, docs, sin secretos y, si hay una migración nueva, los tests de base y la revisión de Datos y Seguridad hechos. Después del push: la revisión por rol en segundo plano, y lo bloqueante en el commit siguiente (`playbook/team/CODE_REVIEW.md`). Antes de `npm run release`: la revisión de todo lo que entró desde el último tag, sin bloqueantes. Antes de mergear a `main`: CI verde (`checks`, `release-checks`, `solo-desde-develop`) y la persona responsable de acuerdo.
 
 ### 14.7 Control local antes de cada commit
 
-Para no commitear código roto hay **dos controles**: uno local, en la máquina de quien hace el cambio (persona o agente), y otro en CI. El local es el primero y tiene que ser rápido: el cambio se hace, se corren lint, typecheck y los tests de lo que se tocó, y recién si pasan se commitea y se pushea a `develop`. Después GitHub Actions (sección 8.5) corre la suite completa, con base, como segundo control, y es el que manda para pasar a prod. Si el CI de `develop` falla, se arregla antes de seguir con otra cosa.
+Para no commitear código roto hay **dos controles**: uno local, en la máquina de quien hace el cambio (persona o agente), y otro en CI. El local es el primero y tiene que ser rápido: el cambio se hace, se corren lint, typecheck y los tests de lo que se tocó, y recién si pasan se commitea y se pushea a `develop`. Después GitHub Actions (sección 8.5) corre la suite completa, con base, como segundo control, y es el que manda para pasar a prod. La suite completa no se corre en local, y no se espera al CI ni al deploy de dev con la sesión frenada: se sigue trabajando y se mira al final. Si el CI de `develop` falla, se arregla enseguida, antes de seguir con otra cosa.
 
 | Momento | Qué corre | Herramienta |
 |---|---|---|
 | Antes de cada commit (`pre-commit`) | Lint y formato sobre los archivos en stage; typecheck de los paquetes afectados | Husky + lint-staged + `turbo run typecheck --filter=...[origin/develop]` |
-| Antes de commitear, a mano | Los tests de lo que se tocó (la suite completa la corre el CI). Si se tocó la base, también los de base: sin `TEST_DATABASE_URL` se saltean | `npm test -w @<scope>/<app>` o `npx vitest run <archivo>`; con base, `TEST_DATABASE_URL=… npm test -w @<scope>/api` |
+| Antes de commitear, a mano | Los tests de lo que se tocó (la suite completa la corre el CI). Con una migración nueva, también los de base, porque una migración subida no se edita: sin `TEST_DATABASE_URL` se saltean | `npm test -w @<scope>/<app>` o `npx vitest run <archivo>`; con base, `TEST_DATABASE_URL=… npm test -w @<scope>/api` |
 | Antes de que un agente dé por terminado un cambio | Lint y typecheck de lo afectado; si fallan, el agente sigue hasta arreglarlo | Hook `Stop` de Claude Code |
 | Cuando un agente intenta saltear los hooks | Bloquea `--no-verify`, `git commit -n` y `HUSKY=0` | Hook `PreToolUse` de Claude Code |
 | Al commitear en `main` o pushear a `main` | Lo rechaza: `main` solo cambia por el PR `develop → main` | Husky (`pre-commit` y `pre-push`) + `permissions.deny` de `.claude/settings.json` para `git push … main` |
@@ -1462,7 +1480,7 @@ Para no commitear código roto hay **dos controles**: uno local, en la máquina 
 
 **Reglas**
 - Nunca se commitea con checks en rojo, ni se usa `--no-verify` ni `HUSKY=0`. Si un hook falla, se arregla la causa; si el hook está mal, se arregla el hook en un commit aparte.
-- Los hooks tienen que ser rápidos: el commit corre solo sobre lo tocado, y lo lento (tests) va al push. Si un hook tarda más de un minuto, se revisa.
+- Los hooks tienen que ser rápidos: el commit corre solo sobre lo tocado, y lo lento (la suite completa, con base) va al CI. Si un hook tarda más de un minuto, se revisa.
 - El control local no reemplaza al CI: los checks de GitHub Actions siguen siendo obligatorios para pasar a prod.
 
 ### 14.8 El paquete de la base de datos (`database/`)
@@ -1477,6 +1495,7 @@ database/
 │  ├─ schema/            → una tabla o dominio por archivo (tareas.ts, workspaces.ts)
 │  │  └─ index.ts        → reexporta todo el esquema (lo lee drizzle-kit)
 │  ├─ repositories/      → un repository por agregado (sección 3.4)
+│  ├─ pagination.ts      → cursor opaco y tanda de `limit + 1`: el único helper de los listados (sección 3.1)
 │  ├─ with-user.ts       → transacción con contexto de usuario para RLS (sección 7.1)
 │  ├─ health.ts          → ping(db): el `select 1` del health check (sección 3.10)
 │  └─ index.ts           → API pública: connectDb, ping, withUser, esquema, repositories y tipos
@@ -1673,7 +1692,7 @@ npm run dev                  # levanta los frontends y la api (Turborepo)
 13. Todo Worker nuevo declara prod en la raíz y dev en `previews`, cada uno con todos sus bindings (los Previews no heredan nada).
 14. Nunca desplegar a prod a mano: prod solo por merge a `main`.
 15. Ninguna contraseña en texto plano ni fija en el repo: el admin por defecto va en una migración con el hash de una contraseña aleatoria generada por el proyecto (5.7) y cambia la contraseña en su primer ingreso.
-16. En el front: organizar por feature, componentes de presentación sin fetch, datos del servidor con TanStack Query, JWT solo en memoria.
+16. En el front: organizar por feature, componentes de presentación sin fetch, datos del servidor con TanStack Query, JWT solo en memoria. Todo listado sigue el patrón de las secciones 3.1 y 4.7: cursor opaco, resumen en la lista y detalle por `GET /:id`, `useInfiniteList` con scroll infinito, y selectores con buscador, nunca `<select>` nativo.
 17. Todo cambio sale con tests (sección 10): caso feliz, input inválido, sin auth y recurso ajeno como mínimo. Un flujo crítico nuevo o cambiado sale con su e2e de Playwright (sección 10.1).
 18. Todo Worker y el frontend se inicializan con Sentry, con `environment` y `release`; nunca se envían datos personales.
 19. Todo cambio sale documentado: rutas en OpenAPI vía zod, TSDoc en funciones públicas, README/AGENTS.md actualizados y ADR si hubo una decisión de producto o de arquitectura (regla 27).
@@ -1783,8 +1802,8 @@ El team configura estos estados (Linear permite estados propios por team, dentro
 | En refinamiento | PO (+ UX/UI y Arquitecto si hace falta) | Se escribe el spec en Linear (18.7), con criterios de aceptación, diseño y plan, y se corta en piezas chicas. | Máximo |
 | **Listo** | **Humano** (aprobación) | Definido y aprobado: un agente lo puede tomar. | — |
 | En curso | El agente que lo toma, con el MCP | Se está implementando, con commits locales sobre `develop` (8.1). | Liviano, se escala si falla |
-| En revisión | El agente autor, con el MCP, al pedir la revisión | Checks locales en verde y code review por rol del diff, antes del push o, si el cambio lo admite, agrupado antes del pase a prod (CODE_REVIEW.md). | Igual o mayor que el de implementación |
-| En QA | El agente autor, con el MCP, al pushear a `develop` | Desplegado en dev; QA verifica los criterios y el PO acepta. Aceptado, sigue acá hasta llegar a prod, con el comentario de aceptación del PO. | Estándar / Liviano |
+| En revisión | El agente autor, con el MCP, al pushear a `develop` | Checks locales en verde y pusheado; el code review por rol del diff corre en segundo plano (una migración nueva se revisa antes del push; CODE_REVIEW.md). | Igual o mayor que el de implementación |
+| En QA | El agente autor, con el MCP, con la revisión sin bloqueantes | Desplegado en dev y revisado; QA verifica los criterios y el PO acepta. Aceptado, sigue acá hasta llegar a prod, con el comentario de aceptación del PO. | Estándar / Liviano |
 | Hecho | La integración de GitHub, con el merge del PR `develop → main` que lo lleva (`Fixes ABC-123`) | **En prod.** Nadie lo mueve a mano antes del merge a `main`. | — |
 | Descartado | **Humano** | No se hace. Se deja el motivo en un comentario. | — |
 
@@ -1796,7 +1815,7 @@ Automatizaciones con GitHub (verificado): un issue se vincula a un PR por su ID 
 2. Al tomarlo: lo mueve a **En curso** y se lo asigna o delega. Trabaja sobre `develop`; cada commit nombra el issue (`feat(api): login (ABC-123)`).
 3. Si el issue es grande, no lo implementa entero: crea sub-issues chicos y vuelve a dejar el padre en refinamiento.
 4. Si aparece ambigüedad de producto, comenta y lo devuelve al PO; si es estructural, al Arquitecto. No adivina.
-5. Con los checks locales en verde, lo pasa a **En revisión** y pide el code review por rol del diff (CODE_REVIEW.md). Aprobado, pushea a `develop` y lo pasa a **En QA**. QA verifica en dev y el PO acepta; el issue sigue en En QA hasta que el PR `develop → main` lo lleva con `Fixes ABC-123` y su merge lo pasa a **Hecho**.
+5. Con los checks locales en verde, commitea, pushea a `develop`, lo pasa a **En revisión** y lanza el code review por rol del diff en segundo plano (CODE_REVIEW.md; una migración nueva se revisa antes del push). Arregla lo bloqueante en el commit siguiente y, sin bloqueantes, lo pasa a **En QA**. QA verifica en dev y el PO acepta; el issue sigue en En QA hasta que el PR `develop → main` lo lleva con `Fixes ABC-123` y su merge lo pasa a **Hecho**.
 6. Al terminar su parte deja un **comentario de cierre** en el issue:
 
 ```
