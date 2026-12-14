@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/TEMPLATES.md`) y queda en un ADR.
 
-Versión 42 · 2026-12-14
+Versión 43 · 2026-12-14
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/GETTING_STARTED.md` (a mano).
 
@@ -481,7 +481,7 @@ export function TasksPage() {
 El playbook no fija una estética ni un sistema de diseño: cada proyecto define el suyo **antes de construir la primera pantalla**, y después todas las pantallas lo siguen. Qué hay que decidir, con opciones y criterios, una arquitectura de componentes reutilizables y la plantilla están en [`UI_STANDARD.md`](UI_STANDARD.md).
 
 - El estándar vive en `playbook/design/UI_STANDARD.md` del proyecto (archivo del proyecto: actualizar el playbook no lo pisa). Lo define el Diseñador UX/UI; la arquitectura de componentes, el Dev Frontend; la librería de componentes y la navegación principal quedan en un ADR.
-- Cubre cómo se ve (estética, tokens, librería), cómo se comporta (cuándo inline, popover, modal, modal de dos columnas, drawer o página; navegación; listados; formularios; confirmaciones y borrado lógico; estados; responsive) y cómo se construye (capas de componentes y catálogo de patrones compuestos).
+- Cubre cómo se ve (estética, tokens, librería), cómo se comporta (cuándo inline, popover, modal, modal ancho de dos o tres columnas, modal con pasos, modal de ajustes o página; sin drawers para contenido por default; navegación; listados; formularios; confirmaciones y borrado lógico; estados; responsive) y cómo se construye (capas de componentes y catálogo de patrones compuestos).
 - La primera historia con pantallas no pasa a **Listo** sin el issue "Estándar de UI" en Hecho.
 - Cada patrón existe una sola vez en código (`components/ui` y patrones compuestos) y las features lo componen; un caso que el estándar no cubre lo decide UX/UI y se suma al estándar en el mismo commit que lo usa.
 

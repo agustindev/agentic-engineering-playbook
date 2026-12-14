@@ -1,6 +1,6 @@
 ---
 name: estandar-ui
-description: Estándar de UI del proyecto. Usar antes de diseñar o construir cualquier pantalla, al decidir si algo va en un modal, modal de dos columnas, popover, drawer o página, al definir navegación, listados, formularios, confirmaciones o estados, y al arrancar la UI de un proyecto nuevo.
+description: Estándar de UI del proyecto. Usar antes de diseñar o construir cualquier pantalla, al decidir si algo va en un modal, modal ancho de dos o tres columnas, modal con pasos, modal de ajustes, popover o página, al definir navegación, listados, formularios, confirmaciones o estados, y al arrancar la UI de un proyecto nuevo.
 ---
 
 # Estándar de UI
@@ -18,7 +18,7 @@ Abrí `playbook/design/UI_STANDARD.md`.
 
 ## Al diseñar o construir una pantalla
 
-1. Elegí la superficie con el árbol de decisión **del estándar del proyecto** (inline, tooltip, popover, menú, confirmación, modal, modal de dos columnas, drawer, página).
+1. Elegí la superficie con el árbol de decisión **del estándar del proyecto** (inline, tooltip, popover, menú, confirmación, modal, modal ancho, modal con pasos, modal de ajustes, página; drawer solo si el estándar lo admite).
 2. Buscá en el catálogo de patrones compuestos y en Storybook lo que ya existe; usálo antes de armar nada.
 3. Resolvé todos los estados: carga, primer uso, sin resultados, error, sin permisos.
 4. Si el caso **no está cubierto** por el estándar: no lo inventes en la feature. UX/UI decide, se suma al estándar (sección "Registro de decisiones nuevas") en el mismo commit que lo usa, y si el armado se repite en dos features se extrae a patrón compuesto.
