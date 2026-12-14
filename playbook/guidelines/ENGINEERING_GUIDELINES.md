@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/TEMPLATES.md`) y queda en un ADR.
 
-Versión 40 · 14/12/2026
+Versión 41 · 14/12/2026
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/GETTING_STARTED.md` (a mano).
 
@@ -749,7 +749,7 @@ export async function withUser<T>(env: Env, user: AuthUser, fn: (tx: Tx) => Prom
 - **Dos entornos: dev y prod.** Cada componente tiene su versión dev y su versión prod, totalmente separadas (base, bucket, colas, secretos, claves de firma, dominios).
 - **Dos ramas largas y nada más:** `develop` (dev, rama por defecto del repo) y `main` (prod).
 - **Flujo:**
-  - Todo se sube **directo a `develop`, sin PR**. Una rama de trabajo es opcional: si se usa, se mergea a `develop` sin PR y se borra. Los hooks locales (14.7) y el CI de cada push son la barrera; la revisión por rol (`playbook/team/CODE_REVIEW.md`) se hace sobre el diff antes del push.
+  - Todo se sube **directo a `develop`, sin PR**. Una rama de trabajo es opcional: si se usa, se mergea a `develop` sin PR y se borra. Los hooks locales (14.7) y el CI de cada push son la barrera; la revisión por rol (`playbook/team/CODE_REVIEW.md`) se hace sobre el diff antes del push, salvo los cambios chicos que admiten la revisión agrupada antes del pase a prod.
   - Cada push a `develop` → **despliega automáticamente a dev** (el Worker Preview `dev` de cada app, 8.3) y aplica las migraciones de dev.
   - **El único PR es `develop → main`**: lo abre `npm run release` con la versión nueva (8.7), solo cuando la persona responsable pide pasar a prod, y lo mergea ella con **merge commit** (nunca squash ni rebase: `main` y `develop` tienen que compartir historia).
   - Merge a `main` → **despliega automáticamente a prod**, migra prod, crea el tag `vX.Y.Z` y verifica prod.
@@ -880,8 +880,8 @@ npx wrangler queues create <producto>-resumenes     && npx wrangler queues creat
 
 | Tarea | Quién | Cuándo |
 |---|---|---|
-| Lint, typecheck, tests y audit de lo afectado | GitHub Actions (`ci.yml`, job `checks`) | En cada push a `develop` y en el PR `develop → main` |
-| Todo el monorepo, tests con base, build, `db:check`, versión nueva y dev sano en esa versión | GitHub Actions (`ci.yml`, job `release-checks`) | En el PR `develop → main` |
+| Lint, typecheck, tests (los de base, contra un Postgres del CI) y audit, con el caché de turbo: solo corre lo que cambió | GitHub Actions (`ci.yml`, job `checks`) | En cada push a `develop` y en el PR `develop → main` |
+| Todo el monorepo, tests con base, build, `db:check`, versión nueva y dev sano en esa versión (sin el caché de turbo: el pase a prod corre todo de cero) | GitHub Actions (`ci.yml`, job `release-checks`) | En el PR `develop → main` |
 | El PR a `main` sale de `develop` | GitHub Actions (`ci.yml`, job `solo-desde-develop`) | En el PR a `main` |
 | Migraciones de dev (estructura y datos precargados, admin por defecto incluido) | GitHub Actions (`migrate.yml`) | En push a `develop` que toca `database/migrations/` |
 | Migraciones de prod, tag `vX.Y.Z`, Release y verificación de prod | GitHub Actions (`release.yml`) | En cada merge a `main` |
@@ -889,6 +889,8 @@ npx wrangler queues create <producto>-resumenes     && npx wrangler queues creat
 | Pruebas end to end (Playwright) | GitHub Actions (`e2e.yml`) | Suite completa contra dev después de cada push a `develop` y en el PR `develop → main`, donde es check obligatorio si el proyecto tiene e2e (sección 10.1) |
 
 Los workflows `ci.yml`, `migrate.yml`, `release.yml` y `e2e.yml`, los scripts `release.mjs`, `upload-preview.sh` y `verify-deploy.mjs`, y `.nvmrc`, `.github/CODEOWNERS` y `.github/dependabot.yml` están listos para copiar en `playbook/setup/templates/` (funcionan con npm y con pnpm: lo decide el lockfile). Qué hace cada uno y cómo se conecta todo: `playbook/setup/CI_CD.md`.
+
+**Caché de turbo en el CI.** `checks` corre `turbo run lint typecheck test` sobre todo el monorepo y guarda el caché local de turbo (`.turbo/cache`) en el caché de GitHub Actions; no hace falta el caché remoto de Vercel. Turbo vuelve a correr solo las tareas cuyos archivos, dependencias o variables cambiaron desde la última corrida en verde, así que un push chico tarda lo que tarda lo que cambió, y los tests de base corren en cada push, no recién en el pase a prod. Turbo guarda solo las tareas en verde: si una corrida se cancela por un push más nuevo, o falla, la siguiente revisa lo que faltó. `TEST_DATABASE_URL` va en `env` de la tarea `test` de `turbo.json` (no en `passThroughEnv`), así una corrida sin base no se reusa como si hubiera probado contra la base. Turbo no ve la versión de Node ni los archivos de la raíz que no estén en `globalDependencies` de `turbo.json`: el starter suma ahí `eslint.config.mjs` y `.nvmrc`, y cada archivo de configuración compartido que se agregue en la raíz va ahí también. Se poda lo que se creó hace más de una semana, así que cada tanto todo vuelve a correr. `release-checks` no usa el caché: el pase a prod corre todo de cero.
 
 **Configuración de cada Worker en Workers Builds:**
 - Repo y **directorio raíz** (`apps/api`), el mismo para todos los Workers de la API: cada uno es una conexión aparte de Workers Builds que cambia solo el archivo de Wrangler.
@@ -989,7 +991,7 @@ npx wrangler secret list                                  --config apps/api/wran
 - **Fixtures y seeds** en `/database/seeds`, nunca datos reales.
 - **Mocks solo en los bordes** (APIs externas, LLMs, mails). La base y los Workers se prueban reales.
 - **Bug → test primero:** todo bug arreglado agrega el test que lo reproduce.
-- En CI: `turbo run test` solo sobre lo afectado; los e2e corren como dice la sección 10.1.
+- En CI: `turbo run test` sobre todo el monorepo con el caché de turbo, que corre solo lo que cambió, y los de base contra un Postgres del CI (sección 8.5); los e2e corren como dice la sección 10.1.
 
 **Cómo se arman los tests de un Worker:**
 - `@cloudflare/vitest-plugin` (plugin `cloudflareTest()` en `vitest.config.ts`, con el `wrangler.jsonc` de la app). Reemplaza a `@cloudflare/vitest-pool-workers`, que está deprecado. Soporta Vitest 4 y 5.
@@ -1422,25 +1424,25 @@ packages/core/
   - Plan de vuelta atrás (8.7).
 - Qué cambia, cómo se probó, docs y riesgos de cada cambio van en su issue, antes del push (`playbook/team/CODE_REVIEW.md`).
 - **CODEOWNERS** por carpeta (plantilla en `playbook/setup/templates/.github/CODEOWNERS`). El PR `develop → main` se mergea con **merge commit**, nunca squash ni rebase: `main` y `develop` tienen que compartir historia para que la próxima versión mire solo lo nuevo.
-- Checklist antes de cada push a `develop`: checks locales en verde, tests, docs, sin secretos, revisión por rol hecha. Antes de mergear a `main`: CI verde (`checks`, `release-checks`, `solo-desde-develop`) y la persona responsable de acuerdo.
+- Checklist antes de cada push a `develop`: checks locales en verde, tests, docs, sin secretos, revisión por rol hecha (o, en los cambios que lo admiten, el commit marcado `Revisión: agrupada`: `playbook/team/CODE_REVIEW.md`). Antes de mergear a `main`: CI verde (`checks`, `release-checks`, `solo-desde-develop`) y la persona responsable de acuerdo.
 
 ### 14.7 Control local antes de cada commit
 
-Para no commitear código roto hay **dos controles**: uno local, en la máquina de quien hace el cambio (persona o agente), y otro en CI. El local es el primero: el cambio se hace, se corren lint, typecheck y tests ahí, y recién si pasan se commitea y se pushea a `develop`. Después GitHub Actions (sección 8.5) vuelve a correr todo como segundo control, y es el que manda para pasar a prod.
+Para no commitear código roto hay **dos controles**: uno local, en la máquina de quien hace el cambio (persona o agente), y otro en CI. El local es el primero y tiene que ser rápido: el cambio se hace, se corren lint, typecheck y los tests de lo que se tocó, y recién si pasan se commitea y se pushea a `develop`. Después GitHub Actions (sección 8.5) corre la suite completa, con base, como segundo control, y es el que manda para pasar a prod. Si el CI de `develop` falla, se arregla antes de seguir con otra cosa.
 
 | Momento | Qué corre | Herramienta |
 |---|---|---|
 | Antes de cada commit (`pre-commit`) | Lint y formato sobre los archivos en stage; typecheck de los paquetes afectados | Husky + lint-staged + `turbo run typecheck --filter=...[origin/develop]` |
-| Antes de cada push (`pre-push`) | Tests de los paquetes afectados | Husky + `turbo run test --filter=...[origin/develop]` |
-| Antes de que un agente dé por terminado un cambio | Lint, typecheck y tests de lo afectado; si fallan, el agente sigue hasta arreglarlo | Hook `Stop` de Claude Code |
+| Antes de commitear, a mano | Los tests de lo que se tocó (la suite completa la corre el CI). Si se tocó la base, también los de base: sin `TEST_DATABASE_URL` se saltean | `npm test -w @<scope>/<app>` o `npx vitest run <archivo>`; con base, `TEST_DATABASE_URL=… npm test -w @<scope>/api` |
+| Antes de que un agente dé por terminado un cambio | Lint y typecheck de lo afectado; si fallan, el agente sigue hasta arreglarlo | Hook `Stop` de Claude Code |
 | Cuando un agente intenta saltear los hooks | Bloquea `--no-verify`, `git commit -n` y `HUSKY=0` | Hook `PreToolUse` de Claude Code |
 | Al commitear en `main` o pushear a `main` | Lo rechaza: `main` solo cambia por el PR `develop → main` | Husky (`pre-commit` y `pre-push`) + `permissions.deny` de `.claude/settings.json` para `git push … main` |
-| En cada push a `develop` y en el PR `develop → main` | Todo de nuevo: lo afectado en el push, todo el monorepo en el PR a `main` | GitHub Actions (`ci.yml`) |
+| En cada push a `develop` y en el PR `develop → main` | Lint, typecheck y tests de todo el monorepo, con base y con el caché de turbo (solo corre lo que cambió); en el PR a `main`, además, el build y los `release-checks` | GitHub Actions (`ci.yml`) |
 
 **Archivos que vienen con el playbook**
-- `.husky/pre-commit` y `.husky/pre-push`: los hooks de git.
+- `.husky/pre-commit` y `.husky/pre-push`: los hooks de git. `pre-commit` corre lint-staged y el typecheck de lo afectado; `pre-push` solo bloquea los pushes a `main`. Los tests no van en `pre-push`: los corre el CI, con base, y así pushear tarda segundos.
 - `.claude/settings.json` con dos hooks de Claude Code y un `permissions.deny` que les prohíbe a los agentes `git push … main` (vale para todos los que abran el repo con Claude Code):
-  - `Stop` → `.claude/hooks/checks-before-finishing.sh`: si hay cambios, corre lint, typecheck y tests de lo afectado con Turborepo (`turbo run lint typecheck test --filter=...[origin/develop]`); si falla, sale con código 2 y Claude Code no deja terminar y le pasa el error al agente. Para no entrar en bucle, si ya bloqueó una vez en ese turno (`stop_hook_active`), deja pasar.
+  - `Stop` → `.claude/hooks/checks-before-finishing.sh`: si hay cambios, corre lint y typecheck de lo afectado con Turborepo (`turbo run lint typecheck --filter=...[origin/develop]`); si falla, sale con código 2 y Claude Code no deja terminar y le pasa el error al agente. Para no entrar en bucle, si ya bloqueó una vez en ese turno (`stop_hook_active`), deja pasar.
   - `PreToolUse` sobre `Bash` → `.claude/hooks/block-no-verify.sh`: si el comando saltea los hooks, sale con código 2 y Claude Code bloquea el comando.
 
 **Configuración en el `package.json` raíz**
@@ -1455,7 +1457,7 @@ Para no commitear código roto hay **dos controles**: uno local, en la máquina 
 ```
 - Se instala con `npm install -D husky lint-staged` en la raíz (con pnpm, `pnpm add -D husky lint-staged`). El script `prepare` instala los hooks solo en cada `npm install`, así que nadie tiene que acordarse. El `|| true` es obligatorio: Workers Builds instala desde `apps/<app>`, donde husky no está, y sin él el install corta con `husky: not found` y fallan los builds de todas las apps.
 - Comprobar que quedaron instalados: `git config core.hooksPath` dice `.husky/_`. Si no dice nada, los hooks no corren aunque `.husky/` exista.
-- Local y CI usan la **misma forma** de correr solo lo afectado: el filtro de Turborepo `--filter=...[<rama base>]` (sección 8.5). En local la base es `origin/develop` (lo que todavía no se subió); en CI es el commit anterior del push o la rama destino del PR.
+- En local, lo afectado se calcula con el filtro de Turborepo `--filter=...[origin/develop]` (lo que todavía no se subió). En CI se corre todo el monorepo y el caché de turbo saltea lo que no cambió (sección 8.5).
 - Alternativa equivalente: **lefthook**, si el proyecto prefiere un solo archivo de configuración. Se elige uno, no los dos.
 
 **Reglas**
@@ -1781,7 +1783,7 @@ El team configura estos estados (Linear permite estados propios por team, dentro
 | En refinamiento | PO (+ UX/UI y Arquitecto si hace falta) | Se escribe el spec en Linear (18.7), con criterios de aceptación, diseño y plan, y se corta en piezas chicas. | Máximo |
 | **Listo** | **Humano** (aprobación) | Definido y aprobado: un agente lo puede tomar. | — |
 | En curso | El agente que lo toma, con el MCP | Se está implementando, con commits locales sobre `develop` (8.1). | Liviano, se escala si falla |
-| En revisión | El agente autor, con el MCP, al pedir la revisión | Checks locales en verde y code review por rol del diff, antes del push (CODE_REVIEW.md). | Igual o mayor que el de implementación |
+| En revisión | El agente autor, con el MCP, al pedir la revisión | Checks locales en verde y code review por rol del diff, antes del push o, si el cambio lo admite, agrupado antes del pase a prod (CODE_REVIEW.md). | Igual o mayor que el de implementación |
 | En QA | El agente autor, con el MCP, al pushear a `develop` | Desplegado en dev; QA verifica los criterios y el PO acepta. Aceptado, sigue acá hasta llegar a prod, con el comentario de aceptación del PO. | Estándar / Liviano |
 | Hecho | La integración de GitHub, con el merge del PR `develop → main` que lo lleva (`Fixes ABC-123`) | **En prod.** Nadie lo mueve a mano antes del merge a `main`. | — |
 | Descartado | **Humano** | No se hace. Se deja el motivo en un comentario. | — |

@@ -1,8 +1,8 @@
 # Checks en cada push a develop y en cada PR (guidelines, sección 8.5). A develop se sube sin PR (sección 8.1):
 # el único PR es develop → main, el pase a prod.
-# Lo afectado se filtra contra el commit anterior (push) o contra la rama base del PR (main en el pase a prod).
-# Los pushes a develop no se cancelan entre sí: cada uno se revisa contra su `before`, y si uno se cancelara, sus
-# cambios nunca se revisarían. En un PR sí: solo importa el último commit.
+# Se corre todo el monorepo con el caché de turbo: solo se vuelve a correr lo que cambió desde la última corrida en
+# verde, y los tests de base corren contra un Postgres del propio CI. Turbo guarda solo las tareas en verde, así que
+# si una corrida se cancela por un push más nuevo, la siguiente revisa sus cambios.
 # Funciona con npm y con pnpm: lo decide el lockfile de la raíz.
 name: ci
 on:
@@ -12,7 +12,7 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -20,11 +20,17 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # turbo necesita el historial para calcular lo afectado.
-          fetch-depth: 0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: hashFiles('pnpm-lock.yaml') != ''
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -33,17 +39,30 @@ jobs:
           cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
       - name: Instalar dependencias
         run: if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else npm ci; fi
-      - name: lint, typecheck y tests de lo afectado
+      - name: Caché de turbo
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ github.sha }}-
+            turbo-${{ runner.os }}-
+      - name: Lint, typecheck y tests (con base) de lo que cambió
         env:
-          BASE: ${{ github.event_name == 'push' && github.event.before || format('origin/{0}', github.base_ref) }}
-        run: |
-          # En el primer push de una rama `before` es todo ceros, y después de un force push puede no estar en la
-          # historia: en los dos casos se corre todo.
-          if [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            npx turbo run lint typecheck test
-          else
-            npx turbo run lint typecheck test --filter="...[$BASE]"
-          fi
+          # turbo.json la suma al hash de la tarea test (`env`, sección 8.5).
+          TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/test
+        run: npx turbo run lint typecheck test
+      - name: Podar el caché de turbo (lo creado hace más de una semana)
+        # También si algo falla (no si se cancela): turbo guarda solo las tareas en verde, y así la próxima corrida
+        # no las repite. La poda obliga a volver a correr cada tanto lo que no cambia.
+        if: ${{ !cancelled() }}
+        run: find .turbo/cache -type f -mtime +7 -delete 2>/dev/null || true
+      - name: Guardar el caché de turbo
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}-${{ github.run_attempt }}
       - name: Auditoría de dependencias
         run: if [ -f pnpm-lock.yaml ]; then pnpm audit --prod --audit-level high; else npm audit --omit=dev --audit-level=high; fi
 
@@ -82,7 +101,7 @@ jobs:
         run: node scripts/release.mjs --check
       - name: Lint, typecheck, tests con base y build de todo el monorepo
         env:
-          # turbo.json la deja pasar a los tests (`passThroughEnv` de la tarea test, sección 10).
+          # turbo.json la suma al hash de la tarea test (`env`, sección 8.5).
           TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/test
         run: npx turbo run lint typecheck test build
       - name: Migraciones al día con el esquema

@@ -7,6 +7,29 @@ Cada entrada tiene tres secciones:
 - **Rompe:** lo que obliga a un proyecto existente a hacer algo al actualizar, con qué hacer.
 - **Arreglos:** lo que estaba mal y ahora está bien.
 
+## v41 (2026-12-14)
+
+### Cambia
+
+- **Dev más liviano, prod igual.** Viene de un proyecto real, donde cada push tardaba minutos y un error de los tests de base recién apareció en el pase a prod.
+  - **Tests de base en el CI de cada push.** El job `checks` de la plantilla `ci.yml` levanta un Postgres del CI. Corre `turbo run lint typecheck test` sobre todo el monorepo, con el caché de turbo guardado en el caché de GitHub Actions: solo se vuelve a correr lo que cambió desde la última corrida en verde (guidelines, sección 8.5).
+  - **`release-checks` no cambia:** corre todo de cero, sin el caché.
+  - **`pre-push` ya no corre tests.** Solo bloquea los pushes a `main`, así pushear tarda segundos. En local se corren lint, typecheck y los tests de lo que se tocó (sección 14.7).
+- **Revisión según el riesgo** (`playbook/team/CODE_REVIEW.md`, “Cuándo se revisa”). Casi todo se sigue revisando antes del push: código, base, auth y permisos, secretos, CI/CD, UI, documentos que definen reglas y tests que se aflojan. Los cambios chicos que no cambian nada de eso (docs que no definen reglas, tests nuevos o más estrictos y arreglos de una o dos líneas sin cambio de comportamiento) llevan `Revisión: agrupada` en el commit. Un Code Reviewer los revisa juntos antes de `npm run release` y verifica que cada uno admitía ir agrupado.
+
+### Rompe
+
+- **Actualizar el playbook en un proyecto existente:**
+  - Traer `.husky/pre-push` y la plantilla `ci.yml`. Si el proyecto adaptó su `ci.yml`, sumarle al job `checks` el servicio `postgres`, `TEST_DATABASE_URL` y los pasos del caché de turbo, y cambiar `turbo run … --filter="...[$BASE]"` por la corrida completa: con caché y cancelación, el filtro perdería los cambios de los pushes cancelados.
+  - En `turbo.json`, pasar `TEST_DATABASE_URL` de `passThroughEnv` a `env` en la tarea `test`, y sumar `"globalDependencies": ["eslint.config.mjs", ".nvmrc"]` (y cada archivo de configuración compartido de la raíz): turbo no los ve si no están ahí, y un cambio de reglas de lint o de versión de Node no se revisaría.
+  - La plantilla `ci.yml` pasa a `cancel-in-progress: true` también en los pushes a `develop`: el caché de turbo hace que la corrida siguiente revise lo que quedó sin revisar. Si el proyecto adaptó su `ci.yml` y no usa el caché, que no lo cambie.
+  - Traer la regla de revisión al `AGENTS.md` del proyecto, y los skills `code-reviewer`, `backend-dev` y `frontend-dev`, `CI_CD.md` (sección 9) y la plantilla del PR, que suman la revisión agrupada.
+
+### Arreglos
+
+- **Las guidelines decían que el hook `Stop` corría tests.** Corre lint y typecheck, como dice el hook (sección 14.7).
+- **Pushes a `develop` sin revisar.** La plantilla `ci.yml` no cancelaba pushes en curso, pero GitHub igual cancela los que quedan en espera en el mismo grupo, y esos cambios no se revisaban nunca. Con el caché de turbo, la corrida siguiente los revisa.
+
 ## v40 (2026-12-14)
 
 ### Cambia
