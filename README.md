@@ -16,7 +16,7 @@ Copy it into an empty repo and it brings what every project otherwise decides fr
 
 You decide and approve; the agents do the work. Every project is built the same way, any agent knows how to work in it, and nothing is improvised. More people can join: the process stays the same.
 
-![Infrastructure on Cloudflare](playbook/assets/infraestructura.svg)
+![Infrastructure on Cloudflare](playbook/assets/infrastructure.svg)
 
 **In this README:** [Get started](#get-started) · [The steps](#the-steps) · [Stack and processes](#stack-and-processes) · [How work flows](#how-work-flows) · [Where things are](#where-things-are)
 
@@ -44,7 +44,7 @@ Want to see it working first? Type **quick mode**: the starter running on `*.wor
 
 0. **Accounts.** GitHub, Linear, Cloudflare, Neon and Sentry. You sign up and accept the terms; the agent guides you and then connects everything.
 1. **Business discovery.** What problem it solves, for whom and what it must cover. It asks for the documents you have and asks about the rest.
-2. **Architecture.** You choose from the [proposed templates](playbook/architecture/PLANTILLAS.md) (website, back office, mobile, desktop, combined), with the frontend framework, the Cloudflare pieces and the [optional providers](playbook/architecture/PROVEEDORES.md). It produces the architecture document and ADR `0001`.
+2. **Architecture.** You choose from the [proposed templates](playbook/architecture/TEMPLATES.md) (website, back office, mobile, desktop, combined), with the frontend framework, the Cloudflare pieces and the [optional providers](playbook/architecture/PROVIDERS.md). It produces the architecture document and ADR `0001`.
 3. **GitHub and the code.** Repo, `develop` (dev) and `main` (prod) branches, and the monorepo from the [starter](playbook/starter/STARTER.md).
 4. **Linear.** Workspace, states, labels, standard views and the GitHub connection.
 5. **Sentry.** Projects and the alert that turns every new error into a Linear issue.
@@ -80,7 +80,7 @@ Want to see it working first? Type **quick mode**: the starter running on `*.wor
 - The right model for each role and phase: a high level to define the work, lighter models to build it in small pieces.
 - Time logged on every issue, which adds up to a monthly hours report.
 
-**What it costs.** Infrastructure starts at **0**: dev always, and prod while it fits the free plans. After that you pay as you grow. The main cost is the agent. Details: [`COSTOS.md`](playbook/architecture/COSTOS.md).
+**What it costs.** Infrastructure starts at **0**: dev always, and prod while it fits the free plans. After that you pay as you grow. The main cost is the agent. Details: [`COSTS.md`](playbook/architecture/COSTS.md).
 
 > **If your stack is different**, the playbook does not apply as is: adapt the guidelines and the skills first.
 
@@ -88,19 +88,19 @@ Want to see it working first? Type **quick mode**: the starter running on `*.wor
 
 Every piece of work is a Linear issue. You approve what gets built and what goes to production; the agents do the rest.
 
-![End-to-end development flow](playbook/assets/flujo-en-linear.svg)
+![End-to-end development flow](playbook/assets/linear-flow.svg)
 
 ## Where things are
 
 | To… | Read |
 |---|---|
 | Let any agent know how to work | [`AGENTS.md`](AGENTS.md) |
-| Start a project | Say **start** in Claude Code ([`ARRANQUE_GUIADO.md`](playbook/setup/ARRANQUE_GUIADO.md)), or by hand with [`PRIMEROS_PASOS.md`](playbook/setup/PRIMEROS_PASOS.md) |
+| Start a project | Say **start** in Claude Code ([`GUIDED_SETUP.md`](playbook/setup/GUIDED_SETUP.md)), or by hand with [`GETTING_STARTED.md`](playbook/setup/GETTING_STARTED.md) |
 | See the starting code | [`STARTER.md`](playbook/starter/STARTER.md) |
 | Stack, patterns, security, deploys and conventions | [`ENGINEERING_GUIDELINES.md`](playbook/guidelines/ENGINEERING_GUIDELINES.md) |
 | Branches, dev and prod, CI/CD, versions and rollback | [`CI_CD.md`](playbook/setup/CI_CD.md) |
-| Choose a project's architecture | [`PLANTILLAS.md`](playbook/architecture/PLANTILLAS.md) and [`PROVEEDORES.md`](playbook/architecture/PROVEEDORES.md) |
-| Know what it costs | [`COSTOS.md`](playbook/architecture/COSTOS.md) |
+| Choose a project's architecture | [`TEMPLATES.md`](playbook/architecture/TEMPLATES.md) and [`PROVIDERS.md`](playbook/architecture/PROVIDERS.md) |
+| Know what it costs | [`COSTS.md`](playbook/architecture/COSTS.md) |
 | Roles and code review | [`TEAM.md`](playbook/team/TEAM.md) and [`CODE_REVIEW.md`](playbook/team/CODE_REVIEW.md) |
 | Requirements, common questions, errors and glossary | [`FAQ.md`](playbook/FAQ.md) |
 

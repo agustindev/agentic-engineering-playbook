@@ -29,7 +29,7 @@ Gracias por querer mejorar el playbook. Las contribuciones más valiosas salen d
 
 Cada proyecto lleva su copia del playbook. Cuando en un proyecto arreglás o mejorás algo que le sirve a cualquiera, esa mejora tiene que volver acá; si no, el próximo proyecto vuelve a tropezar con lo mismo.
 
-**1. Separá lo genérico de lo del proyecto.** La referencia es la tabla de la sección 7.1 de [`ARRANQUE_GUIADO.md`](playbook/setup/ARRANQUE_GUIADO.md#71-qué-es-del-playbook-y-qué-es-del-proyecto):
+**1. Separá lo genérico de lo del proyecto.** La referencia es la tabla de la sección 7.1 de [`GUIDED_SETUP.md`](playbook/setup/GUIDED_SETUP.md#71-qué-es-del-playbook-y-qué-es-del-proyecto):
 
 | Es genérico (vuelve al playbook) | Es del proyecto (se queda allá) |
 |---|---|
@@ -52,7 +52,7 @@ Si algo falló en un proyecto real, documentalo donde lo va a buscar el próximo
 
 | Si falló… | Tabla |
 |---|---|
-| Wrangler, Neon, Hyperdrive, Neon Auth, secretos | [`WRANGLER_Y_NEON.md`](playbook/setup/WRANGLER_Y_NEON.md#3-trampas-que-ya-nos-pasaron), sección 3 |
+| Wrangler, Neon, Hyperdrive, Neon Auth, secretos | [`WRANGLER_AND_NEON.md`](playbook/setup/WRANGLER_AND_NEON.md#3-trampas-que-ya-nos-pasaron), sección 3 |
 | CI/CD, ramas, versiones, migraciones, deploys | [`CI_CD.md`](playbook/setup/CI_CD.md#12-problemas-típicos), sección 12 |
 | Workers Builds en el panel de Cloudflare | [`CLOUDFLARE_WORKERS_BUILDS.md`](playbook/setup/CLOUDFLARE_WORKERS_BUILDS.md#6-errores-típicos-y-cómo-se-ven), sección 6 |
 
@@ -70,7 +70,7 @@ Si el arreglo cambia una regla o un script, arreglá también la regla o el scri
 Cada PR corre [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
 
 - **shellcheck** sobre los scripts bash (`playbook/setup/`, `.claude/hooks/`, `.husky/`).
-- **actionlint** sobre los workflows, incluidas las plantillas de `playbook/setup/plantillas/`.
+- **actionlint** sobre los workflows, incluidas las plantillas de `playbook/setup/templates/`.
 - **Links:** que los links relativos de los `.md` apunten a archivos que existen.
 - **Tests de los hooks** (`tests/`): que el bloqueo de `--no-verify` y los checks se comporten como dicen las guidelines.
 

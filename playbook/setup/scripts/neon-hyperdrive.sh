@@ -18,13 +18,13 @@
 #   3. Anota hyperdrive.<entorno>.id/.name/.account_id en infra.properties y, desde database/.neon, neon.org_id
 #      y neon.dev.project_id. Avisa si .neon apunta al proyecto de prod.
 #   4. Comprueba que el id esté en apps/<app>/wrangler.jsonc (prod en la raíz, dev en el bloque "previews");
-#      si no, muestra el bloque. Dev son los Worker Previews: ver BASE_DE_DATOS.md, sección 4.
+#      si no, muestra el bloque. Dev son los Worker Previews: ver DATABASE.md, sección 4.
 #
 # El Hyperdrive se crea con la API de Cloudflare (POST /accounts/<id>/hyperdrive/configs) y no con
 # `wrangler hyperdrive create --connection-string=…`: wrangler solo acepta la URL (o la contraseña) como argumento,
 # y un argumento se ve en `ps`. Acá la URL la lee node desde la variable de entorno y el cuerpo llega a curl por
 # stdin. Con ASSUME_YES=1 igual frena si la URL no es de app_user: ese aviso lo contesta la persona.
-# Comandos que usa: ver playbook/setup/WRANGLER_Y_NEON.md.
+# Comandos que usa: ver playbook/setup/WRANGLER_AND_NEON.md.
 set -euo pipefail
 source "$(dirname "$0")/_lib.sh"
 
@@ -154,6 +154,6 @@ else
   printf '  "hyperdrive": [{ "binding": "%s", "id": "%s" }]\n' "$binding" "$hd_id"
 fi
 if [[ "$tiene_previews" != "true" ]]; then
-  warn "apps/$app/wrangler.jsonc no tiene el bloque previews: dev no tendría la base de dev. Ver BASE_DE_DATOS.md, sección 4."
+  warn "apps/$app/wrangler.jsonc no tiene el bloque previews: dev no tendría la base de dev. Ver DATABASE.md, sección 4."
 fi
 exit 0

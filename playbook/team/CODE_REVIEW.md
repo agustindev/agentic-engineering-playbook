@@ -39,7 +39,7 @@ Si el agente no tiene subagentes, cada revisión se hace en una sesión aparte c
 
 **Guidelines**
 - [ ] Respeta estructura de carpetas, nombres y capas (lógica en `core`, handlers finos, componentes sin fetch).
-- [ ] En UI: sigue el estándar de UI del proyecto (`playbook/design/ESTANDAR_UI.md`, guidelines 4.6) y usa los patrones compuestos que existen en vez de reimplementarlos.
+- [ ] En UI: sigue el estándar de UI del proyecto (`playbook/design/UI_STANDARD.md`, guidelines 4.6) y usa los patrones compuestos que existen en vez de reimplementarlos.
 - [ ] Un router por recurso en `apps/api` (y Worker propio solo para crons, colas, webhooks o lo pesado), validación con zod, formato de error estándar.
 
 **Seguridad**

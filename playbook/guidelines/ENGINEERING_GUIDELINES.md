@@ -3,11 +3,11 @@
 > Metodología de desarrollo y baseline técnico **genérico y reutilizable** para plataformas completas (web, backend y, si el producto lo pide, app mobile y escritorio) sobre Cloudflare + Neon.
 > Define **infraestructura, patrones de diseño, frontend, autenticación, seguridad, entornos y despliegue**. No define la arquitectura de ningún producto: eso va en un documento aparte de **Arquitectura del producto**, que se apoya en este.
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
-> Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/PLANTILLAS.md`) y queda en un ADR.
+> Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/TEMPLATES.md`) y queda en un ADR.
 
-Versión 39 · 13/12/2026
+Versión 40 · 14/12/2026
 
-> Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/PRIMEROS_PASOS.md` (a mano).
+> Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/GETTING_STARTED.md` (a mano).
 
 ---
 
@@ -15,7 +15,7 @@ Versión 39 · 13/12/2026
 
 Agrupado por tema. La numeración de las secciones no cambia, para que las referencias sigan valiendo.
 
-Documentos relacionados: plantillas de arquitectura ([`PLANTILLAS.md`](../architecture/PLANTILLAS.md)), proveedores opcionales ([`PROVEEDORES.md`](../architecture/PROVEEDORES.md)) y costos ([`COSTOS.md`](../architecture/COSTOS.md)).
+Documentos relacionados: plantillas de arquitectura ([`TEMPLATES.md`](../architecture/TEMPLATES.md)), proveedores opcionales ([`PROVIDERS.md`](../architecture/PROVIDERS.md)) y costos ([`COSTS.md`](../architecture/COSTS.md)).
 
 **Base**
 - [1. Infraestructura](#1-infraestructura)
@@ -70,9 +70,9 @@ Documentos relacionados: plantillas de arquitectura ([`PLANTILLAS.md`](../archit
 | Secretos | Wrangler secrets + GitHub Environments | Nunca en el repo. |
 | Observabilidad | Sentry + Workers Logs | Errores, performance, crash-free por release, alertas. Logs estructurados (JSON). |
 | IA | Proveedor a definir por proyecto, vía Cloudflare AI Gateway | Caché, logs, costos y límites de las llamadas a modelos. |
-| Notificaciones (opcional) | Resend (email), Firebase Cloud Messaging (push en Android) y APNs (push en iOS) | Se suman solo los canales que el producto usa, desde el catálogo `playbook/architecture/PROVEEDORES.md`. El envío sale de una cola, no del request. |
+| Notificaciones (opcional) | Resend (email), Firebase Cloud Messaging (push en Android) y APNs (push en iOS) | Se suman solo los canales que el producto usa, desde el catálogo `playbook/architecture/PROVIDERS.md`. El envío sale de una cola, no del request. |
 
-El diagrama de cómo se conectan estas piezas está en [`playbook/assets/infraestructura.svg`](../assets/infraestructura.svg) (lo muestra el README).
+El diagrama de cómo se conectan estas piezas está en [`playbook/assets/infrastructure.svg`](../assets/infrastructure.svg) (lo muestra el README).
 
 ### 1.2 Entornos
 
@@ -154,7 +154,7 @@ Gestor de paquetes: **npm workspaces** (o pnpm, si el proyecto lo elige: lo deci
 - **Workers gratis:** 100.000 requests/día, 10 ms de CPU por request (esperar a la base o a una API no cuenta). Si se pasa, el request falla.
 - **Sentry:** plan gratis para arrancar; el volumen de eventos, trazas y replays define el plan.
 - **Workers pago (5 USD/mes):** 10 M requests incluidos, más CPU, Queues y más Cron Triggers. Se activa en prod fase 2 para los backups diarios (3.8), o antes si el uso lo pide.
-- **Fases de costo:** dev cuesta 0 siempre; prod fase 1 suma el dominio; prod fase 2 suma los backups diarios. Detalle en `playbook/architecture/COSTOS.md`.
+- **Fases de costo:** dev cuesta 0 siempre; prod fase 1 suma el dominio; prod fase 2 suma los backups diarios. Detalle en `playbook/architecture/COSTS.md`.
 - **Neon:** arranca gratis; plan Launch por uso.
 - **R2:** 10 GB gratis, sin costo de salida.
 - **Frontends (Workers con archivos estáticos):** los requests a archivos estáticos son gratis y sin límite; los builds de Workers Builds tienen un cupo de 3.000 minutos por mes en el plan gratis (`playbook/setup/MONOREPO_CLOUDFLARE.md`, sección 6).
@@ -207,7 +207,7 @@ Gestor de paquetes: **npm workspaces** (o pnpm, si el proyecto lo elige: lo deci
 - **Handlers finos:** validan, llaman al core y responden.
 
 ```ts
-// apps/api/src/routes/tareas.ts → el controller del recurso
+// apps/api/src/routes/tasks.ts → el controller del recurso
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { TareaInput } from "@pkg/shared/schemas";
@@ -354,7 +354,7 @@ Patrón: **Cron Trigger → Worker de backup → R2**, la pareja del health chec
 - **Fallas:** reintentos y DLQ de la cola (3.3); un mensaje en la DLQ o una corrida sin manifiesto se reporta a **Sentry**, que crea el issue en Linear (11.4).
 - **Retención:** reglas de ciclo de vida de R2 por prefijo: `incremental/` 7 días, `completo/` semanales 4 semanas y mensuales 3 meses.
 - **Vigilancia:** el health check (3.10) avisa si el último manifiesto tiene más de 26 horas.
-- **Egress de Neon:** cada copia sale por red pública (Free: 5 GB por mes, y al pasarlo suspende la base; Launch y Scale: 500 GB incluidos). Costos y frecuencias en `playbook/architecture/COSTOS.md`, sección 6.
+- **Egress de Neon:** cada copia sale por red pública (Free: 5 GB por mes, y al pasarlo suspende la base; Launch y Scale: 500 GB incluidos). Costos y frecuencias en `playbook/architecture/COSTS.md`, sección 6.
 - **Restauración:** script `npm run db:restore` que crea una rama o base vacía, aplica las migraciones, descifra y carga la última completa y los incrementales en orden, y compara filas con el manifiesto. **Se prueba una vez por mes** y antes de cada migración riesgosa; el resultado queda en el issue semanal de ajustes rápidos (18.3).
 - **Complemento:** la restauración instantánea de Neon (6 horas en Free, hasta 7 días en Launch y 30 en Scale) para deshacer un error reciente.
 - **Alternativa** para bases muy grandes o si hace falta un `pg_dump` completo: workflow programado de GitHub Actions que corre `pg_dump` y sube al mismo bucket.
@@ -377,7 +377,7 @@ Patrón: **Cron Trigger → Worker de backup → R2**, la pareja del health chec
 Buena práctica para saber que la infraestructura responde, gratis y dentro de Cloudflare:
 
 - **Cada servicio expone `GET /health`**, sin auth y sin datos sensibles. Prueba sus dependencias con lo mínimo: un `SELECT 1` a la base vía Hyperdrive, una llamada liviana a cada API externa que usa y la hora en que procesó por última vez su cola o su cron. Responde `200` si todo está bien y `503` con el detalle si algo falla.
-- **Cómo se arma en la api** (ejemplo completo en `playbook/setup/BASE_DE_DATOS.md`, sección 6):
+- **Cómo se arma en la api** (ejemplo completo en `playbook/setup/DATABASE.md`, sección 6):
   - Un router propio, `apps/api/src/routes/health.ts`, montado en la **raíz** (`app.route('/health', healthRoutes)`), fuera de `/v1`: el health check no tiene versión.
   - El SQL vive en `database/`: `ping(db)` hace el `select 1`. El handler no importa `drizzle-orm`.
   - Cada dependencia pasa por un `check()` con timeout de 5 segundos que nunca tira: devuelve `{ ok, ms }`, manda el error al log y no a la respuesta.
@@ -394,7 +394,7 @@ Buena práctica para saber que la infraestructura responde, gratis y dentro de C
 
 ## 4. Frontend (React / Vue)
 
-El framework **no viene fijo**: cada proyecto elige **React o Vue** en el paso 2 del arranque (arquitectura), recorriendo su documento funcional con los criterios de [`PLANTILLAS.md`, sección 6](../architecture/PLANTILLAS.md#6-opciones-de-frontend-web) (por ejemplo, Vue por simple y rápido; React si el producto pide un sistema de componentes amplio o bibliotecas del negocio que en React están mejor resueltas), y lo deja en su arquitectura y en el ADR `0001`. Los patrones de esta sección son los mismos para los dos.
+El framework **no viene fijo**: cada proyecto elige **React o Vue** en el paso 2 del arranque (arquitectura), recorriendo su documento funcional con los criterios de [`TEMPLATES.md`, sección 6](../architecture/TEMPLATES.md#6-opciones-de-frontend-web) (por ejemplo, Vue por simple y rápido; React si el producto pide un sistema de componentes amplio o bibliotecas del negocio que en React están mejor resueltas), y lo deja en su arquitectura y en el ADR `0001`. Los patrones de esta sección son los mismos para los dos.
 
 ### 4.1 Stack de frontend
 
@@ -416,7 +416,7 @@ El framework **no viene fijo**: cada proyecto elige **React o Vue** en el paso 2
   /features
     /tareas
       /components → componentes propios de la feature
-      /api        → hooks/composables de datos (useTareas, useCrearTarea)
+      /api        → hooks/composables de datos (useTasks, useCrearTarea)
       /pages      → pantallas (rutas)
       index.ts    → lo único que la feature exporta
   /components/ui  → componentes base reutilizables (Button, Input, Modal, Table)
@@ -430,7 +430,7 @@ El framework **no viene fijo**: cada proyecto elige **React o Vue** en el paso 2
 ### 4.3 Patrones de componentización
 
 - **Componentes de presentación vs. contenedores:** los de presentación reciben props y emiten eventos; los contenedores (páginas) traen datos y los pasan.
-- **Lógica en hooks (React) o composables (Vue):** `useTareas()`, `useAuth()`. Los componentes no hacen `fetch`.
+- **Lógica en hooks (React) o composables (Vue):** `useTasks()`, `useAuth()`. Los componentes no hacen `fetch`.
 - **Composición antes que herencia:** slots (Vue) / children y render props (React).
 - **Componentes chicos y de una responsabilidad.** Si pasa ~200 líneas, se parte.
 - **Props tipadas** con TypeScript. Nada de `any`.
@@ -440,16 +440,16 @@ El framework **no viene fijo**: cada proyecto elige **React o Vue** en el paso 2
 - **Manejo uniforme** de carga, vacío y error en cada pantalla.
 
 ```tsx
-// React: features/tareas/api/useTareas.ts
-export const useTareas = () =>
+// React: features/tasks/api/useTasks.ts
+export const useTasks = () =>
   useQuery({ queryKey: ["tareas"], queryFn: () => api.get<Tarea[]>("/v1/tareas") });
 
-// features/tareas/pages/TareasPage.tsx (contenedor)
-export function TareasPage() {
-  const { data, isLoading, error } = useTareas();
+// features/tasks/pages/TasksPage.tsx (contenedor)
+export function TasksPage() {
+  const { data, isLoading, error } = useTasks();
   if (isLoading) return <Spinner />;
   if (error) return <ErrorState error={error} />;
-  return <TareasList tareas={data ?? []} />;   // presentación, sin fetch
+  return <TasksList tareas={data ?? []} />;   // presentación, sin fetch
 }
 ```
 
@@ -471,9 +471,9 @@ export function TareasPage() {
 
 ### 4.6 Estándar de UI del proyecto
 
-El playbook no fija una estética ni un sistema de diseño: cada proyecto define el suyo **antes de construir la primera pantalla**, y después todas las pantallas lo siguen. Qué hay que decidir, con opciones y criterios, una arquitectura de componentes reutilizables y la plantilla están en [`ESTANDAR_DE_UI.md`](ESTANDAR_DE_UI.md).
+El playbook no fija una estética ni un sistema de diseño: cada proyecto define el suyo **antes de construir la primera pantalla**, y después todas las pantallas lo siguen. Qué hay que decidir, con opciones y criterios, una arquitectura de componentes reutilizables y la plantilla están en [`UI_STANDARD.md`](UI_STANDARD.md).
 
-- El estándar vive en `playbook/design/ESTANDAR_UI.md` del proyecto (archivo del proyecto: actualizar el playbook no lo pisa). Lo define el Diseñador UX/UI; la arquitectura de componentes, el Dev Frontend; la librería de componentes y la navegación principal quedan en un ADR.
+- El estándar vive en `playbook/design/UI_STANDARD.md` del proyecto (archivo del proyecto: actualizar el playbook no lo pisa). Lo define el Diseñador UX/UI; la arquitectura de componentes, el Dev Frontend; la librería de componentes y la navegación principal quedan en un ADR.
 - Cubre cómo se ve (estética, tokens, librería), cómo se comporta (cuándo inline, popover, modal, modal de dos columnas, drawer o página; navegación; listados; formularios; confirmaciones y borrado lógico; estados; responsive) y cómo se construye (capas de componentes y catálogo de patrones compuestos).
 - La primera historia con pantallas no pasa a **Listo** sin el issue "Estándar de UI" en Hecho.
 - Cada patrón existe una sola vez en código (`components/ui` y patrones compuestos) y las features lo componen; un caso que el estándar no cubre lo decide UX/UI y se suma al estándar en el mismo commit que lo usa.
@@ -487,7 +487,7 @@ El playbook no fija una estética ni un sistema de diseño: cada proyecto define
 - **Neon Auth** (Better Auth gestionado por Neon) es el estándar: se activa en el proyecto de Neon de cada entorno y da una URL de auth por entorno (`<NEON_AUTH_URL>`). Usuarios y sesiones quedan en Neon.
 - Alternativas: Better Auth propio en un Worker (`apps/api/src/workers/auth`, en `auth.<dominio>` y su Preview `dev`), o Clerk.
 - Métodos: email + contraseña, magic link y/o OAuth; MFA cuando se necesite.
-- **Activarlo no alcanza.** En cada proyecto (dev y prod) hay que revisar la configuración de Neon Auth, porque los valores por defecto no sirven para una app real: el método de login puede venir apagado, la lista de dominios de confianza viene vacía (Better Auth rechaza el login con `INVALID_ORIGIN`) y `localhost` puede venir permitido también en prod. Qué se configura y con qué comandos: `playbook/setup/WRANGLER_Y_NEON.md`, sección 2.1.
+- **Activarlo no alcanza.** En cada proyecto (dev y prod) hay que revisar la configuración de Neon Auth, porque los valores por defecto no sirven para una app real: el método de login puede venir apagado, la lista de dominios de confianza viene vacía (Better Auth rechaza el login con `INVALID_ORIGIN`) y `localhost` puede venir permitido también en prod. Qué se configura y con qué comandos: `playbook/setup/WRANGLER_AND_NEON.md`, sección 2.1.
 - **La URL de Neon Auth es pública**, no un secreto: va en `vars` del `wrangler.jsonc` (sección 8.3) y en `infra.properties`. Se lee sin credenciales de la base con `neon api /projects/<proyecto>/branches/<rama>/auth` (campos `base_url` y `jwks_url`); `neon env pull` de prod no se usa para esto, porque escribe las credenciales de prod en la máquina.
 
 ### 5.2 Flujo de login
@@ -592,7 +592,7 @@ export const requirePermission = (...requeridos: string[]) =>
 
 Es el patrón para proteger una API entera, y con ella un backoffice: **todo exige sesión salvo lo que se declara público**. Así, una ruta nueva nace protegida aunque nadie se acuerde de protegerla, y lo público es una lista corta que se revisa de un vistazo.
 
-El playbook define **qué tiene que cumplir** la implementación. El starter (`playbook/starter/`, paso 3.4 del arranque) ya lo trae implementado con este stack; un proyecto con otro stack o que no salió del starter lo implementa con su estructura de repos. Una forma de hacerlo que ya funcionó está en [`playbook/referencias/proteccion-por-defecto/`](../referencias/proteccion-por-defecto/) (Hono en Workers, monorepo, Neon Auth). Es una referencia: se adapta, no se copia tal cual.
+El playbook define **qué tiene que cumplir** la implementación. El starter (`playbook/starter/`, paso 3.4 del arranque) ya lo trae implementado con este stack; un proyecto con otro stack o que no salió del starter lo implementa con su estructura de repos. Una forma de hacerlo que ya funcionó está en [`playbook/references/protected-by-default/`](../references/protected-by-default/) (Hono en Workers, monorepo, Neon Auth). Es una referencia: se adapta, no se copia tal cual.
 
 **Requisitos (cualquier stack, cualquier estructura).**
 1. **Por defecto, todo exige sesión.** Cada ruta que expone la API, incluida una que todavía no existe, pide una sesión válida (el JWT de 5.3: firma, `exp`, `iss` y `aud` contra el JWKS).
@@ -636,7 +636,7 @@ Cada entorno (dev y prod) arranca con un administrador principal, y nadie lo cre
 - Es idempotente: si la cuenta o el perfil ya existen, no los toca, así que nunca pisa una contraseña ya cambiada.
 - Si la base no tiene Neon Auth (el Postgres del CI, por ejemplo), no crea la cuenta y sigue con un aviso.
 
-**La contraseña inicial se genera por proyecto, nunca viene fija.** En el arranque, **la persona** corre `npm run db:admin-inicial` en su terminal. El script pide el mail del admin (uno de rol, como `admin@<dominio>`, no el de una persona), genera una contraseña aleatoria de 24 caracteres, se la muestra **una sola vez** para que la guarde en su gestor de contraseñas y escribe la migración con el hash. El agente no corre este script ni ve la contraseña: el script se niega a correr si la salida no es una terminal. Si la contraseña se pierde antes del primer ingreso, `npm run db:admin-inicial -- --nueva` escribe otra migración que cambia el hash solo donde `must_change_password` sigue en `true`; donde el admin ya entró, no toca nada. Por qué así:
+**La contraseña inicial se genera por proyecto, nunca viene fija.** En el arranque, **la persona** corre `npm run db:initial-admin` en su terminal. El script pide el mail del admin (uno de rol, como `admin@<dominio>`, no el de una persona), genera una contraseña aleatoria de 24 caracteres, se la muestra **una sola vez** para que la guarde en su gestor de contraseñas y escribe la migración con el hash. El agente no corre este script ni ve la contraseña: el script se niega a correr si la salida no es una terminal. Si la contraseña se pierde antes del primer ingreso, `npm run db:initial-admin -- --nueva` escribe otra migración que cambia el hash solo donde `must_change_password` sigue en `true`; donde el admin ya entró, no toca nada. Por qué así:
 - **Una contraseña fija es una credencial pública.** Si el playbook o el starter trajeran una, todos los proyectos que salen de él tendrían el mismo admin, publicado en GitHub. Entre que la migración llega a prod y el primer ingreso legítimo, cualquiera podría entrar, y el cambio obligatorio le dejaría fijar su propia contraseña: se quedaría con la cuenta.
 - **El hash en git es seguro solo si la contraseña es fuerte.** Con 24 caracteres aleatorios, romper el scrypt es inviable; con una contraseña de diccionario sería como tenerla en texto plano.
 - **La misma migración corre en dev y en prod**, así que los dos entornos arrancan con la misma contraseña inicial. Cada uno obliga a cambiarla en su primer ingreso.
@@ -666,7 +666,7 @@ Cada entorno (dev y prod) arranca con un administrador principal, y nadie lo cre
 11. **Errores sin detalles internos.** El detalle va a logs.
 12. **Logs estructurados** con `request_id` y `user_id`, sin tokens ni datos sensibles.
 13. **Tamaños máximos** de body y archivos.
-14. **Dependencias** auditadas (Dependabot con `.github/dependabot.yml`, plantilla en `playbook/setup/plantillas/`, + `npm audit` o `pnpm audit` en CI). Cuando la auditoría marca algo, se actualizan solo los paquetes marcados, nunca un `audit fix` masivo, y la decisión queda en un ADR.
+14. **Dependencias** auditadas (Dependabot con `.github/dependabot.yml`, plantilla en `playbook/setup/templates/`, + `npm audit` o `pnpm audit` en CI). Cuando la auditoría marca algo, se actualizan solo los paquetes marcados, nunca un `audit fix` masivo, y la decisión queda en un ADR.
 
 ### 6.1 Seguridad perimetral (Cloudflare)
 
@@ -696,7 +696,7 @@ La configuración queda en un ADR, y la revisa el rol de seguridad.
   - `app_owner`: dueño del esquema, solo para migraciones (lo usa el CI).
   - `app_user`: el de los Workers vía Hyperdrive. **Sin `BYPASSRLS`**, sin DDL.
   - `app_service`: jobs de sistema, permisos acotados.
-- **`app_user` se crea con SQL**, nunca desde el panel de Neon ni con `neon roles create`: Neon hace a esos roles miembros de `neon_superuser`, que tiene `BYPASSRLS`, `CREATEROLE` y `CREATEDB`, y con eso RLS no protege nada. `CREATE ROLE app_user WITH LOGIN … NOBYPASSRLS`, los `GRANT` sobre `public` y los `ALTER DEFAULT PRIVILEGES` para las tablas que creen las migraciones, en cada proyecto y con otra contraseña. En prod lo corre la persona en el *SQL Editor* de Neon. El SQL completo y la verificación están en `playbook/setup/BASE_DE_DATOS.md`, sección 2.
+- **`app_user` se crea con SQL**, nunca desde el panel de Neon ni con `neon roles create`: Neon hace a esos roles miembros de `neon_superuser`, que tiene `BYPASSRLS`, `CREATEROLE` y `CREATEDB`, y con eso RLS no protege nada. `CREATE ROLE app_user WITH LOGIN … NOBYPASSRLS`, los `GRANT` sobre `public` y los `ALTER DEFAULT PRIVILEGES` para las tablas que creen las migraciones, en cada proyecto y con otra contraseña. En prod lo corre la persona en el *SQL Editor* de Neon. El SQL completo y la verificación están en `playbook/setup/DATABASE.md`, sección 2.
 - **RLS habilitado y forzado** en todas las tablas con datos de usuarios:
 
 ```sql
@@ -888,7 +888,7 @@ npx wrangler queues create <producto>-resumenes     && npx wrangler queues creat
 | Build y deploy de cada Worker y de cada frontend | Cloudflare **Workers Builds** (integración Git) | `main` → prod (`wrangler deploy`); `develop` → Preview `dev`; otras ramas → Preview con su nombre (`npm run upload:preview`). Solo si cambian sus rutas |
 | Pruebas end to end (Playwright) | GitHub Actions (`e2e.yml`) | Suite completa contra dev después de cada push a `develop` y en el PR `develop → main`, donde es check obligatorio si el proyecto tiene e2e (sección 10.1) |
 
-Los workflows `ci.yml`, `migrate.yml`, `release.yml` y `e2e.yml`, los scripts `release.mjs`, `upload-preview.sh` y `verify-deploy.mjs`, y `.nvmrc`, `.github/CODEOWNERS` y `.github/dependabot.yml` están listos para copiar en `playbook/setup/plantillas/` (funcionan con npm y con pnpm: lo decide el lockfile). Qué hace cada uno y cómo se conecta todo: `playbook/setup/CI_CD.md`.
+Los workflows `ci.yml`, `migrate.yml`, `release.yml` y `e2e.yml`, los scripts `release.mjs`, `upload-preview.sh` y `verify-deploy.mjs`, y `.nvmrc`, `.github/CODEOWNERS` y `.github/dependabot.yml` están listos para copiar en `playbook/setup/templates/` (funcionan con npm y con pnpm: lo decide el lockfile). Qué hace cada uno y cómo se conecta todo: `playbook/setup/CI_CD.md`.
 
 **Configuración de cada Worker en Workers Builds:**
 - Repo y **directorio raíz** (`apps/api`), el mismo para todos los Workers de la API: cada uno es una conexión aparte de Workers Builds que cambia solo el archivo de Wrangler.
@@ -901,7 +901,7 @@ Los workflows `ci.yml`, `migrate.yml`, `release.yml` y `e2e.yml`, los scripts `r
 - Migraciones y deploys corren en paralelo, por eso **toda migración es compatible hacia atrás** (expand → migrate → contract). El código nuevo funciona con el esquema viejo y el nuevo.
 - Prod: el secreto de migraciones vive en el Environment `prod` de GitHub, que solo acepta la rama `main` (y aprobación, si el plan lo permite); los deploys de prod salen solo de `main`.
 
-**e2e (Playwright):** el workflow es la plantilla `playbook/setup/plantillas/.github/workflows/e2e.yml`. Corre después de cada push a `develop` (espera a que dev corra ese commit con `scripts/verify-deploy.mjs dev` y prueba contra dev) y en el PR `develop → main`. Usa el gestor que diga el lockfile y, del Environment `dev`, las variables `E2E_BASE_URL` y `E2E_USER_EMAIL` y el secreto `E2E_USER_PASSWORD`. Se copia con las demás plantillas (paso 7.1 del arranque guiado): mientras no exista `apps/e2e`, termina en verde sin probar nada. Las plantillas fijan cada action por SHA (`actions/checkout` y `actions/setup-node` v7): al actualizarlas, se cambia el SHA, no un tag como `@v4`.
+**e2e (Playwright):** el workflow es la plantilla `playbook/setup/templates/.github/workflows/e2e.yml`. Corre después de cada push a `develop` (espera a que dev corra ese commit con `scripts/verify-deploy.mjs dev` y prueba contra dev) y en el PR `develop → main`. Usa el gestor que diga el lockfile y, del Environment `dev`, las variables `E2E_BASE_URL` y `E2E_USER_EMAIL` y el secreto `E2E_USER_PASSWORD`. Se copia con las demás plantillas (paso 7.1 del arranque guiado): mientras no exista `apps/e2e`, termina en verde sin probar nada. Las plantillas fijan cada action por SHA (`actions/checkout` y `actions/setup-node` v7): al actualizarlas, se cambia el SHA, no un tag como `@v4`.
 
 **Alternativa: todo desde GitHub Actions** (cuando se necesita orden estricto migración → deploy, o pasos que Cloudflare no cubre). Mismo flujo, con `wrangler deploy` y `wrangler preview --name dev` dentro de un job, filtrando por carpetas cambiadas (`dorny/paths-filter` o Turborepo). Consume minutos de Actions.
 
@@ -1154,7 +1154,7 @@ Una vez por mes, el agente DevOps (nivel Estándar) arma un documento de Linear 
 - Crash-free users y sessions por release, contra el objetivo (11.2).
 - Errores recurrentes y los que más usuarios afectan (Sentry), y los incidentes del mes con su tiempo de resolución.
 - Tiempos del reporte de horas (18.3), si el proyecto lo lleva: dónde se fue el tiempo.
-- Costos del mes por proveedor contra `playbook/architecture/COSTOS.md`, y los límites de plan que están cerca (issues de Linear, minutos de build, eventos de Sentry).
+- Costos del mes por proveedor contra `playbook/architecture/COSTS.md`, y los límites de plan que están cerca (issues de Linear, minutos de build, eventos de Sentry).
 
 De la revisión sale una lista de issues (deuda, alertas a ajustar, tests que faltan) que la persona prioriza como cualquier otro trabajo.
 
@@ -1230,12 +1230,12 @@ Los specs viven en Linear (sección 18.7), pero las **decisiones** quedan siempr
 
 **Cómo**
 - Numeración correlativa de cuatro dígitos y título corto en minúsculas con guiones: `0007-cobro-por-workspace.md`.
-- Se copia `playbook/adr/0000-plantilla.md`.
+- Se copia `playbook/adr/0000-template.md`.
 - El agente que implementa el cambio crea o actualiza el ADR **en el mismo commit** que cambia la definición. El estado arranca en *Propuesto* y pasa a *Aceptado* cuando la persona responsable lo aprueba.
 - El ADR de producto lo redacta el PO y el de arquitectura el Arquitecto, con el nivel de modelo Estándar (sección 17).
 - Un ADR reemplazado no se borra: se marca *Reemplazado por NNNN*.
 
-**Plantilla:** `playbook/adr/0000-plantilla.md` (estado, fecha, tipo, enlace al spec o issue de Linear, contexto, opciones consideradas, decisión y consecuencias). Es la única copia: no se duplica en otro lado.
+**Plantilla:** `playbook/adr/0000-template.md` (estado, fecha, tipo, enlace al spec o issue de Linear, contexto, opciones consideradas, decisión y consecuencias). Es la única copia: no se duplica en otro lado.
 
 ---
 
@@ -1292,7 +1292,7 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 ├─ CHANGELOG.md              → una sección por versión; la escribe `npm run release` (sección 8.7)
 ├─ package.json              → workspaces (apps/*, packages/*, database), packageManager y scripts raíz (dev, build, test, lint, typecheck, release, db:*)
 ├─ package-lock.json         → el lockfile, siempre en la raíz (con pnpm: pnpm-lock.yaml y pnpm-workspace.yaml)
-├─ SETUP_STATUS.md           → registro del arranque guiado (playbook/setup/ARRANQUE_GUIADO.md)
+├─ SETUP_STATUS.md           → registro del arranque guiado (playbook/setup/GUIDED_SETUP.md)
 ├─ infra.properties          → IDs de infraestructura, sin secretos (se commitea)
 ├─ turbo.json                → pipeline de tareas y caché
 ├─ tsconfig.base.json        → config TypeScript compartida
@@ -1303,9 +1303,9 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 │  ├─ hooks/                 → scripts de esos hooks
 │  └─ skills/<rol>/SKILL.md  → un skill por rol del equipo
 ├─ .github/
-│  ├─ workflows/             → ci.yml, migrate.yml, release.yml y e2e.yml (plantillas en playbook/setup/plantillas/)
-│  ├─ CODEOWNERS             → plantilla en playbook/setup/plantillas/
-│  ├─ dependabot.yml         → plantilla en playbook/setup/plantillas/
+│  ├─ workflows/             → ci.yml, migrate.yml, release.yml y e2e.yml (plantillas en playbook/setup/templates/)
+│  ├─ CODEOWNERS             → plantilla en playbook/setup/templates/
+│  ├─ dependabot.yml         → plantilla en playbook/setup/templates/
 │  └─ pull_request_template.md → checklist del PR develop → main (pase a prod)
 ├─ apps/                     → todo lo que se despliega
 │  ├─ site/                  → web institucional (Worker de estáticos)
@@ -1318,15 +1318,15 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 │  ├─ core/  auth-guard/  queue/  storage/  ai/  shared/  ui/
 │  └─ config/                → configs compartidas (eslint, tsconfig, tailwind, vitest)
 ├─ database/                 → la base: esquema, migraciones, seeds y config de Drizzle y Neon (`@<scope>/db`, sección 14.8)
-├─ scripts/                  → release.mjs, upload-preview.sh y verify-deploy.mjs (sección 8; plantillas en playbook/setup/plantillas/)
+├─ scripts/                  → release.mjs, upload-preview.sh y verify-deploy.mjs (sección 8; plantillas en playbook/setup/templates/)
 ├─ tools/                    → scripts de desarrollo, generadores, seeds, CLIs internas
 └─ playbook/
    ├─ guidelines/            → este documento
    ├─ team/                  → TEAM.md (roles y flujo) y CODE_REVIEW.md
-   ├─ setup/                 → arranque guiado (ARRANQUE_GUIADO.md, BOOTSTRAP_AGENT.md, PRIMEROS_PASOS.md), guías de Cloudflare, Neon y CI/CD, plantillas y scripts de alta (buckets, colas, Hyperdrive)
+   ├─ setup/                 → arranque guiado (GUIDED_SETUP.md, BOOTSTRAP_AGENT.md, GETTING_STARTED.md), guías de Cloudflare, Neon y CI/CD, plantillas y scripts de alta (buckets, colas, Hyperdrive)
    ├─ starter/               → el monorepo inicial que se copia en el paso 3.4 (STARTER.md)
    ├─ architecture/          → arquitectura del producto (parte de la plantilla README.md)
-   ├─ adr/                   → decisiones (NNNN-titulo.md), plantilla en 0000-plantilla.md
+   ├─ adr/                   → decisiones (NNNN-titulo.md), plantilla en 0000-template.md
    ├─ business/              → definiciones de negocio y producto (parte de la plantilla README.md)
    └─ reference/  db/        → documentación generada
 ```
@@ -1421,7 +1421,7 @@ packages/core/
   - Dev probado en esta versión.
   - Plan de vuelta atrás (8.7).
 - Qué cambia, cómo se probó, docs y riesgos de cada cambio van en su issue, antes del push (`playbook/team/CODE_REVIEW.md`).
-- **CODEOWNERS** por carpeta (plantilla en `playbook/setup/plantillas/.github/CODEOWNERS`). El PR `develop → main` se mergea con **merge commit**, nunca squash ni rebase: `main` y `develop` tienen que compartir historia para que la próxima versión mire solo lo nuevo.
+- **CODEOWNERS** por carpeta (plantilla en `playbook/setup/templates/.github/CODEOWNERS`). El PR `develop → main` se mergea con **merge commit**, nunca squash ni rebase: `main` y `develop` tienen que compartir historia para que la próxima versión mire solo lo nuevo.
 - Checklist antes de cada push a `develop`: checks locales en verde, tests, docs, sin secretos, revisión por rol hecha. Antes de mergear a `main`: CI verde (`checks`, `release-checks`, `solo-desde-develop`) y la persona responsable de acuerdo.
 
 ### 14.7 Control local antes de cada commit
@@ -1440,8 +1440,8 @@ Para no commitear código roto hay **dos controles**: uno local, en la máquina 
 **Archivos que vienen con el playbook**
 - `.husky/pre-commit` y `.husky/pre-push`: los hooks de git.
 - `.claude/settings.json` con dos hooks de Claude Code y un `permissions.deny` que les prohíbe a los agentes `git push … main` (vale para todos los que abran el repo con Claude Code):
-  - `Stop` → `.claude/hooks/checks-antes-de-terminar.sh`: si hay cambios, corre lint, typecheck y tests de lo afectado con Turborepo (`turbo run lint typecheck test --filter=...[origin/develop]`); si falla, sale con código 2 y Claude Code no deja terminar y le pasa el error al agente. Para no entrar en bucle, si ya bloqueó una vez en ese turno (`stop_hook_active`), deja pasar.
-  - `PreToolUse` sobre `Bash` → `.claude/hooks/bloquear-no-verify.sh`: si el comando saltea los hooks, sale con código 2 y Claude Code bloquea el comando.
+  - `Stop` → `.claude/hooks/checks-before-finishing.sh`: si hay cambios, corre lint, typecheck y tests de lo afectado con Turborepo (`turbo run lint typecheck test --filter=...[origin/develop]`); si falla, sale con código 2 y Claude Code no deja terminar y le pasa el error al agente. Para no entrar en bucle, si ya bloqueó una vez en ese turno (`stop_hook_active`), deja pasar.
+  - `PreToolUse` sobre `Bash` → `.claude/hooks/block-no-verify.sh`: si el comando saltea los hooks, sale con código 2 y Claude Code bloquea el comando.
 
 **Configuración en el `package.json` raíz**
 ```json
@@ -1471,7 +1471,7 @@ Para no commitear código roto hay **dos controles**: uno local, en la máquina 
 database/
 ├─ src/
 │  ├─ client.ts          → connectDb(): Drizzle con el driver pg (node-postgres)
-│  ├─ hono.ts            → withDb: la conexión por request para los Workers con Hono (`@<scope>/db/hono`; referencia en playbook/referencias/)
+│  ├─ hono.ts            → withDb: la conexión por request para los Workers con Hono (`@<scope>/db/hono`; referencia en playbook/references/)
 │  ├─ schema/            → una tabla o dominio por archivo (tareas.ts, workspaces.ts)
 │  │  └─ index.ts        → reexporta todo el esquema (lo lee drizzle-kit)
 │  ├─ repositories/      → un repository por agregado (sección 3.4)
@@ -1481,7 +1481,7 @@ database/
 ├─ migrations/           → SQL generado por drizzle-kit, más las migraciones a mano (RLS, roles, extensiones)
 │  └─ meta/              → journal y snapshots de drizzle-kit: se commitean, no se editan a mano
 ├─ seeds/                → datos de prueba deterministas (sección 15.4)
-├─ scripts/              → admin-inicial.ts: escribe la migración del admin por defecto (sección 5.7)
+├─ scripts/              → initial-admin.ts: escribe la migración del admin por defecto (sección 5.7)
 ├─ test/                 → migraciones que aplican limpio y tests de RLS (sección 10)
 ├─ drizzle.config.ts     → esquema, carpeta de migraciones y URL de conexión
 ├─ neon.ts               → política de Neon como código (la crea `neon init`): se commitea. `auth: false` APAGA Neon Auth en el próximo `neon deploy`
@@ -1525,7 +1525,7 @@ export async function connectDb(connectionString: string) {
 5. **Si falta el binding, falla con un error claro.** Nunca cae a otra URL.
 6. **Fuera de Cloudflare** (CI, `tools/`, seeds), la URL sale de una variable de entorno (`DATABASE_URL_MIGRATIONS` en el CI, `database/.env.local` en local), tampoco del código (sección 9).
 
-**Dónde vive ese módulo.** En monorepo, en este paquete: `withDb` en un subpath aparte (`@<scope>/db/hono`, para que scripts y seeds no carguen Hono), y cada Worker lo monta después del control de sesión y solo para requests con sesión (`app.use("/v1/*", onlyWithSession(withDb))`): una ruta pública, como el login, no abre conexión. En multirepo, el paquete de la base se publica como paquete privado versionado o, si no se puede, el módulo se implementa en cada repo que toca la base; en cualquier caso todos los Workers apuntan al mismo Hyperdrive del entorno. Una forma de implementarlo que ya funcionó, con Hono e Hyperdrive, está en [`playbook/referencias/conexion-a-la-base/`](../referencias/conexion-a-la-base/): es una referencia, se adapta al stack del proyecto.
+**Dónde vive ese módulo.** En monorepo, en este paquete: `withDb` en un subpath aparte (`@<scope>/db/hono`, para que scripts y seeds no carguen Hono), y cada Worker lo monta después del control de sesión y solo para requests con sesión (`app.use("/v1/*", onlyWithSession(withDb))`): una ruta pública, como el login, no abre conexión. En multirepo, el paquete de la base se publica como paquete privado versionado o, si no se puede, el módulo se implementa en cada repo que toca la base; en cualquier caso todos los Workers apuntan al mismo Hyperdrive del entorno. Una forma de implementarlo que ya funcionó, con Hono e Hyperdrive, está en [`playbook/references/database-connection/`](../references/database-connection/): es una referencia, se adapta al stack del proyecto.
 
 **Quién lo importa.** Solo el código de servidor: `apps/api` (el Worker HTTP y los de `src/workers/`), los scripts de `tools/` y los seeds. Los frontends (`site`, `backoffice`, `web`) **nunca** importan `@<scope>/db`, porque corren en el navegador: leen y escriben a través de la API, y los tipos que comparten con el backend salen de `packages/shared`. Las apps lo declaran como dependencia de workspace (`"@<scope>/db": "workspace:*"`) y lo importan por su nombre, nunca por ruta. El `package.json` del paquete exporta el código fuente (`"exports": { ".": "./src/index.ts", "./hono": "./src/hono.ts" }`, con `hono` como `peerDependency`): Wrangler lo empaqueta con cada Worker, sin build propio.
 
@@ -1562,10 +1562,10 @@ export default defineConfig({
 | `db:check` | `drizzle-kit check` | Revisa que las migraciones sean coherentes (corre en CI) |
 | `db:studio` | `drizzle-kit studio` | Explorar la base de dev en local |
 | `db:seed` | `tsx seeds/index.ts` | Carga los seeds (solo dev y ramas personales) |
-| `db:admin-inicial` | `node scripts/admin-inicial.ts` | Escribe la migración del admin por defecto con el hash de una contraseña inicial aleatoria, una vez por proyecto (sección 5.7). La corre la persona en su terminal, nunca el agente: se niega a correr sin una terminal |
+| `db:initial-admin` | `node scripts/initial-admin.ts` | Escribe la migración del admin por defecto con el hash de una contraseña inicial aleatoria, una vez por proyecto (sección 5.7). La corre la persona en su terminal, nunca el agente: se niega a correr sin una terminal |
 | `test`, `lint`, `typecheck` | los estándar | Igual que cualquier paquete (sección 14.1) |
 
-El `package.json` raíz los expone para no tener que entrar a la carpeta: `"db:migrate": "npm run db:migrate -w @<scope>/db"`, y lo mismo con `db:generate`, `db:seed` y `db:studio` (con pnpm: `pnpm --filter @<scope>/db db:migrate`). `db:admin-inicial` termina en `--` (`npm run db:admin-inicial -w @<scope>/db --`) para que `npm run db:admin-inicial -- --nueva` le llegue al script y no a npm.
+El `package.json` raíz los expone para no tener que entrar a la carpeta: `"db:migrate": "npm run db:migrate -w @<scope>/db"`, y lo mismo con `db:generate`, `db:seed` y `db:studio` (con pnpm: `pnpm --filter @<scope>/db db:migrate`). `db:initial-admin` termina en `--` (`npm run db:initial-admin -w @<scope>/db --`) para que `npm run db:initial-admin -- --nueva` le llegue al script y no a npm.
 
 **Cómo se hace y se aplica una migración.**
 1. Se cambia el esquema en `src/schema/` y se corre `npm run db:generate` (o `npm run db:custom -w @<scope>/db -- --name rls_tareas` para SQL a mano). Las políticas RLS de una tabla nueva van en la misma migración o en la siguiente del mismo cambio (sección 7.1).
@@ -1586,10 +1586,10 @@ El `package.json` raíz los expone para no tener que entrar a la carpeta: `"db:m
 
 **Los archivos del CLI de Neon.** `neon init` (y `neon link`) se corre **desde `database/`**, no desde la raíz, así sus archivos quedan con la base:
 - `.neon`: el contexto local (organización, proyecto y rama fijada). Apunta al proyecto de **dev** (`neon init --project-id <proyecto de dev> --branch dev`): en la máquina no hay credenciales de prod. Es de cada máquina: va en `.gitignore`. El CLI lo busca hacia arriba, así que los comandos `neon` funcionan desde `database/` y sus subcarpetas; desde la raíz, se corren con `cd database`.
-- `neon.ts`: la política de Neon como código (servicios como Auth o Data API y la configuración de cada rama), que se aplica con `neon deploy`: sin más flags va al proyecto de `.neon` (dev); a prod, solo con `neon deploy --project-id <proyecto de prod> --no-env-pull`, para que las URLs de prod no se escriban en `.env.local` (probado en campo; verificar los flags con `neon deploy --help`). El ejemplo de `playbook/setup/BASE_DE_DATOS.md` deja la rama principal sin vencimiento y las demás con 7 días. No tiene secretos: **se commitea**, porque describe la base igual que las migraciones. Tiene que estar al lado de `.neon`: el CLI no lo busca en carpetas superiores.
+- `neon.ts`: la política de Neon como código (servicios como Auth o Data API y la configuración de cada rama), que se aplica con `neon deploy`: sin más flags va al proyecto de `.neon` (dev); a prod, solo con `neon deploy --project-id <proyecto de prod> --no-env-pull`, para que las URLs de prod no se escriban en `.env.local` (probado en campo; verificar los flags con `neon deploy --help`). El ejemplo de `playbook/setup/DATABASE.md` deja la rama principal sin vencimiento y las demás con 7 días. No tiene secretos: **se commitea**, porque describe la base igual que las migraciones. Tiene que estar al lado de `.neon`: el CLI no lo busca en carpetas superiores.
 - `.env.local`: `neon env pull` escribe `DATABASE_URL` (con pooler) y `DATABASE_URL_UNPOOLED` (directa), de dev y con el rol dueño de la base: sirven para las migraciones y los seeds en local, **no** para Hyperdrive, que va con `app_user` (sección 8.2). Va en `.gitignore`. Lo usan `drizzle.config.ts` y los seeds; los Workers no: en local la api toma esa URL por la variable `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` (sección 15.3).
 - Las dependencias que agrega `neon init` (`@neon/config`, `@neon/env`) quedan en el `package.json` de `database/`, no en el de la raíz.
-- El `.gitignore` de la raíz lleva `.neon` y `.env.local` **sin barra al principio**, para que tapen esos archivos en cualquier carpeta. `.env.local` de la raíz sigue siendo solo para el token de Cloudflare del modo automatizado (`playbook/setup/CLOUDFLARE_AUTOMATIZADO.md`); las URLs de la base van en el de `database/`.
+- El `.gitignore` de la raíz lleva `.neon` y `.env.local` **sin barra al principio**, para que tapen esos archivos en cualquier carpeta. `.env.local` de la raíz sigue siendo solo para el token de Cloudflare del modo automatizado (`playbook/setup/CLOUDFLARE_AUTOMATION.md`); las URLs de la base van en el de `database/`.
 
 **Reglas.**
 - Una sola fuente del esquema: `src/schema/`. No se crean tablas desde el panel de Neon ni con SQL suelto fuera de `migrations/`.
@@ -1600,7 +1600,7 @@ El `package.json` raíz los expone para no tener que entrar a la carpeta: `"db:m
 
 ## 15. Desarrollo local
 
-**Objetivo: clonar el repo y tener todo corriendo con pocos comandos**, sin tocar datos ni secretos de prod. Lo de la base sigue la sección 14.8 y el ejemplo armado de `playbook/setup/BASE_DE_DATOS.md`, sección 7.
+**Objetivo: clonar el repo y tener todo corriendo con pocos comandos**, sin tocar datos ni secretos de prod. Lo de la base sigue la sección 14.8 y el ejemplo armado de `playbook/setup/DATABASE.md`, sección 7.
 
 ### 15.1 Requisitos
 
@@ -1630,12 +1630,12 @@ npm run dev                  # levanta los frontends y la api (Turborepo)
 | Pieza | Local |
 |---|---|
 | Frontend | `vite dev`. Fuera de Workers Builds, `VITE_APP_ENV` es `local` y el frontend apunta a la API local (`http://localhost:8787`) (sección 8.4) |
-| api | `npm run dev -w @<scope>/api` corre `scripts/dev.mjs`: `wrangler dev` con `APP_ENV=local` y la conexión de la base por variable (`BASE_DE_DATOS.md`, sección 7). `GET /health` responde `"env":"local"` |
+| api | `npm run dev -w @<scope>/api` corre `scripts/dev.mjs`: `wrangler dev` con `APP_ENV=local` y la conexión de la base por variable (`DATABASE.md`, sección 7). `GET /health` responde `"env":"local"` |
 | Otros Workers | `wrangler dev -c wrangler.<worker>.jsonc`, un puerto por Worker. Los Service Bindings se resuelven entre los `wrangler dev` que corren en la misma máquina |
 | Base de datos | `wrangler dev` no usa el Hyperdrive real: toma la conexión de `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` (`CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING>`), con la URL directa de `database/.env.local`, o sea dev |
 | R2 y Colas | Simulados localmente por Wrangler (datos en `.wrangler/state`, se borran sin riesgo) |
 | Crons | Se disparan a mano: `curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"` (con `wrangler dev --test-scheduled`) |
-| Auth | Neon Auth del proyecto de **dev**, con `allow_localhost` activado solo en dev (`playbook/setup/WRANGLER_Y_NEON.md`, sección 2.1). No hay un Worker de auth propio; los usuarios de prueba son los de dev |
+| Auth | Neon Auth del proyecto de **dev**, con `allow_localhost` activado solo en dev (`playbook/setup/WRANGLER_AND_NEON.md`, sección 2.1). No hay un Worker de auth propio; los usuarios de prueba son los de dev |
 | Sentry | No se inicializa en local |
 | Modelos de IA | Mock por defecto; llamada real solo con una variable explícita y la key de dev |
 
@@ -1730,7 +1730,7 @@ Qué modelo usa cada rol y en qué fase del trabajo. Se definen **niveles**, no 
 
 ## 18. Gestión del trabajo con Linear
 
-La configuración paso a paso (workspace, estados, labels, GitHub, Sentry y MCP) está en `playbook/setup/PRIMEROS_PASOS.md`.
+La configuración paso a paso (workspace, estados, labels, GitHub, Sentry y MCP) está en `playbook/setup/GETTING_STARTED.md`.
 
 Linear es donde vive todo el trabajo: qué se pidió, quién lo tomó, en qué estado está, qué commits lo resolvieron y en qué versión llegó a prod. Está pensado para una empresa de una sola persona o un equipo muy chico: la persona responsable del producto decide y aprueba, y los “miembros del equipo” son los 10 roles de `playbook/team/TEAM.md`, ejecutados por agentes. Si algo no quedó en un ticket, no pasó.
 
@@ -1786,7 +1786,7 @@ El team configura estos estados (Linear permite estados propios por team, dentro
 | Hecho | La integración de GitHub, con el merge del PR `develop → main` que lo lleva (`Fixes ABC-123`) | **En prod.** Nadie lo mueve a mano antes del merge a `main`. | — |
 | Descartado | **Humano** | No se hace. Se deja el motivo en un comentario. | — |
 
-Automatizaciones con GitHub (verificado): un issue se vincula a un PR por su ID en el nombre de la rama, en el título o descripción del PR o en un commit con palabra mágica (`Fixes ABC-123`). Las reglas se cambian por team en *Settings → Issues → Rules → Pull request and commit automations*, y Linear tiene reglas por rama destino (verificado). Como a `develop` se sube sin PR (8.1), no hay regla de merge que mueva a **En revisión** ni a **En QA**: esos dos estados los mueve el agente con el MCP de Linear (o la persona). Si una regla de commits de Linear lo hace sola en la rama por defecto **(verificar)**, se configura así. La regla que sí se configura es la del PR `develop → main`: `npm run release` lista en él `Fixes ABC-123` por cada issue que lleva, y su merge a `main` los pasa a **Hecho**. No se usan issues de GitHub: Linear es la fuente única, y GitHub se conecta solo para vincular commits y el PR `develop → main`. Cómo conectarlo paso a paso está en `playbook/setup/PRIMEROS_PASOS.md`, paso 4.
+Automatizaciones con GitHub (verificado): un issue se vincula a un PR por su ID en el nombre de la rama, en el título o descripción del PR o en un commit con palabra mágica (`Fixes ABC-123`). Las reglas se cambian por team en *Settings → Issues → Rules → Pull request and commit automations*, y Linear tiene reglas por rama destino (verificado). Como a `develop` se sube sin PR (8.1), no hay regla de merge que mueva a **En revisión** ni a **En QA**: esos dos estados los mueve el agente con el MCP de Linear (o la persona). Si una regla de commits de Linear lo hace sola en la rama por defecto **(verificar)**, se configura así. La regla que sí se configura es la del PR `develop → main`: `npm run release` lista en él `Fixes ABC-123` por cada issue que lleva, y su merge a `main` los pasa a **Hecho**. No se usan issues de GitHub: Linear es la fuente única, y GitHub se conecta solo para vincular commits y el PR `develop → main`. Cómo conectarlo paso a paso está en `playbook/setup/GETTING_STARTED.md`, paso 4.
 
 ### 18.3 Cómo un agente toma y cierra un ticket
 
@@ -1831,7 +1831,7 @@ Cómo trabaja el agente con Linear:
 - Los issues vinculados muestran el ícono de Sentry en las listas y tableros, con link al error.
 
 El flujo:
-1. **Alerta → issue (verificado).** Una regla de alerta de Sentry con la acción *Linear* crea el issue sola, con team, label, prioridad y asignado elegidos en la regla. La configuración recomendada es **una sola alerta por organización**, “Todo error nuevo → Linear”: se dispara con cada issue nuevo y con cada regresión, de **todos** los proyectos y de cualquier prioridad, con el label `origen:sentry` (la acción deja elegir uno solo; verificado en diciembre de 2026). Todo lo que crea Sentry es un **incidente**: el label `origen:sentry` lo manda a la vista **Incidentes** y lo saca de Product development (18.9). Linear es la herramienta central donde se decide qué se arregla; las alertas de alta prioridad, además, avisan por mail (sección 11.4). Crear una alerta sobre todos los proyectos requiere ser Owner o Manager de la organización de Sentry; si no, se conecta cada proyecto. Detalle en `playbook/setup/PRIMEROS_PASOS.md`, paso 5.
+1. **Alerta → issue (verificado).** Una regla de alerta de Sentry con la acción *Linear* crea el issue sola, con team, label, prioridad y asignado elegidos en la regla. La configuración recomendada es **una sola alerta por organización**, “Todo error nuevo → Linear”: se dispara con cada issue nuevo y con cada regresión, de **todos** los proyectos y de cualquier prioridad, con el label `origen:sentry` (la acción deja elegir uno solo; verificado en diciembre de 2026). Todo lo que crea Sentry es un **incidente**: el label `origen:sentry` lo manda a la vista **Incidentes** y lo saca de Product development (18.9). Linear es la herramienta central donde se decide qué se arregla; las alertas de alta prioridad, además, avisan por mail (sección 11.4). Crear una alerta sobre todos los proyectos requiere ser Owner o Manager de la organización de Sentry; si no, se conecta cada proyecto. Detalle en `playbook/setup/GETTING_STARTED.md`, paso 5.
 2. **Triage humano.** La persona responsable mira Triage y decide: descartar, dejarlo para después o pedir el arreglo.
 3. **Análisis y arreglo (beta, verificado).** Con el *Sentry Agent for Linear* instalado, se asigna el issue a Sentry o se comenta `@sentry` y Sentry corre su análisis de causa raíz (Seer) y puede proponer el arreglo. Con la ejecución automática **apagada**, el agente pide confirmación con botones antes de correr: ese es el clic de aprobación. Hay un interruptor para que abra el PR solo cuando el arreglo está listo.
 4. **El arreglo pasa por el flujo normal.** Lo implementa en `develop` un agente `rol:back` / `rol:front` partiendo del análisis, y sigue code review del diff, CI y QA como cualquier cambio (circuito completo en 11.6). Si el agente de Sentry abrió un PR, se toma como propuesta: el arreglo se trae a `develop` por el flujo normal y ese PR se cierra. Nada llega a prod sin el merge humano a `main`.

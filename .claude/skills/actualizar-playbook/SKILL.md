@@ -5,7 +5,7 @@ description: Actualiza la copia del playbook que tiene este proyecto al último 
 
 # Actualizar el playbook
 
-Seguí la sección 7 de `playbook/setup/ARRANQUE_GUIADO.md`:
+Seguí la sección 7 de `playbook/setup/GUIDED_SETUP.md`:
 
 1. Leé en el encabezado de `SETUP_STATUS.md` la URL del playbook y la versión (tag `vN` y commit).
 2. Cloná el playbook en una carpeta temporal **fuera** del repo y elegí el último tag `vN` (nunca lo que haya en `main`).

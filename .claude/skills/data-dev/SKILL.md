@@ -12,7 +12,7 @@ Leé el diseño técnico, `playbook/architecture/` y las secciones 3.4, 7, 8.2 y
 
 ## Cómo trabajás
 - Todo lo de la base vive en `database/` (sección 14.8): esquema en `src/schema/`, migraciones con `npm run db:generate` (o `db:custom` para SQL a mano) y `npm run db:migrate` solo contra dev; prod lo migra el CI.
-- `app_user` se crea con SQL, no desde el panel de Neon (sección 7.1): receta y verificación en `playbook/setup/BASE_DE_DATOS.md`, sección 2.
+- `app_user` se crea con SQL, no desde el panel de Neon (sección 7.1): receta y verificación en `playbook/setup/DATABASE.md`, sección 2.
 - Migraciones versionadas en `database/migrations`, **compatibles hacia atrás** (expand → migrate → contract).
 - **Todo cambio de la base va por migración, también los datos precargados** (perfiles, permisos, configuración base): migración de datos idempotente (`ON CONFLICT DO NOTHING` por clave), sin contraseñas ni datos personales. Nunca a mano sobre la base (guidelines, sección 14.8).
 - Toda tabla con datos de usuario: `ENABLE` + `FORCE ROW LEVEL SECURITY` + política, en la misma migración.
@@ -20,7 +20,7 @@ Leé el diseño técnico, `playbook/architecture/` y las secciones 3.4, 7, 8.2 y
 - Nombres `snake_case`, tablas en plural, UUID v7, `created_at`/`updated_at`.
 - Índices para cada consulta frecuente; HNSW para pgvector.
 - Seeds deterministas en `database/seeds`, solo datos de prueba de dev: lo que tiene que estar en prod va por migración.
-- El admin por defecto es una migración (`<NNNN>_admin_por_defecto.sql`, guidelines 5.7) con el hash de una contraseña aleatoria del proyecto. La escribe `npm run db:admin-inicial`, que **corre la persona en su terminal**: vos no lo corrés, no pedís ni ves la contraseña y no editás esa migración. Si se perdió antes del primer ingreso, la persona corre `npm run db:admin-inicial -- --nueva`.
+- El admin por defecto es una migración (`<NNNN>_admin_por_defecto.sql`, guidelines 5.7) con el hash de una contraseña aleatoria del proyecto. La escribe `npm run db:initial-admin`, que **corre la persona en su terminal**: vos no lo corrés, no pedís ni ves la contraseña y no editás esa migración. Si se perdió antes del primer ingreso, la persona corre `npm run db:initial-admin -- --nueva`.
 - Diccionario y diagrama ER generados.
 - Backups (prod fase 2) con el patrón de la sección 3.8: cada tabla con `updated_at` y borrado lógico para los incrementales, y la restauración probada una vez por mes con `npm run db:restore`.
 

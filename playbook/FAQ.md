@@ -8,7 +8,7 @@ Antes del `git clone`:
 
 | Qué | Para qué | Notas |
 |---|---|---|
-| **Claude Code** | El agente que ejecuta todo | Con plan pago de Claude (Pro o Max) o créditos de API. Es el costo principal: ver [`COSTOS.md`](architecture/COSTOS.md#0-el-costo-principal-el-agente-claude-code). |
+| **Claude Code** | El agente que ejecuta todo | Con plan pago de Claude (Pro o Max) o créditos de API. Es el costo principal: ver [`COSTS.md`](architecture/COSTS.md#0-el-costo-principal-el-agente-claude-code). |
 | **Node 22** | Build, tests y Wrangler | La versión queda fijada en `.nvmrc`. |
 | **npm** (o pnpm) | Dependencias del monorepo | npm por defecto. Si el repo tiene `pnpm-lock.yaml`, se usa pnpm: lo decide el lockfile. |
 | **git** | Control de versiones | — |
@@ -41,14 +41,14 @@ El punto de entrada para cualquier agente es [`AGENTS.md`](../AGENTS.md): reglas
 
 **¿Funciona en Windows?** Con WSL, sí. En Windows nativo no: los scripts y hooks son de bash.
 
-**¿Cuánto cuesta Claude?** Claude Code necesita un plan pago de Claude o créditos de API, y es el costo principal del proyecto. Órdenes de magnitud y cómo bajarlo: [`COSTOS.md`](architecture/COSTOS.md#0-el-costo-principal-el-agente-claude-code).
+**¿Cuánto cuesta Claude?** Claude Code necesita un plan pago de Claude o créditos de API, y es el costo principal del proyecto. Órdenes de magnitud y cómo bajarlo: [`COSTS.md`](architecture/COSTS.md#0-el-costo-principal-el-agente-claude-code).
 
-**¿Cómo actualizo el playbook en mi proyecto?** Decís **actualizar el playbook**. El agente trae el último tag, reemplaza lo que es del playbook y no pisa lo que es tuyo ([`ARRANQUE_GUIADO.md`](setup/ARRANQUE_GUIADO.md), sección 7).
+**¿Cómo actualizo el playbook en mi proyecto?** Decís **actualizar el playbook**. El agente trae el último tag, reemplaza lo que es del playbook y no pisa lo que es tuyo ([`GUIDED_SETUP.md`](setup/GUIDED_SETUP.md), sección 7).
 
 **¿Cómo devuelvo una mejora?** Si en tu proyecto arreglaste algo que le sirve a cualquiera, llevalo a un PR de este repo, sin datos de tu proyecto: [`CONTRIBUTING.md`](../CONTRIBUTING.md#el-camino-de-vuelta-de-tu-proyecto-al-playbook).
 
 **Algo falló en un paso.** Buscá el síntoma en las tablas de errores conocidos:
-- Wrangler, Neon, Hyperdrive y Neon Auth: [trampas que ya nos pasaron](setup/WRANGLER_Y_NEON.md#3-trampas-que-ya-nos-pasaron).
+- Wrangler, Neon, Hyperdrive y Neon Auth: [trampas que ya nos pasaron](setup/WRANGLER_AND_NEON.md#3-trampas-que-ya-nos-pasaron).
 - CI/CD, ramas, versiones y deploys: [problemas típicos](setup/CI_CD.md#12-problemas-típicos).
 - Workers Builds en el panel de Cloudflare: [errores típicos](setup/CLOUDFLARE_WORKERS_BUILDS.md#6-errores-típicos-y-cómo-se-ven) (sección 6).
 
@@ -91,33 +91,33 @@ Si no está, abrí un [issue](https://github.com/beaglecoder/agentic-engineering
 ├─ LICENSE                           → MIT
 ├─ playbook/
 │  ├─ starter/                       → código de partida: monorepo con site, backoffice, api y database, con el ejemplo de “tareas”
-│  ├─ setup/PRIMEROS_PASOS.md        → arranque de un proyecto con checklist, para hacerlo a mano
-│  ├─ setup/ARRANQUE_GUIADO.md       → cómo te guía el agente al decir “iniciar”: un paso por vez, verificación, registro y actualización del playbook
+│  ├─ setup/GETTING_STARTED.md        → arranque de un proyecto con checklist, para hacerlo a mano
+│  ├─ setup/GUIDED_SETUP.md       → cómo te guía el agente al decir “iniciar”: un paso por vez, verificación, registro y actualización del playbook
 │  ├─ setup/BOOTSTRAP_AGENT.md       → qué se hace en cada paso del arranque
 │  ├─ setup/SETUP_STATUS.template.md → plantilla del registro del arranque (SETUP_STATUS.md en el proyecto)
-│  ├─ setup/detectar-estado.sh       → inventario de solo lectura de lo que ya está hecho
+│  ├─ setup/detect-state.sh       → inventario de solo lectura de lo que ya está hecho
 │  ├─ setup/CI_CD.md                 → ramas develop y main, dev con Worker Previews, CI/CD, versiones, Sentry y Linear: de cero a funcionando
-│  ├─ setup/plantillas/              → archivos listos para copiar a la raíz: workflows, scripts de release y verificación, y configuración del repo
+│  ├─ setup/templates/              → archivos listos para copiar a la raíz: workflows, scripts de release y verificación, y configuración del repo
 │  ├─ setup/CLOUDFLARE_WORKERS_BUILDS.md → ficha campo por campo del panel de Cloudflare: Root directory, comandos, ramas, previews y errores típicos
-│  ├─ setup/CLOUDFLARE_AUTOMATIZADO.md → lo mismo hecho por el agente con Wrangler y la API: token, Workers, secretos, Neon, Hyperdrive, R2, dominio
-│  ├─ setup/WRANGLER_Y_NEON.md       → referencia de comandos de Wrangler y del CLI de Neon, cuándo usar cada uno y trampas conocidas
-│  ├─ setup/BASE_DE_DATOS.md         → ejemplo completo y verificado: Neon en dos proyectos, app_user por SQL, Hyperdrive por entorno, dev contra la base de dev, database y /health
+│  ├─ setup/CLOUDFLARE_AUTOMATION.md → lo mismo hecho por el agente con Wrangler y la API: token, Workers, secretos, Neon, Hyperdrive, R2, dominio
+│  ├─ setup/WRANGLER_AND_NEON.md       → referencia de comandos de Wrangler y del CLI de Neon, cuándo usar cada uno y trampas conocidas
+│  ├─ setup/DATABASE.md         → ejemplo completo y verificado: Neon en dos proyectos, app_user por SQL, Hyperdrive por entorno, dev contra la base de dev, database y /health
 │  ├─ setup/scripts/                 → scripts bash del arranque: GitHub, Cloudflare, secretos, Neon y Hyperdrive
 │  ├─ setup/infra.properties.example → formato de infra.properties: todos los IDs de infraestructura del proyecto
 │  ├─ setup/MONOREPO_CLOUDFLARE.md   → guía de monorepo con un Worker por app
 │  ├─ business/README.md             → plantilla de la definición de negocio y producto
-│  ├─ business/FUNCIONAL.md          → plantilla opcional del documento funcional (módulos, casos de uso)
+│  ├─ business/FUNCTIONAL.md          → plantilla opcional del documento funcional (módulos, casos de uso)
 │  ├─ architecture/README.md         → plantilla de la arquitectura del producto
-│  ├─ architecture/PLANTILLAS.md     → plantillas de arquitectura propuestas, por tipo de proyecto
-│  ├─ architecture/PROVEEDORES.md    → catálogo de proveedores opcionales
-│  ├─ architecture/COSTOS.md         → el costo del agente, costos por servicio y por volumen, y costo de IA
-│  ├─ adr/0000-plantilla.md          → decisiones de producto y de arquitectura (ADRs), siempre en el repo
+│  ├─ architecture/TEMPLATES.md     → plantillas de arquitectura propuestas, por tipo de proyecto
+│  ├─ architecture/PROVIDERS.md    → catálogo de proveedores opcionales
+│  ├─ architecture/COSTS.md         → el costo del agente, costos por servicio y por volumen, y costo de IA
+│  ├─ adr/0000-template.md          → decisiones de producto y de arquitectura (ADRs), siempre en el repo
 │  ├─ guidelines/ENGINEERING_GUIDELINES.md  → stack, patrones, seguridad, despliegue, testing, convenciones
-│  ├─ guidelines/ESTANDAR_DE_UI.md   → qué define cada proyecto de su UI antes de construir pantallas: opciones, componentes reutilizables y plantilla
+│  ├─ guidelines/UI_STANDARD.md   → qué define cada proyecto de su UI antes de construir pantallas: opciones, componentes reutilizables y plantilla
 │  ├─ team/TEAM.md                   → roles, responsabilidades y flujo de trabajo del equipo
 │  ├─ team/CODE_REVIEW.md            → proceso de code review entre roles
 │  ├─ FAQ.md                         → este archivo
-│  └─ assets/                        → diagramas del README (SVG) y su generador, generar-diagramas.py
+│  └─ assets/                        → diagramas del README (SVG) y su generador, generate-diagrams.py
 ├─ .claude/skills/<rol>/SKILL.md     → un skill por rol del equipo, más estandar-ui, iniciar y actualizar-playbook
 ├─ .claude/settings.json + hooks/    → hooks de Claude Code: checks antes de terminar y bloqueo de --no-verify
 ├─ .husky/pre-commit, pre-push       → hooks de git: lint, typecheck y tests antes de commitear y de subir

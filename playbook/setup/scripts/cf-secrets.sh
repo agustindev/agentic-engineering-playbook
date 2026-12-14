@@ -12,7 +12,7 @@
 #
 # Nunca imprime los valores: solo los nombres. Pregunta antes de cargar (ASSUME_YES=1 si la persona ya aprobó).
 # `wrangler preview secret` está en beta abierta: sintaxis revisada con wrangler 4.173 (`--help`).
-# Comandos que usa: ver playbook/setup/WRANGLER_Y_NEON.md.
+# Comandos que usa: ver playbook/setup/WRANGLER_AND_NEON.md.
 set -euo pipefail
 source "$(dirname "$0")/_lib.sh"
 

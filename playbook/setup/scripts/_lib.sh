@@ -75,13 +75,13 @@ prop_set() {
 # si están los dos y no coinciden, frena: es la forma de no desplegar en la cuenta equivocada.
 require_cf_env() {
   load_env_local
-  [[ -n "${CLOUDFLARE_API_TOKEN:-}" ]] || die "Falta CLOUDFLARE_API_TOKEN. Cargalo vos en tu terminal (export) o en .env.local. Ver CLOUDFLARE_AUTOMATIZADO.md §3."
+  [[ -n "${CLOUDFLARE_API_TOKEN:-}" ]] || die "Falta CLOUDFLARE_API_TOKEN. Cargalo vos en tu terminal (export) o en .env.local. Ver CLOUDFLARE_AUTOMATION.md §3."
   local from_props; from_props="$(prop_get cloudflare.account_id)"
   if [[ -n "${CLOUDFLARE_ACCOUNT_ID:-}" && -n "$from_props" && "$CLOUDFLARE_ACCOUNT_ID" != "$from_props" ]]; then
     die "CLOUDFLARE_ACCOUNT_ID ($CLOUDFLARE_ACCOUNT_ID) no coincide con cloudflare.account_id de infra.properties ($from_props). Decidí cuál es la cuenta del proyecto."
   fi
   CLOUDFLARE_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-$from_props}"
-  [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || die "Falta la cuenta: poné cloudflare.account_id en infra.properties (o exportá CLOUDFLARE_ACCOUNT_ID). Ver CLOUDFLARE_AUTOMATIZADO.md §2."
+  [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || die "Falta la cuenta: poné cloudflare.account_id en infra.properties (o exportá CLOUDFLARE_ACCOUNT_ID). Ver CLOUDFLARE_AUTOMATION.md §2."
   export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
 }
 

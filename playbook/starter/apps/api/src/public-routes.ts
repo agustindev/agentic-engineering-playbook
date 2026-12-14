@@ -2,7 +2,7 @@ import type { ExactRoute, PublicRoute } from '@starter/auth-guard'
 
 // Lo único público de la API (guidelines, sección 5.6): todo lo demás bajo /v1 exige sesión por `sessionGuard`,
 // incluida una ruta que todavía no existe. Método + path exactos, nunca un prefijo ni un comodín, y cada una con
-// por qué es pública. Sumar una ruta acá la revisa Seguridad. `test/rutas-protegidas.test.ts` comprueba que toda
+// por qué es pública. Sumar una ruta acá la revisa Seguridad. `test/protected-routes.test.ts` comprueba que toda
 // ruta que no está en la lista responde 401 sin token y que la lista no nombra rutas que ya no existen.
 //
 // Fuera de esta lista, y fuera de /v1: `GET /health` (sin datos sensibles, guidelines 3.10). El preflight de CORS

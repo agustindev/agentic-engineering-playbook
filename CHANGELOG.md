@@ -7,6 +7,21 @@ Cada entrada tiene tres secciones:
 - **Rompe:** lo que obliga a un proyecto existente a hacer algo al actualizar, con qué hacer.
 - **Arreglos:** lo que estaba mal y ahora está bien.
 
+## v40 (2026-12-14)
+
+### Cambia
+
+- **Archivos y carpetas en inglés.** Los documentos se llaman `GUIDED_SETUP.md` (antes `ARRANQUE_GUIADO.md`), `GETTING_STARTED.md` (`PRIMEROS_PASOS.md`), `DATABASE.md` (`BASE_DE_DATOS.md`), `CLOUDFLARE_AUTOMATION.md`, `WRANGLER_AND_NEON.md`, `UI_STANDARD.md` (`ESTANDAR_DE_UI.md`), `COSTS.md`, `TEMPLATES.md`, `PROVIDERS.md` y `FUNCTIONAL.md`. Las carpetas `playbook/references/` (antes `referencias/`, con `database-connection/` y `protected-by-default/`) y `playbook/setup/templates/` (antes `plantillas/`). La plantilla de ADR es `0000-template.md`. Los hooks son `block-no-verify.sh` y `checks-before-finishing.sh`, y los scripts `detect-state.sh`, `gh-initial-repo.sh`, `generate-diagrams.py` y `rename.mjs`. En el starter: `db:initial-admin` (antes `db:admin-inicial`), `migrations.test.ts` y los archivos de la feature de ejemplo en `tasks` (`TasksPage`, `TasksList`, `useTasks`). El contenido sigue en español, y no cambian los nombres de los skills, las tablas, los permisos ni las URLs (`/v1/tareas`).
+
+### Rompe
+
+- **Actualizar el playbook en un proyecto existente:** los archivos del playbook se traen con el nombre nuevo, y los viejos se borran. Los archivos del proyecto que citan rutas del playbook (`AGENTS.md`, `CLAUDE.md`, `SETUP_STATUS.md`, sus ADR) se actualizan con los nombres nuevos. Si el proyecto salió del starter, renombrar `db:admin-inicial` a `db:initial-admin` en `database/package.json`, y `.claude/settings.json` tiene que apuntar a los hooks nuevos.
+
+### Arreglos
+
+- **Costos** (`COSTS.md`): la columna de Cloudflare estaba sobrestimada en 100.000 y 1 millón de usuarios. La sección 4.1 trae el desglose por componente. La tabla del backup separa R2 y egress de Workers Paid, así 1.000 usuarios no parece más caro que 5.000. El gráfico de costos está al día.
+- **Plantilla de landing** (`TEMPLATES.md`): nombra React (o Vue) prerenderizado con Vite como opción.
+
 ## v39 (2026-12-13)
 
 ### Cambia

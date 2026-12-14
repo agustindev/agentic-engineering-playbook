@@ -16,7 +16,7 @@ Lo copiás a la raíz de un repo vacío y trae resuelto lo que en cada proyecto 
 
 Vos decidís y aprobás; los agentes hacen. Así cada proyecto se construye igual, cualquier agente sabe cómo trabajar en él y nada se improvisa. Si se suman más personas, el proceso es el mismo.
 
-![Infraestructura en Cloudflare](playbook/assets/infraestructura.svg)
+![Infraestructura en Cloudflare](playbook/assets/infrastructure.svg)
 
 **En este README:** [Cómo arrancar](#cómo-arrancar) · [Los pasos](#los-pasos) · [Stack y procesos](#stack-y-procesos) · [Cómo fluye el trabajo](#cómo-fluye-el-trabajo) · [Dónde está cada cosa](#dónde-está-cada-cosa)
 
@@ -42,7 +42,7 @@ Desde ahí te guía el agente, de a **un paso por vez**. Hace lo que puede por C
 
 0. **Cuentas.** GitHub, Linear, Cloudflare, Neon y Sentry. Registrarte y aceptar términos lo hacés vos; el agente te guía y después conecta todo.
 1. **Relevamiento del negocio.** Qué problema resuelve, para quién y qué tiene que cubrir. Te pide los documentos que tengas y pregunta lo que falte.
-2. **Arquitectura.** Elegís entre las [plantillas propuestas](playbook/architecture/PLANTILLAS.md) (web institucional, back office, mobile, escritorio, combinado), con el framework del frontend, las piezas de Cloudflare y los [proveedores opcionales](playbook/architecture/PROVEEDORES.md). Produce el documento de arquitectura y el ADR `0001`.
+2. **Arquitectura.** Elegís entre las [plantillas propuestas](playbook/architecture/TEMPLATES.md) (web institucional, back office, mobile, escritorio, combinado), con el framework del frontend, las piezas de Cloudflare y los [proveedores opcionales](playbook/architecture/PROVIDERS.md). Produce el documento de arquitectura y el ADR `0001`.
 3. **GitHub y el código.** Repo, ramas `develop` (dev) y `main` (prod), y el monorepo salido del [starter](playbook/starter/STARTER.md).
 4. **Linear.** Workspace, estados, labels, vistas estándar y conexión con GitHub.
 5. **Sentry.** Proyectos y la alerta que convierte cada error nuevo en un issue de Linear.
@@ -78,7 +78,7 @@ Desde ahí te guía el agente, de a **un paso por vez**. Hace lo que puede por C
 - El modelo justo para cada rol y fase: nivel alto para definir el pedido, modelos más livianos para construir en piezas chicas.
 - Tiempo registrado en cada issue, que se junta en un reporte mensual de horas.
 
-**Cuánto cuesta.** La infraestructura arranca en **0**: dev siempre, y prod mientras entre en los planes gratis. Después se paga a medida que crece. El costo principal es el agente. Detalle: [`COSTOS.md`](playbook/architecture/COSTOS.md).
+**Cuánto cuesta.** La infraestructura arranca en **0**: dev siempre, y prod mientras entre en los planes gratis. Después se paga a medida que crece. El costo principal es el agente. Detalle: [`COSTS.md`](playbook/architecture/COSTS.md).
 
 > **Si tu stack es otro**, el playbook no aplica tal cual: primero hay que adaptar las guidelines y los skills.
 
@@ -86,19 +86,19 @@ Desde ahí te guía el agente, de a **un paso por vez**. Hace lo que puede por C
 
 Todo trabajo es un issue de Linear. Vos aprobás qué se construye y qué pasa a producción; los agentes hacen el resto. Los diagramas están en inglés, con los nombres de los estados tal como se ven en Linear.
 
-![Flujo de desarrollo de punta a punta](playbook/assets/flujo-en-linear.svg)
+![Flujo de desarrollo de punta a punta](playbook/assets/linear-flow.svg)
 
 ## Dónde está cada cosa
 
 | Para… | Leé |
 |---|---|
 | Que un agente sepa cómo trabajar | [`AGENTS.md`](AGENTS.md) |
-| Arrancar un proyecto | Decir **iniciar** en Claude Code ([`ARRANQUE_GUIADO.md`](playbook/setup/ARRANQUE_GUIADO.md)) o a mano con [`PRIMEROS_PASOS.md`](playbook/setup/PRIMEROS_PASOS.md) |
+| Arrancar un proyecto | Decir **iniciar** en Claude Code ([`GUIDED_SETUP.md`](playbook/setup/GUIDED_SETUP.md)) o a mano con [`GETTING_STARTED.md`](playbook/setup/GETTING_STARTED.md) |
 | Ver el código de partida | [`STARTER.md`](playbook/starter/STARTER.md) |
 | Stack, patrones, seguridad, despliegue y convenciones | [`ENGINEERING_GUIDELINES.md`](playbook/guidelines/ENGINEERING_GUIDELINES.md) |
 | Ramas, dev y prod, CI/CD, versiones y vuelta atrás | [`CI_CD.md`](playbook/setup/CI_CD.md) |
-| Elegir la arquitectura de un proyecto | [`PLANTILLAS.md`](playbook/architecture/PLANTILLAS.md) y [`PROVEEDORES.md`](playbook/architecture/PROVEEDORES.md) |
-| Saber cuánto cuesta | [`COSTOS.md`](playbook/architecture/COSTOS.md) |
+| Elegir la arquitectura de un proyecto | [`TEMPLATES.md`](playbook/architecture/TEMPLATES.md) y [`PROVIDERS.md`](playbook/architecture/PROVIDERS.md) |
+| Saber cuánto cuesta | [`COSTS.md`](playbook/architecture/COSTS.md) |
 | Roles y code review | [`TEAM.md`](playbook/team/TEAM.md) y [`CODE_REVIEW.md`](playbook/team/CODE_REVIEW.md) |
 | Requisitos, preguntas frecuentes, errores y glosario | [`FAQ.md`](playbook/FAQ.md) |
 
