@@ -2,13 +2,13 @@
 
 Esta ficha dice **qué poner en cada campo del panel de Cloudflare** para que cada app del monorepo se construya y despliegue sola desde GitHub, con preview en cada rama. Se completa una vez por cada Worker (`<producto>-site`, `<producto>-backoffice`, `<producto>-api`, …). Es la configuración probada en campo con npm workspaces y turbo.
 
-En el arranque guiado corresponde a los pasos 6.4 a 6.4.5 de [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md). El agente le dicta a la persona campo por campo, en este orden, y verifica cada uno antes de seguir.
+En el arranque guiado corresponde a los pasos 6.4 a 6.4.5 de [`GUIDED_SETUP.md`](GUIDED_SETUP.md). El agente le dicta a la persona campo por campo, en este orden, y verifica cada uno antes de seguir.
 
 > **Esto se carga a mano, en el panel. Wrangler no lo hace.** Wrangler no tiene comandos para Workers Builds (Root directory, build, deploy, ramas, previews, watch paths) y el permiso de `wrangler login` no alcanza para la API de Builds. Probado en campo: todos los campos de esta ficha se cargan a mano en *Settings → Build*. Lo que sí hace el agente: correr [`scripts/cf-builds.sh`](scripts/README.md), que imprime esta tabla con los valores de cada Worker ya resueltos (desde `infra.properties`, el `wrangler.jsonc` y los `package.json`), dictarla y verificar.
 >
-> **Con el navegador (Claude in Chrome), el agente puede cargar los campos él mismo** en el panel, con la persona mirando y su sesión ya iniciada, y leer el log de un build que falla (sección 3.6 de [`ARRANQUE_GUIADO.md`](ARRANQUE_GUIADO.md)). La persona confirma igual la checklist (6.4.5).
+> **Con el navegador (Claude in Chrome), el agente puede cargar los campos él mismo** en el panel, con la persona mirando y su sesión ya iniciada, y leer el log de un build que falla (sección 3.6 de [`GUIDED_SETUP.md`](GUIDED_SETUP.md)). La persona confirma igual la checklist (6.4.5).
 >
-> Existe una vía por la API de Cloudflare, solo con un token que crea la persona con permiso de Workers Builds (sección 6 de [`CLOUDFLARE_AUTOMATIZADO.md`](CLOUDFLARE_AUTOMATIZADO.md)). **No está probada en una cuenta real**; aunque se use, la persona confirma después los campos de la ficha en el panel (paso 6.4.5).
+> Existe una vía por la API de Cloudflare, solo con un token que crea la persona con permiso de Workers Builds (sección 6 de [`CLOUDFLARE_AUTOMATION.md`](CLOUDFLARE_AUTOMATION.md)). **No está probada en una cuenta real**; aunque se use, la persona confirma después los campos de la ficha en el panel (paso 6.4.5).
 
 ## 1. Tres ideas antes de empezar
 

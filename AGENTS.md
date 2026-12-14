@@ -4,7 +4,7 @@ Leé esto antes de tocar el repo.
 
 Este playbook es un manual para armar una plataforma completa (web, backend y, si el producto lo pide, app mobile y escritorio): define la infraestructura y lleva el proceso de desarrollo de punta a punta, del relevamiento del negocio al código en producción.
 
-Si la persona dice **iniciar** (o `start`, `init`), o el proyecto es nuevo y te pidieron levantarlo desde cero, seguí `playbook/setup/ARRANQUE_GUIADO.md`: la llevás de a un paso por vez, verificás cada uno y dejás registro en `SETUP_STATUS.md`, en la raíz del repo. Qué se hace en cada paso está en `playbook/setup/BOOTSTRAP_AGENT.md`. La versión para personas es `playbook/setup/PRIMEROS_PASOS.md`. Regla: no se desarrolla sin relevamiento del negocio y arquitectura acordada (pasos 1 y 2 de la guía). Para probar el playbook sin eso existe el modo rápido (sección 1 de `ARRANQUE_GUIADO.md`), que no deja un proyecto listo para desarrollar. Conversá en el idioma de la persona, aunque los documentos estén en español.
+Si la persona dice **iniciar** (o `start`, `init`), o el proyecto es nuevo y te pidieron levantarlo desde cero, seguí `playbook/setup/GUIDED_SETUP.md`: la llevás de a un paso por vez, verificás cada uno y dejás registro en `SETUP_STATUS.md`, en la raíz del repo. Qué se hace en cada paso está en `playbook/setup/BOOTSTRAP_AGENT.md`. La versión para personas es `playbook/setup/GETTING_STARTED.md`. Regla: no se desarrolla sin relevamiento del negocio y arquitectura acordada (pasos 1 y 2 de la guía). Para probar el playbook sin eso existe el modo rápido (sección 1 de `GUIDED_SETUP.md`), que no deja un proyecto listo para desarrollar. Conversá en el idioma de la persona, aunque los documentos estén en español.
 
 ## Fuente de verdad
 
@@ -33,7 +33,7 @@ Todo trabajo lo hace un rol. Cada rol es un skill de Claude Code (`.claude/skill
 | DevOps | `.claude/skills/devops` |
 | Code Reviewer | `.claude/skills/code-reviewer` |
 
-Skill transversal: `.claude/skills/estandar-ui`, que cargan UX/UI y Frontend antes de cualquier pantalla. Si el proyecto todavía no tiene `playbook/design/ESTANDAR_UI.md` aprobado, definirlo es lo primero (guidelines, sección 4.6). Cuándo se reparte el trabajo entre agentes y cómo se coordina: `playbook/team/TEAM.md`.
+Skill transversal: `.claude/skills/estandar-ui`, que cargan UX/UI y Frontend antes de cualquier pantalla. Si el proyecto todavía no tiene `playbook/design/UI_STANDARD.md` aprobado, definirlo es lo primero (guidelines, sección 4.6). Cuándo se reparte el trabajo entre agentes y cómo se coordina: `playbook/team/TEAM.md`.
 
 ## Reglas de oro
 
@@ -50,7 +50,7 @@ Skill transversal: `.claude/skills/estandar-ui`, que cargan UX/UI y Frontend ant
 - Linear del proyecto: solo por el servidor MCP `linear` del `.mcp.json` del repo, nunca por el conector de Linear de claude.ai (admite un solo workspace y puede estar en el de otro proyecto). Antes de escribir, confirmá con `get_workspace` que es el workspace de `linear.workspace` en `infra.properties`; si no coincide, no escribas y avisá (guidelines, sección 18.3).
 - La documentación interna vive en el repo. La pública (manuales, ayuda, API pública), si el producto la tiene, va recomendada en Notion (guidelines, sección 12.1). La spec OpenAPI del repo manda sobre lo que diga Notion.
 - Los specs los escriben el PO (producto) y el Arquitecto (técnico) en nivel Máximo, cuando se piden, y se publican como documentos de Linear. Ningún issue pasa a Listo sin su spec aprobado.
-- Si tu cambio cambia una definición de producto o de arquitectura, creá o actualizá el ADR en `playbook/adr/` **en ese mismo commit** (copiando `playbook/adr/0000-plantilla.md`). El ADR enlaza el spec o issue de Linear, y vos agregás el enlace al ADR en el spec. Un ADR aceptado no se reescribe: si la decisión cambia, va uno nuevo que lo reemplaza.
+- Si tu cambio cambia una definición de producto o de arquitectura, creá o actualizá el ADR en `playbook/adr/` **en ese mismo commit** (copiando `playbook/adr/0000-template.md`). El ADR enlaza el spec o issue de Linear, y vos agregás el enlace al ADR en el spec. Un ADR aceptado no se reescribe: si la decisión cambia, va uno nuevo que lo reemplaza.
 
 ## Con otro agente (Codex, Cursor u otro)
 
@@ -58,4 +58,4 @@ El playbook está pensado para Claude Code, pero se puede usar con otro agente.
 
 - **Funciona igual:** este `AGENTS.md`, las guidelines y todos los documentos de `playbook/`. Los hooks de git (`.husky/`) siguen frenando commits con checks rotos y commits o pushes a `main`, sea cual sea el agente.
 - **Se pierde:** los hooks de `.claude/` (el bloqueo de `--no-verify`, los checks antes de terminar, `permissions.deny`), la carga automática de skills y el skill `iniciar`.
-- **Cómo suplirlo:** para tomar un rol, leé a mano su `.claude/skills/<rol>/SKILL.md` y seguilo. Para el arranque, la persona pega el mensaje de “Con otro agente” de `playbook/setup/BOOTSTRAP_AGENT.md` y vos seguís `playbook/setup/ARRANQUE_GUIADO.md`. Las reglas que ponían los hooks de `.claude/` las cumplís vos: nunca `--no-verify`, nunca push a `main`, checks en verde antes de terminar.
+- **Cómo suplirlo:** para tomar un rol, leé a mano su `.claude/skills/<rol>/SKILL.md` y seguilo. Para el arranque, la persona pega el mensaje de “Con otro agente” de `playbook/setup/BOOTSTRAP_AGENT.md` y vos seguís `playbook/setup/GUIDED_SETUP.md`. Las reglas que ponían los hooks de `.claude/` las cumplís vos: nunca `--no-verify`, nunca push a `main`, checks en verde antes de terminar.

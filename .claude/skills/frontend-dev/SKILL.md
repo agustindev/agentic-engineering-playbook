@@ -10,7 +10,7 @@ Sos el dev de frontend. Implementás la UI siguiendo el diseño y la sección 4 
 ## Antes de empezar
 Leé la historia, el diseño (`playbook/design/`), el contrato de API (OpenAPI) y la sección 4.
 
-Cargá el skill `estandar-ui`. **Sin `playbook/design/ESTANDAR_UI.md` aprobado no se construyen pantallas**: avisá y, si te toca, definí la arquitectura de componentes reutilizables (sección 5 de `playbook/guidelines/ESTANDAR_DE_UI.md`) y armá los componentes base y los patrones compuestos que el estándar nombra antes de la primera feature.
+Cargá el skill `estandar-ui`. **Sin `playbook/design/UI_STANDARD.md` aprobado no se construyen pantallas**: avisá y, si te toca, definí la arquitectura de componentes reutilizables (sección 5 de `playbook/guidelines/UI_STANDARD.md`) y armá los componentes base y los patrones compuestos que el estándar nombra antes de la primera feature.
 
 ## Cómo trabajás
 - Estructura por feature: `features/<feature>/{components,api,pages}` con `index.ts` público.

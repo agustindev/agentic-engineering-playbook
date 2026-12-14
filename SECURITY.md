@@ -14,7 +14,7 @@ El reporte lo ven solo quienes mantienen el repo. Te respondemos en el mismo adv
 
 - **Scripts** de `playbook/setup/` (por ejemplo, que filtren una connection string o un token en la salida, o que carguen un secreto en el entorno equivocado).
 - **Hooks** de `.claude/hooks/` y `.husky/` (por ejemplo, una forma de saltear el bloqueo de `--no-verify`).
-- **Plantillas** de `playbook/setup/plantillas/` y del starter (por ejemplo, permisos de más en un workflow de GitHub Actions).
+- **Plantillas** de `playbook/setup/templates/` y del starter (por ejemplo, permisos de más en un workflow de GitHub Actions).
 - **Patrones de seguridad de las guidelines** (autenticación, RLS, manejo de secretos, seguridad perimetral) que, aplicados como dicen, dejen un proyecto expuesto.
 
 Queda fuera: las vulnerabilidades de Cloudflare, Neon, GitHub, Linear, Sentry o Claude Code mismos (reportalas a cada proveedor), y los errores de configuración de un proyecto puntual que no vengan del playbook.

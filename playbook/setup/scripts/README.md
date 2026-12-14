@@ -1,12 +1,12 @@
 # Scripts de setup (repo de GitHub y bloque 6: Cloudflare, Neon, Hyperdrive)
 
-Scripts bash para que el agente (o la persona) haga la configuración de GitHub, Cloudflare y Neon con comandos, en lugar del panel. Salen de lo que hicieron dos sesiones de Claude Code en un proyecto real, una con Cloudflare y otra con Neon, incluidos los errores que tuvieron. La guía completa es [`../CLOUDFLARE_AUTOMATIZADO.md`](../CLOUDFLARE_AUTOMATIZADO.md) y la referencia de cada comando que usan, con sus trampas, es [`../WRANGLER_Y_NEON.md`](../WRANGLER_Y_NEON.md).
+Scripts bash para que el agente (o la persona) haga la configuración de GitHub, Cloudflare y Neon con comandos, en lugar del panel. Salen de lo que hicieron dos sesiones de Claude Code en un proyecto real, una con Cloudflare y otra con Neon, incluidos los errores que tuvieron. La guía completa es [`../CLOUDFLARE_AUTOMATION.md`](../CLOUDFLARE_AUTOMATION.md) y la referencia de cada comando que usan, con sus trampas, es [`../WRANGLER_AND_NEON.md`](../WRANGLER_AND_NEON.md).
 
 Se corren desde cualquier carpeta del repo del proyecto: `playbook/setup/scripts/<script>.sh`.
 
 | Script | Paso | Qué hace |
 |---|---|---|
-| `gh-repo-inicial.sh <org>/<repo>` | arranque (repo) | Crea el repo **privado** en GitHub y sube `develop` (`gh repo create <org>/<repo> --private --source=. --remote=origin --push`); si ya existe, conecta `origin` y sube `develop` si falta. Crea `main` **por la API** en el mismo commit que `develop` (`gh api repos/<org>/<repo>/git/refs -f ref=refs/heads/main -f sha=<sha>`), sin `git push … main`, que bloquean `.claude/settings.json` y el pre-push. Deja `develop` como rama por defecto y los PR solo con merge commit (sin squash ni rebase). Se corre parado en `develop` con al menos un commit. |
+| `gh-initial-repo.sh <org>/<repo>` | arranque (repo) | Crea el repo **privado** en GitHub y sube `develop` (`gh repo create <org>/<repo> --private --source=. --remote=origin --push`); si ya existe, conecta `origin` y sube `develop` si falta. Crea `main` **por la API** en el mismo commit que `develop` (`gh api repos/<org>/<repo>/git/refs -f ref=refs/heads/main -f sha=<sha>`), sin `git push … main`, que bloquean `.claude/settings.json` y el pre-push. Deja `develop` como rama por defecto y los PR solo con merge commit (sin squash ni rebase). Se corre parado en `develop` con al menos un commit. |
 | `cf-check.sh` | 6.0, 6.0.1 | Comprueba que el token esté activo y vea la cuenta del proyecto, que Wrangler lo use, que cada `wrangler.jsonc` fije `account_id` y que `.env.local`, `.neon` y los archivos de secretos estén en `.gitignore`. Anota la cuenta y el subdominio `workers.dev`. No crea nada. |
 | `cf-workers.sh [app…]` | 6.3 | Construye (con npm o pnpm, según el lockfile) y despliega cada app que todavía no tiene Worker. Con `--placeholder` crea un Worker "Hello world" sin URL pública para poder conectarlo a Builds antes de que haya código. Si el Worker ya existe, no lo toca (salvo `--deploy`). |
 | `cf-builds.sh [app…]` | 6.4 a 6.4.5 | **Wrangler no configura Workers Builds**, así que por defecto imprime la checklist del panel: los campos de cada Worker con sus valores (nombre, repo, Root directory `apps/<app>`, build con `cd ../..`, `wrangler deploy` en `main`, Preview command `npm run upload:preview` en las otras ramas, builds de otras ramas, watch paths Include y Exclude, Preview URLs). Los watch paths los calcula de las dependencias y los anota en `infra.properties`. No necesita token. Con `<app> --api` intenta la API de Builds (**sin probar**, necesita un token de usuario con permiso de Workers Builds); si falta el token o el permiso, se detiene y muestra la checklist. |
@@ -25,7 +25,7 @@ Se corren desde cualquier carpeta del repo del proyecto: `playbook/setup/scripts
 - **wrangler.jsonc:** se lee como JSONC de verdad (con node: comentarios y comas finales), solo los campos de primer nivel; lo de `previews` se mira aparte.
 - **Se pueden correr dos veces:** lo que ya existe se reutiliza o se deja como está.
 - **No imprimen secretos** ni connection strings, y paran en el primer error (`set -euo pipefail`).
-- Funcionan con el bash 3.2 de macOS. Necesitan `curl`, `jq`, `node` (`npx`) y, para `cf-builds.sh` y `gh-repo-inicial.sh`, `gh`.
+- Funcionan con el bash 3.2 de macOS. Necesitan `curl`, `jq`, `node` (`npx`) y, para `cf-builds.sh` y `gh-initial-repo.sh`, `gh`.
 
 ## Lo que no hacen (es de la persona)
 
@@ -50,4 +50,4 @@ La api usa el driver `pg` (node-postgres) con drizzle, a través de Hyperdrive. 
 
 ## Cómo se probaron
 
-Con `bash -n`, `shellcheck` (también en el CI del repo del playbook) y contra una cuenta simulada (comandos `curl`, `wrangler` y `gh` falsos que responden como Cloudflare y GitHub), incluido correr cada uno dos veces. `gh-repo-inicial.sh` se probó contra un remoto git local que hacía de GitHub. La sintaxis de `wrangler preview secret` se revisó con `--help` de wrangler 4.173 (beta abierta). **No se probaron contra una cuenta real de Cloudflare**: el primer uso en un proyecto es la prueba de verdad. Si algo falla, corregí el script y esta tabla en el repo del playbook.
+Con `bash -n`, `shellcheck` (también en el CI del repo del playbook) y contra una cuenta simulada (comandos `curl`, `wrangler` y `gh` falsos que responden como Cloudflare y GitHub), incluido correr cada uno dos veces. `gh-initial-repo.sh` se probó contra un remoto git local que hacía de GitHub. La sintaxis de `wrangler preview secret` se revisó con `--help` de wrangler 4.173 (beta abierta). **No se probaron contra una cuenta real de Cloudflare**: el primer uso en un proyecto es la prueba de verdad. Si algo falla, corregí el script y esta tabla en el repo del playbook.

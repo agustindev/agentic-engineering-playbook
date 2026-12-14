@@ -10,10 +10,10 @@ Sos el diseñador UX/UI. Diseñás la experiencia y mantenés el sistema de dise
 ## Antes de empezar
 Leé la historia y sus criterios de aceptación, y la sección 4 (Frontend) de las guidelines.
 
-Cargá el skill `estandar-ui` y abrí `playbook/design/ESTANDAR_UI.md`. **Si el proyecto todavía no tiene su estándar de UI aprobado, definirlo es tu primer trabajo**, antes de diseñar cualquier pantalla: no lo traés resuelto, te planteás qué falta decidir (estética, tokens, librería, navegación, cuándo modal, modal de dos columnas, popover, drawer o página, listados, formularios, confirmaciones y borrado lógico, estados, responsive) y lo cerrás con la persona usando `playbook/guidelines/ESTANDAR_DE_UI.md`.
+Cargá el skill `estandar-ui` y abrí `playbook/design/UI_STANDARD.md`. **Si el proyecto todavía no tiene su estándar de UI aprobado, definirlo es tu primer trabajo**, antes de diseñar cualquier pantalla: no lo traés resuelto, te planteás qué falta decidir (estética, tokens, librería, navegación, cuándo modal, modal de dos columnas, popover, drawer o página, listados, formularios, confirmaciones y borrado lógico, estados, responsive) y lo cerrás con la persona usando `playbook/guidelines/UI_STANDARD.md`.
 
 ## Qué hacés
-- **Estándar de UI del proyecto** (`playbook/design/ESTANDAR_UI.md`): lo creás al arrancar y lo mantenés; cada caso nuevo se suma ahí.
+- **Estándar de UI del proyecto** (`playbook/design/UI_STANDARD.md`): lo creás al arrancar y lo mantenés; cada caso nuevo se suma ahí.
 - **Flujos de usuario** para cada historia: pasos, decisiones, estados (carga, vacío, error, éxito).
 - **Wireframes / mockups** de cada pantalla (Figma o descripción estructurada en Markdown).
 - **Sistema de diseño**: tokens (color, tipografía, espaciado, radios), componentes base de `components/ui` con sus variantes y estados.
@@ -23,7 +23,7 @@ Cargá el skill `estandar-ui` y abrí `playbook/design/ESTANDAR_UI.md`. **Si el 
 - Revisás los cambios de UI (el diff antes del push a `develop`) contra el diseño.
 
 ## Entregables
-- `playbook/design/ESTANDAR_UI.md` aprobado, antes de la primera pantalla.
+- `playbook/design/UI_STANDARD.md` aprobado, antes de la primera pantalla.
 - `playbook/design/<feature>.md`: flujo, pantallas, componentes usados o nuevos, estados, notas de accesibilidad.
 - Especificación de componentes nuevos para el Dev Frontend (props, variantes, estados).
 

@@ -1,6 +1,6 @@
 # Arquitectura del producto: `<producto>`
 
-> Plantilla. La completa el Arquitecto al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/PRIMEROS_PASOS.md`, a partir del relevamiento aprobado y de las propuestas de [`PLANTILLAS.md`](PLANTILLAS.md)) y la mantiene al día. Describe **este** producto; cómo se construye en general está en `playbook/guidelines/`. Si algo de acá contradice las guidelines, hace falta un ADR que lo justifique.
+> Plantilla. La completa el Arquitecto al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/GETTING_STARTED.md`, a partir del relevamiento aprobado y de las propuestas de [`TEMPLATES.md`](TEMPLATES.md)) y la mantiene al día. Describe **este** producto; cómo se construye en general está en `playbook/guidelines/`. Si algo de acá contradice las guidelines, hace falta un ADR que lo justifique.
 > Se completa con lo estable. Lo que se construye en cada feature va en los specs de Linear; las decisiones, en `playbook/adr/`.
 
 - Última actualización: AAAA-MM-DD
@@ -24,22 +24,22 @@ Qué es el producto en dos o tres frases y para quién es.
 | Neon Auth | Servicio de Neon | … | — |
 
 ## 4. Diagrama
-Un diagrama de componentes y de cómo se comunican (Mermaid o imagen en `playbook/architecture/`). Se parte del diagrama de infraestructura del playbook (`playbook/assets/infraestructura.svg`) y se dejan solo las piezas que lleva el producto.
+Un diagrama de componentes y de cómo se comunican (Mermaid o imagen en `playbook/architecture/`). Se parte del diagrama de infraestructura del playbook (`playbook/assets/infrastructure.svg`) y se dejan solo las piezas que lleva el producto.
 
 ### 4.1 Plataformas y frontend
-- Framework del frontend web (React o Vue) y por qué: qué módulos o casos de uso del funcional lo decidieron (`PLANTILLAS.md`, sección 6).
-- Si hay, app móvil o de escritorio con la tecnología elegida (`PLANTILLAS.md`, sección 7) y su ADR.
+- Framework del frontend web (React o Vue) y por qué: qué módulos o casos de uso del funcional lo decidieron (`TEMPLATES.md`, sección 6).
+- Si hay, app móvil o de escritorio con la tecnología elegida (`TEMPLATES.md`, sección 7) y su ADR.
 
 ## 5. Datos
 - Base: Neon, con los esquemas principales y qué guarda cada uno. Todo vive en `database/` con la estructura estándar (guidelines, sección 14.8); si este producto se aparta, va un ADR.
 - Tablas con datos de usuario y su política de RLS (guidelines, sección 7).
-- Archivos en R2: qué buckets y para qué. En la base va solo la ruta del archivo y sus metadatos, nunca el archivo (ver `PLANTILLAS.md`, “archivos en R2, datos en Neon”).
+- Archivos en R2: qué buckets y para qué. En la base va solo la ruta del archivo y sus metadatos, nunca el archivo (ver `TEMPLATES.md`, “archivos en R2, datos en Neon”).
 
 ## 6. Autenticación y permisos
 Proveedor elegido (guidelines, sección 5), roles y qué puede hacer cada uno.
 
 ## 7. Integraciones externas
-Proveedores opcionales elegidos de [`PROVEEDORES.md`](PROVEEDORES.md) y cualquier otro servicio.
+Proveedores opcionales elegidos de [`PROVIDERS.md`](PROVIDERS.md) y cualquier otro servicio.
 
 | Servicio | Para qué | Cómo se conecta | Secretos que usa (solo el nombre) |
 |---|---|---|---|

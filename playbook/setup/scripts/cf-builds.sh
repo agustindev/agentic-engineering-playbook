@@ -18,7 +18,7 @@
 #
 # Watch paths: apps/<app>/*, packages/<paquete>/* y database/* (o database-<nombre>/*) por cada paquete del monorepo
 # que la app usa, package.json y el lockfile de la raíz. Se pueden fijar a mano con worker.<app>.watch_paths=a,b,c en infra.properties.
-# Comandos que usa: ver playbook/setup/WRANGLER_Y_NEON.md.
+# Comandos que usa: ver playbook/setup/WRANGLER_AND_NEON.md.
 set -euo pipefail
 source "$(dirname "$0")/_lib.sh"
 

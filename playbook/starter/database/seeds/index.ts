@@ -6,7 +6,7 @@
 import { eq } from 'drizzle-orm'
 import { connectDb } from '../src/client.ts'
 import { cargarEnvLocal, urlDirecta } from '../src/local-env.js'
-import { tareas } from '../src/schema/tareas.ts'
+import { tareas } from '../src/schema/tasks.ts'
 import { withUser } from '../src/with-user.ts'
 
 cargarEnvLocal()

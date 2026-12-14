@@ -10,7 +10,7 @@ import { boolean, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 
 /**
  * Perfil del usuario. `must_change_password` en `true` obliga a cambiar la contraseña antes de usar la API
- * (403 `password_change_required`): lo prende la migración del admin por defecto (`npm run db:admin-inicial`) y toda
+ * (403 `password_change_required`): lo prende la migración del admin por defecto (`npm run db:initial-admin`) y toda
  * alta con contraseña inicial; lo apaga `POST /v1/auth/password/change`. Sin perfil, no hay marca.
  */
 export const userProfiles = pgTable('user_profiles', {

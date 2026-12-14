@@ -1,6 +1,6 @@
 # Definición de negocio y producto: `<producto>`
 
-> Plantilla. La completa el Product Owner al arrancar el proyecto (paso 1, relevamiento del negocio, de `playbook/setup/PRIMEROS_PASOS.md`, a partir de los documentos de negocio y producto que haya y del documento funcional [`FUNCIONAL.md`](FUNCIONAL.md), si existe) y la mantiene al día. Guarda **lo estable** del producto. Los specs de cada feature van en Linear y no se duplican acá; cada cambio de definición de producto deja además su ADR en `playbook/adr/`.
+> Plantilla. La completa el Product Owner al arrancar el proyecto (paso 1, relevamiento del negocio, de `playbook/setup/GETTING_STARTED.md`, a partir de los documentos de negocio y producto que haya y del documento funcional [`FUNCTIONAL.md`](FUNCTIONAL.md), si existe) y la mantiene al día. Guarda **lo estable** del producto. Los specs de cada feature van en Linear y no se duplican acá; cada cambio de definición de producto deja además su ADR en `playbook/adr/`.
 
 - Última actualización: AAAA-MM-DD
 - ADRs de producto relacionados: …

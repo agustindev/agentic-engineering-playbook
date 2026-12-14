@@ -13,7 +13,7 @@ import { PASSWORD_CHANGE_ROUTES, PUBLIC_ROUTES } from './public-routes.ts'
 import { accessControlRoutes } from './routes/access-control.ts'
 import { authRoutes } from './routes/auth.ts'
 import { healthRoutes } from './routes/health.ts'
-import { tareasRoutes } from './routes/tareas.ts'
+import { tareasRoutes } from './routes/tasks.ts'
 
 // Orden de montaje (guidelines, secciones 5.6 y 14.8). No cambiarlo sin revisar esas secciones:
 // 1. requestId, headers de seguridad y CORS (responde el preflight OPTIONS antes del control de sesión), límite de body.

@@ -11,7 +11,7 @@
 #
 # Pregunta antes de crear cada Worker. Si ya existe, no lo toca (salvo --deploy).
 # Anota worker.<app>.name (y .url si tiene workers.dev) en infra.properties.
-# Comandos que usa: ver playbook/setup/WRANGLER_Y_NEON.md.
+# Comandos que usa: ver playbook/setup/WRANGLER_AND_NEON.md.
 set -euo pipefail
 source "$(dirname "$0")/_lib.sh"
 

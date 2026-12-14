@@ -16,15 +16,15 @@ Agrupados por tema, con ejemplos (la lista completa sale del comando):
 
 | Tema | Qué falta confirmar (ejemplos) | Dónde |
 |---|---|---|
-| **API de Workers Builds** | Formato exacto del cuerpo de `POST /builds/workers`, de los IDs y de `path_includes`; nombres de los permisos de Hyperdrive y Queues en el formulario del token | [`CLOUDFLARE_AUTOMATIZADO.md`](playbook/setup/CLOUDFLARE_AUTOMATIZADO.md) |
+| **API de Workers Builds** | Formato exacto del cuerpo de `POST /builds/workers`, de los IDs y de `path_includes`; nombres de los permisos de Hyperdrive y Queues en el formulario del token | [`CLOUDFLARE_AUTOMATION.md`](playbook/setup/CLOUDFLARE_AUTOMATION.md) |
 | **Workers y Wrangler** | Si Workers Builds respeta el `name` de un archivo pasado con `-c`; si `keep_vars` conserva las variables del panel | [`MONOREPO_CLOUDFLARE.md`](playbook/setup/MONOREPO_CLOUDFLARE.md) |
-| **CLI de Neon** | Nombre del paquete, flags de `projects create`, `branches` y `connection-string --pooled` | [`WRANGLER_Y_NEON.md`](playbook/setup/WRANGLER_Y_NEON.md), sección 2 |
-| **Neon: base y Auth** | Lo no probado del ejemplo de base; pasar de Neon Auth a Better Auth propio; cómo se mide el tamaño de un snapshot; dev en una organización aparte en Free | [`BASE_DE_DATOS.md`](playbook/setup/BASE_DE_DATOS.md), [`ENGINEERING_GUIDELINES.md`](playbook/guidelines/ENGINEERING_GUIDELINES.md) (3.9), [`COSTOS.md`](playbook/architecture/COSTOS.md) |
-| **Linear** | Si el MCP crea vistas de workspace; si una regla de commits mueve el issue en la rama por defecto; si los archivados cuentan para el límite de 250 issues; permisos mínimos de la clave de API; el nombre de la app de GitHub; si las integraciones entran a Triage; cómo aplica la conexión GitHub ↔ Linear a cuentas personales | [`BOOTSTRAP_AGENT.md`](playbook/setup/BOOTSTRAP_AGENT.md), [`PRIMEROS_PASOS.md`](playbook/setup/PRIMEROS_PASOS.md), [`CI_CD.md`](playbook/setup/CI_CD.md), guidelines (18) |
+| **CLI de Neon** | Nombre del paquete, flags de `projects create`, `branches` y `connection-string --pooled` | [`WRANGLER_AND_NEON.md`](playbook/setup/WRANGLER_AND_NEON.md), sección 2 |
+| **Neon: base y Auth** | Lo no probado del ejemplo de base; pasar de Neon Auth a Better Auth propio; cómo se mide el tamaño de un snapshot; dev en una organización aparte en Free | [`DATABASE.md`](playbook/setup/DATABASE.md), [`ENGINEERING_GUIDELINES.md`](playbook/guidelines/ENGINEERING_GUIDELINES.md) (3.9), [`COSTS.md`](playbook/architecture/COSTS.md) |
+| **Linear** | Si el MCP crea vistas de workspace; si una regla de commits mueve el issue en la rama por defecto; si los archivados cuentan para el límite de 250 issues; permisos mínimos de la clave de API; el nombre de la app de GitHub; si las integraciones entran a Triage; cómo aplica la conexión GitHub ↔ Linear a cuentas personales | [`BOOTSTRAP_AGENT.md`](playbook/setup/BOOTSTRAP_AGENT.md), [`GETTING_STARTED.md`](playbook/setup/GETTING_STARTED.md), [`CI_CD.md`](playbook/setup/CI_CD.md), guidelines (18) |
 | **Sentry** | Si la API o el MCP crean la alerta con acción Linear; si Seer requiere plan pago | [`BOOTSTRAP_AGENT.md`](playbook/setup/BOOTSTRAP_AGENT.md), guidelines (18.4) |
 | **Seguridad perimetral** | Límites del plan gratis de WAF y de rate limiting en el borde | guidelines (6.1) |
-| **Costos** | Precio del dominio según la extensión; cupo mensual de builds de Workers Builds; precio de GitHub Team; límites de Cron Triggers por plan | [`COSTOS.md`](playbook/architecture/COSTOS.md) |
-| **Proveedores y Notion** | Usar OpenRouter detrás de AI Gateway; cómo se transfiere la propiedad de un workspace de Notion | [`PROVEEDORES.md`](playbook/architecture/PROVEEDORES.md), guidelines (12.1) |
+| **Costos** | Precio del dominio según la extensión; cupo mensual de builds de Workers Builds; precio de GitHub Team; límites de Cron Triggers por plan | [`COSTS.md`](playbook/architecture/COSTS.md) |
+| **Proveedores y Notion** | Usar OpenRouter detrás de AI Gateway; cómo se transfiere la propiedad de un workspace de Notion | [`PROVIDERS.md`](playbook/architecture/PROVIDERS.md), guidelines (12.1) |
 
 **Cómo tomarlo:** elegí un tema, confirmalo en la documentación oficial o, mejor, en un proyecto real, sacá la marca y contá en el PR cómo lo confirmaste.
 
@@ -35,7 +35,7 @@ Vienen de la sección 19 de [`ENGINEERING_GUIDELINES.md`](playbook/guidelines/EN
 | Pendiente | Por qué importa |
 |---|---|
 | Límites exactos de Cron Triggers por plan | Define cuándo un proyecto con muchos crons pasa a Workers Paid. |
-| Plan y costos de Neon a la escala esperada | Neon es el costo que más crece con los usuarios; la tabla de `COSTOS.md` es una proyección. |
+| Plan y costos de Neon a la escala esperada | Neon es el costo que más crece con los usuarios; la tabla de `COSTS.md` es una proyección. |
 | React o Vue como default | Hoy se elige por proyecto; un default haría el starter y los skills más precisos. |
 | Límites de minutos de GitHub Actions y de builds de Cloudflare por plan | Un CI pesado puede dejar de ser gratis sin aviso. |
 | Monorepo o repos separados, y patrón de CI/CD, por proyecto | El playbook asume monorepo; falta guía para el caso de repos separados. |

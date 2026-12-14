@@ -5,11 +5,11 @@ description: Estándar de UI del proyecto. Usar antes de diseñar o construir cu
 
 # Estándar de UI
 
-Lo cargan el Diseñador UX/UI y el Dev Frontend. La guía completa está en `playbook/guidelines/ESTANDAR_DE_UI.md` (sección 4.6 de las guidelines).
+Lo cargan el Diseñador UX/UI y el Dev Frontend. La guía completa está en `playbook/guidelines/UI_STANDARD.md` (sección 4.6 de las guidelines).
 
 ## Primero: ¿el proyecto tiene su estándar?
 
-Abrí `playbook/design/ESTANDAR_UI.md`.
+Abrí `playbook/design/UI_STANDARD.md`.
 
 - **No existe o está en borrador:** no se construyen pantallas todavía. Avisá que falta y que es lo primero (issue "Estándar de UI", `rol:ux` y `rol:front`).
   - Si sos **UX/UI**: creálo desde la plantilla (sección 6 de la guía) y recorré con la persona la checklist de la sección 3, presentando las opciones de la sección 4 con su criterio y tu recomendación para este producto. No cierres decisiones de estética ni de navegación sin la persona.

@@ -4,7 +4,7 @@
 
 ## Arranque guiado
 
-Si la persona dice **iniciar** (o `/iniciar`, `start`, `/start`, `init`, “arrancar el proyecto”, “seguir con el setup”, “dónde quedamos”), cargá el skill `iniciar` y seguí `playbook/setup/ARRANQUE_GUIADO.md`: la llevás de a un paso por vez, verificás cada uno y dejás registro en `SETUP_STATUS.md`, en la raíz del repo. Si dice “modo rápido” o “probar”, es el modo rápido de la sección 1 de ese archivo. Conversá en el idioma de la persona.
+Si la persona dice **iniciar** (o `/iniciar`, `start`, `/start`, `init`, “arrancar el proyecto”, “seguir con el setup”, “dónde quedamos”), cargá el skill `iniciar` y seguí `playbook/setup/GUIDED_SETUP.md`: la llevás de a un paso por vez, verificás cada uno y dejás registro en `SETUP_STATUS.md`, en la raíz del repo. Si dice “modo rápido” o “probar”, es el modo rápido de la sección 1 de ese archivo. Conversá en el idioma de la persona.
 
 Si dice **actualizar el playbook**, cargá el skill `actualizar-playbook` (sección 7 del mismo archivo).
 

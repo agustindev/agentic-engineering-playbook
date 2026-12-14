@@ -9,6 +9,6 @@ Base de datos del producto: Drizzle + `pg` sobre Neon (Postgres). Detalle para a
 | `npm run db:migrate`              | aplica las migraciones pendientes (local: la rama de `.env.local`) |
 | `npm run db:check`                | revisa que las migraciones sean coherentes                         |
 | `npm run db:seed`                 | carga datos de prueba (nunca contra production)                    |
-| `npm run db:admin-inicial`        | la migración del admin por defecto (una vez; la corre la persona)  |
+| `npm run db:initial-admin`        | la migración del admin por defecto (una vez; la corre la persona)  |
 | `npm run db:studio`               | explorar la base de dev                                            |
 | `npm test`                        | migraciones, RLS y admin por defecto contra PGlite, sin red        |

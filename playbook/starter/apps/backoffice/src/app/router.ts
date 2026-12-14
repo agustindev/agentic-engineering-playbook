@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { authRoutes } from '@/features/auth'
-import { tareasRoutes } from '@/features/tareas'
+import { tareasRoutes } from '@/features/tasks'
 import { onPasswordChangeRequired, onSessionExpired } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 

@@ -5,7 +5,7 @@
 # Uso: playbook/setup/scripts/cf-check.sh
 # El token sale del entorno o de .env.local (ignorado por git); la cuenta, de infra.properties
 # (cloudflare.account_id) o del entorno. Anota en infra.properties el nombre de la cuenta y el subdominio workers.dev.
-# Comandos que usa: ver playbook/setup/WRANGLER_Y_NEON.md.
+# Comandos que usa: ver playbook/setup/WRANGLER_AND_NEON.md.
 set -euo pipefail
 source "$(dirname "$0")/_lib.sh"
 
@@ -27,7 +27,7 @@ elif cf_api GET "/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify" >/dev/null 2>&1
   ok "Token activo (token de cuenta)."
   warn "La API de Workers Builds solo acepta tokens de usuario: cf-builds.sh va a fallar con este token."
 else
-  die "El token no es válido o está vencido. Creá uno nuevo (CLOUDFLARE_AUTOMATIZADO.md §3)."
+  die "El token no es válido o está vencido. Creá uno nuevo (CLOUDFLARE_AUTOMATION.md §3)."
 fi
 
 # 2. El token ve la cuenta del proyecto.

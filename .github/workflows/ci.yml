@@ -29,7 +29,7 @@ jobs:
           find playbook/setup .claude/hooks tests -name '*.sh' ! -name upload-preview.sh -print0 \
             | xargs -0 shellcheck -S warning -x -s bash
       - name: Scripts sh (husky y upload-preview.sh)
-        run: shellcheck -S warning -s sh .husky/pre-commit .husky/pre-push playbook/setup/plantillas/scripts/upload-preview.sh
+        run: shellcheck -S warning -s sh .husky/pre-commit .husky/pre-push playbook/setup/templates/scripts/upload-preview.sh
 
   # Lo que corre en macOS tiene que andar con el bash 3.2 que trae el sistema.
   bash-macos:
@@ -41,9 +41,9 @@ jobs:
           /bin/bash --version | head -n1
           find playbook/setup .claude/hooks tests -name '*.sh' ! -name upload-preview.sh -print0 \
             | xargs -0 -n1 /bin/bash -n
-          for f in .husky/pre-commit .husky/pre-push playbook/setup/plantillas/scripts/upload-preview.sh; do /bin/sh -n "$f"; done
-      - name: Pruebas del hook bloquear-no-verify (bash 3.2)
-        run: /bin/bash tests/hooks/bloquear-no-verify.test.sh
+          for f in .husky/pre-commit .husky/pre-push playbook/setup/templates/scripts/upload-preview.sh; do /bin/sh -n "$f"; done
+      - name: Pruebas del hook block-no-verify (bash 3.2)
+        run: /bin/bash tests/hooks/block-no-verify.test.sh
 
   actionlint:
     runs-on: ubuntu-latest
@@ -52,7 +52,7 @@ jobs:
       - name: actionlint 1.7.12 (plantillas y este workflow)
         run: |
           curl -sSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz | tar -xz actionlint
-          ./actionlint -color playbook/setup/plantillas/.github/workflows/*.yml .github/workflows/*.yml
+          ./actionlint -color playbook/setup/templates/.github/workflows/*.yml .github/workflows/*.yml
 
   node:
     runs-on: ubuntu-latest
@@ -68,7 +68,7 @@ jobs:
           for f in .claude/settings.json .mcp.json; do
             node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$f" && echo "$f OK"
           done
-      - name: Pruebas del hook bloquear-no-verify (Linux, con node y con jq)
-        run: bash tests/hooks/bloquear-no-verify.test.sh
+      - name: Pruebas del hook block-no-verify (Linux, con node y con jq)
+        run: bash tests/hooks/block-no-verify.test.sh
       - name: Links relativos de los markdown
         run: node tests/links.mjs

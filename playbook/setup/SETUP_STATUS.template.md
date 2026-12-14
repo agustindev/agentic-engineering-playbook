@@ -1,12 +1,12 @@
 # Estado del setup
 
-> Registro del arranque guiado. Lo mantiene el agente cada vez que la persona dice **iniciar** (ver `playbook/setup/ARRANQUE_GUIADO.md`, sección 2).
+> Registro del arranque guiado. Lo mantiene el agente cada vez que la persona dice **iniciar** (ver `playbook/setup/GUIDED_SETUP.md`, sección 2).
 > **Nunca** van acá claves, tokens, contraseñas, connection strings ni datos personales: solo nombres e IDs públicos.
 
 - **Proyecto:** <nombre>
 - **URL del playbook:** https://github.com/beaglecoder/agentic-engineering-playbook (o la del fork del que salió la copia)
 - **Versión del playbook:** <vN> · <commit> (AAAA-MM-DD)
-- **Modo:** completo (o “rápido”, ver `ARRANQUE_GUIADO.md`, sección 1)
+- **Modo:** completo (o “rápido”, ver `GUIDED_SETUP.md`, sección 1)
 - **Última actualización:** AAAA-MM-DD
 
 ## Datos del proyecto
@@ -50,7 +50,7 @@ Estados: `pendiente` · `en curso` · `esperando a la persona` · `hecho` · `he
 | 3.3 | Playbook en el repo, historial propio y remoto | agente | pendiente | | |
 | 3.4 | Monorepo desde el starter | agente | pendiente | | |
 | 3.4.1 | Paquete de la base `database/` | agente | pendiente | | |
-| 3.4.2 | Admin por defecto: migración con el hash de la contraseña inicial (`npm run db:admin-inicial`, lo corre la persona) | persona | pendiente | | |
+| 3.4.2 | Admin por defecto: migración con el hash de la contraseña inicial (`npm run db:initial-admin`, lo corre la persona) | persona | pendiente | | |
 | 3.5 | Ramas `develop` (por defecto) y `main`, y nada más; solo merge commit | agente | pendiente | | |
 | 3.6 | Environments `dev` y `prod`; `prod` solo desde `main` | los dos | pendiente | | |
 | 3.7 | App de GitHub de Claude con acceso al repo | persona | pendiente | | |

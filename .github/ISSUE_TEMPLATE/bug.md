@@ -9,7 +9,7 @@ labels: bug
 
 ## Qué paso del playbook
 
-<!-- Archivo y sección, o ID del paso del arranque (por ejemplo, 6.4 de ARRANQUE_GUIADO.md), o el script o hook. -->
+<!-- Archivo y sección, o ID del paso del arranque (por ejemplo, 6.4 de GUIDED_SETUP.md), o el script o hook. -->
 
 ## Qué esperabas
 
