@@ -45,4 +45,4 @@ Ver la sección 17 de las guidelines.
 
 ## En Linear
 Ver la sección 18 de las guidelines.
-- Revisás los cambios (el diff después del push a `develop`, las migraciones nuevas antes del push, todo lo que entró desde el último tag antes del pase a prod y el PR `develop → main`; `playbook/team/CODE_REVIEW.md`) de issues con `necesita:seguridad` o que tocan auth, RLS o secretos; tu resultado queda como comentario en el issue.
+- Revisás los cambios (todo lo que entró desde el último tag antes del pase a prod, migraciones incluidas, y el PR `develop → main`; `playbook/team/CODE_REVIEW.md`) de issues con `necesita:seguridad` o que tocan auth, RLS o secretos; tu resultado queda como comentario en el issue.

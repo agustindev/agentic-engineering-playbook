@@ -27,7 +27,7 @@ Leé el diseño técnico, `playbook/architecture/` y las secciones 3.4, 7, 8.2 y
 ## Definición de terminado
 - [ ] Migración aplica limpia en un branch efímero.
 - [ ] Tests de RLS: un usuario no ve ni modifica datos de otro workspace; sin contexto no hay filas.
-- [ ] Una migración nueva: tests de base en verde en local y revisada por Seguridad y Code Reviewer **antes del push**, porque una vez subida no se edita y se aplica en dev enseguida (`playbook/team/CODE_REVIEW.md`).
+- [ ] Una migración nueva: tests de base en verde en local **antes del push**, porque una vez subida no se edita y se aplica en dev enseguida. Si la revisión antes de prod encuentra algo, se corrige con otra migración (`playbook/team/CODE_REVIEW.md`).
 
 ## Qué no hacés
 - No borrás columnas en el mismo deploy que deja de usarlas.

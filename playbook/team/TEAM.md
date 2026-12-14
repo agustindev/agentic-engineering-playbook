@@ -43,7 +43,7 @@ Devs (front / back / datos) ──► código + tests + docs en commits locales 
 Checks locales (lint, typecheck y tests de lo tocado; una migración nueva, además, tests de base y revisión de Datos y Seguridad)
       │
       ▼
-Push a develop ──► CI + deploy automático a dev; revisor en segundo plano (ver CODE_REVIEW.md) [En revisión]
+Push a develop ──► CI + deploy automático a dev (el code review va todo junto antes de prod, ver CODE_REVIEW.md) [En revisión]
       │
       ▼
 Sin bloqueantes (o arreglados en el commit siguiente) ──► QA verifica criterios en dev [En QA]
@@ -74,7 +74,7 @@ Revisión de todo lo que entró desde el último tag ──► npm run release �
 
 | Caso | Qué se reparte | Condición |
 |---|---|---|
-| **Revisión** (siempre) | Después del push, un subagente revisor en segundo plano con los roles que correspondan; en una migración nueva y antes del pase a prod, un subagente por revisor ([`CODE_REVIEW.md`](CODE_REVIEW.md)) | Ninguna: la revisión siempre es de otro agente, porque nadie revisa lo que acaba de hacer |
+| **Revisión** (siempre) | Una sola vez, antes del pase a prod: un subagente por revisor sobre todo lo que entró desde el último tag ([`CODE_REVIEW.md`](CODE_REVIEW.md)) | Ninguna: la revisión siempre es de otro agente, porque nadie revisa lo que acaba de hacer |
 | **Piezas independientes de un mismo trabajo** | Por ejemplo, backend y frontend de una feature, o dos módulos que no se tocan | El contrato entre las piezas ya está escrito y aprobado antes de repartir (OpenAPI, esquema, diseño) y cada pieza tiene sus propios archivos |
 | **Investigación que no bloquea** | Relevar documentación, un inventario del repo, comparar opciones | El resultado es un informe; no cambia código |
 
@@ -84,7 +84,7 @@ Revisión de todo lo que entró desde el último tag ──► npm run release �
 2. **Escribe un encargo por subagente.** Cada encargo dice el rol y el skill que carga, el issue y el spec, qué archivos o carpetas puede tocar y cuáles no, qué tiene que devolver y cómo se verifica.
 3. **Lanza los subagentes juntos y espera.** No hace él mismo el trabajo que delegó, ni le pide a un subagente lo que depende de otro.
 4. **Los subagentes no cierran nada.** No commitean, no pushean ni mueven estados en Linear: devuelven el cambio y un resumen.
-5. **Integra y verifica.** Junta los cambios, corre lint, typecheck y los tests de lo que se tocó, pushea y lanza la revisión en segundo plano.
+5. **Integra y verifica.** Junta los cambios, corre lint, typecheck y los tests de lo que se tocó y pushea. La revisión va todo junto antes del pase a prod.
 6. **Registra.** El comentario de cierre y el tiempo en Linear los deja el coordinador, con lo que hizo cada subagente.
 
 Pocos a la vez: dos a cuatro subagentes alcanzan. Cada uno cuesta contexto y tokens, y más agentes no hacen mejor un trabajo que no es independiente.
