@@ -273,10 +273,10 @@ Con todo lo anterior listo, se prueba el circuito completo una vez:
 - [ ] **Spec:** el agente PO (y el Arquitecto si toca estructura) escribe el spec y lo sube como documento de Linear, vinculado al issue en **En refinamiento**.
 - [ ] **Aprobación:** leerlo, comentar si hace falta y moverlo a **Listo**.
 - [ ] **Implementación:** un agente toma el issue y lo implementa en `develop`, con commits que nombran su ID.
-- [ ] **Review:** checks locales en verde y code review del diff por un rol distinto; el issue pasa a **En revisión**.
-- [ ] **Dev:** push a `develop`, CI en verde, Cloudflare publica dev, el issue pasa a **En QA** y QA verifica.
+- [ ] **Dev y review:** checks locales en verde, push a `develop` y el issue pasa a **En revisión**; un rol distinto revisa el diff en segundo plano, mientras el CI corre y Cloudflare publica dev.
+- [ ] **QA:** con el CI en verde y la revisión sin bloqueantes, el issue pasa a **En QA** y QA verifica.
 - [ ] **Aceptación:** el PO acepta con un comentario (el issue sigue en **En QA**); el agente dejó su comentario de cierre (commits, resumen, modelo y, si se registra, tiempo).
-- [ ] **Prod:** `npm run release` abre el PR `develop → main` con `v1.0.0`; `release-checks` en verde; la persona mergea (merge commit); `release` migra prod, crea el tag `v1.0.0` y el Release, y verifica prod. `/health` de prod dice `1.0.0` y el issue pasa solo a **Hecho**.
+- [ ] **Prod:** los revisores revisan todo lo que entró (sin tag todavía, toda la historia) y se arregla lo bloqueante; `npm run release` abre el PR `develop → main` con `v1.0.0`; `release-checks` en verde; la persona mergea (merge commit); `release` migra prod, crea el tag `v1.0.0` y el Release, y verifica prod. `/health` de prod dice `1.0.0` y el issue pasa solo a **Hecho**.
 - [ ] **Error de prueba:** un error forzado en prod llega de Sentry a Linear, y al completarlo en Linear se resuelve en Sentry.
 - [ ] **Admin por defecto:** entrar al backoffice de prod con el admin y la contraseña inicial; la app pide cambiarla antes de seguir. Lo mismo en dev, si no se hizo antes.
 - [ ] **Docs:** si el cambio es visible para el usuario y hay documentación pública, su página quedó publicada.

@@ -1,17 +1,17 @@
 # Code Review
 
-**Ningún cambio llega a `main` sin la revisión de al menos un rol distinto al autor.** Como a `develop` se sube sin PR (guidelines, sección 8.1), la revisión se hace sobre el diff de los commits locales y el resultado queda en el issue. El autor no puede aprobar su propio cambio. Cuándo se revisa depende del riesgo del cambio (abajo). El PR `develop → main` se revisa entero antes de que la persona lo mergee.
+**Ningún cambio llega a `main` sin la revisión de al menos un rol distinto al autor.** Como a `develop` se sube sin PR (guidelines, sección 8.1), la revisión se hace sobre el diff de los commits y el resultado queda en el issue. El autor no puede aprobar su propio cambio. En dev se revisa después del push, salvo lo que no se puede deshacer (abajo). Antes del pase a prod se revisa todo junto, y el PR `develop → main` se revisa entero antes de que la persona lo mergee.
 
-## Cuándo se revisa: antes del push o agrupada
+## Cuándo se revisa: después del push a dev, todo junto antes de prod
+
+Dev es para probar rápido: lo que frena el push es lo que no se puede deshacer, no la revisión.
 
 | El cambio | Cuándo se revisa |
 |---|---|
-| Código de la app (salvo los arreglos de la fila de abajo); migraciones y datos; auth, permisos, archivos y secretos; CI/CD, hooks, `wrangler.jsonc` e infraestructura; UI y todo lo que ve el usuario; documentos que definen reglas o instrucciones para agentes (`AGENTS.md`, `CLAUDE.md`, las guidelines, `playbook/team/`, `.claude/`, los ADR); tests que se borran, se saltean (`skip`) o se aflojan, y la configuración de los tests | **Antes del push**, con los revisores de la tabla de abajo |
-| Docs que no definen reglas (README, guías de uso, comentarios, el changelog); tests nuevos o más estrictos, sin tocar el código de la app; arreglos de una o dos líneas sin cambio de comportamiento ni de lo que ve el usuario (un tipeo en un comentario, un nombre interno) | **Agrupada, antes del pase a prod**: el commit lleva al final la línea `Revisión: agrupada` |
+| **Migraciones nuevas** (`database/migrations`): una vez subidas no se editan y `migrate.yml` las aplica en dev enseguida | **Antes del push:** Dev de Datos y Revisor de Seguridad, con los tests de base corridos en local (`TEST_DATABASE_URL=… npm test -w @<scope>/api`) |
+| Todo lo demás: código, UI, auth y permisos, CI, documentos y tests | **Después del push:** un solo subagente revisor en segundo plano, con los roles de la tabla de abajo que correspondan. Lo bloqueante se arregla en el commit siguiente, antes de seguir con otra cosa |
 
-Si un cambio toca algo de la primera fila, va antes del push aunque sea de una línea. Ante la duda, antes del push. Revisar cada cambio chico por separado frena el push más de lo que aporta; agruparlos mantiene la revisión de otro rol sin frenar.
-
-**La revisión agrupada:** antes de `npm run release`, el autor lanza un subagente Code Reviewer, y los revisores de la tabla de abajo que correspondan, con todos los commits marcados desde el último tag: `git log -p --grep "Revisión: agrupada" <último tag>..HEAD` (sin tag todavía, toda la historia). El revisor verifica también que cada commit admitía ir agrupado: si no, es bloqueante. Lo bloqueante se arregla antes de abrir el PR, y el resultado queda en el PR `develop → main`.
+**Antes del pase a prod, siempre:** antes de `npm run release`, los revisores que correspondan revisan juntos todo lo que entró desde el último tag (`git log -p <último tag>..HEAD`; sin tag todavía, toda la historia). Lo bloqueante se arregla antes de abrir el PR `develop → main`, y el resultado queda en el PR. Prod no pierde ningún control: `release-checks` corre todo de cero, las migraciones de prod las aplica el CI y `release` verifica prod.
 
 ## Revisores obligatorios según lo que toca el cambio
 
@@ -27,11 +27,11 @@ Si un cambio toca algo de la primera fila, va antes del push aunque sea de una l
 
 ## Cómo se corre la revisión
 
-Cada revisor es un rol con su skill (`.claude/skills/<rol>/SKILL.md`). Para que la revisión sea de alguien distinto al autor y vaya rápido, el autor lanza **un subagente por revisor obligatorio**, en paralelo, con la herramienta Agent:
+Cada revisor es un rol con su skill (`.claude/skills/<rol>/SKILL.md`). Para que la revisión sea de alguien distinto al autor y no frene, el autor lanza **un subagente revisor** con la herramienta Agent, en segundo plano, y sigue trabajando:
 
-1. Arma el diff de lo que va a pushear: `git diff origin/develop...HEAD` (y el issue con su spec).
-2. Lanza un subagente por cada revisor de la tabla de arriba: cada uno carga el SKILL.md de su rol, recibe el diff y el issue, y devuelve hallazgos `bloqueante` o `sugerencia`, o “aprobado”.
-3. Corrige los bloqueantes, vuelve a pedir la revisión de lo que cambió y deja el resultado de cada revisor en el issue.
+1. Arma el diff de lo que pusheó: `git diff <commit anterior al push>..HEAD` (y el issue con su spec).
+2. El subagente carga el SKILL.md de cada rol de la tabla de arriba que corresponda (siempre Code Reviewer; Seguridad si toca auth, permisos o datos; y así) y devuelve hallazgos `bloqueante` o `sugerencia`, o “aprobado”. En las migraciones nuevas y en el pase a prod, un subagente por revisor, en paralelo.
+3. El autor arregla los bloqueantes en el commit siguiente y deja el resultado en el issue.
 
 Si el agente no tiene subagentes, cada revisión se hace en una sesión aparte con el skill del revisor cargado. La persona puede pedir una revisión humana además de esta.
 
@@ -52,6 +52,7 @@ Si el agente no tiene subagentes, cada revisión se hace en una sesión aparte c
 - [ ] Respeta estructura de carpetas, nombres y capas (lógica en `core`, handlers finos, componentes sin fetch).
 - [ ] En UI: sigue el estándar de UI del proyecto (`playbook/design/UI_STANDARD.md`, guidelines 4.6) y usa los patrones compuestos que existen en vez de reimplementarlos.
 - [ ] Un router por recurso en `apps/api` (y Worker propio solo para crons, colas, webhooks o lo pesado), validación con zod, formato de error estándar.
+- [ ] Listados con el patrón de las guidelines (3.1 y 4.7): cursor opaco y helper compartido, resumen en la lista y detalle por `GET /:id`, `useInfiniteList`, y selectores con buscador, sin `<select>` nativo.
 
 **Seguridad**
 - [ ] Rutas nuevas cubiertas por el control de sesión (patrón 5.6; sin sumarlas a la lista de rutas públicas salvo justificación); acceso a datos por `withUser` y conexión por el módulo compartido de la base (14.8), sin credenciales en el código.
@@ -70,6 +71,6 @@ Si el agente no tiene subagentes, cada revisión se hace en una sesión aparte c
 
 ## Resultado
 
-- **Aprobado**: se puede pushear a `develop` cuando todos los revisores obligatorios aprobaron.
+- **Aprobado**: en dev, el issue pasa a En QA; en una migración nueva, recién ahí se pushea; en el pase a prod, recién ahí se abre el PR `develop → main`.
 - **Cambios pedidos**: comentarios concretos, con referencia a la sección de las guidelines.
 - Cada comentario se marca como `bloqueante` o `sugerencia`.

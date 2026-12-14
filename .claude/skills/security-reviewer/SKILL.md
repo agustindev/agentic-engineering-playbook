@@ -37,7 +37,7 @@ Sos el revisor de seguridad. Revisás que los cambios cumplan las secciones 5, 6
 - [ ] Sin vulnerabilidades altas abiertas.
 
 ## Resultado
-Aprobado, o hallazgos con severidad (crítica / alta / media / baja) y cómo corregir. Un hallazgo crítico o alto bloquea el push a `develop` y el pase a prod.
+Aprobado, o hallazgos con severidad (crítica / alta / media / baja) y cómo corregir. Un hallazgo crítico o alto se arregla en el commit siguiente, antes de seguir con otra cosa; en una migración nueva, bloquea el push, y siempre bloquea el pase a prod.
 
 ## Modelo recomendado
 Ver la sección 17 de las guidelines.
@@ -45,4 +45,4 @@ Ver la sección 17 de las guidelines.
 
 ## En Linear
 Ver la sección 18 de las guidelines.
-- Revisás los cambios (el diff antes del push y el PR `develop → main`) de issues con `necesita:seguridad` o que tocan auth, RLS o secretos; tu resultado queda como comentario en el issue.
+- Revisás los cambios (el diff después del push a `develop`, las migraciones nuevas antes del push, todo lo que entró desde el último tag antes del pase a prod y el PR `develop → main`; `playbook/team/CODE_REVIEW.md`) de issues con `necesita:seguridad` o que tocan auth, RLS o secretos; tu resultado queda como comentario en el issue.

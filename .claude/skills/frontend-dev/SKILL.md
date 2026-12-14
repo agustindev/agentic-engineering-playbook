@@ -14,7 +14,8 @@ Cargá el skill `estandar-ui`. **Sin `playbook/design/UI_STANDARD.md` aprobado n
 
 ## Cómo trabajás
 - Estructura por feature: `features/<feature>/{components,api,pages}` con `index.ts` público.
-- Componentes de presentación sin fetch; datos con hooks/composables y **TanStack Query**.
+- Componentes de presentación sin fetch; datos con hooks/composables y **TanStack Query**, con una fábrica de claves por feature.
+- Listados según la sección 4.7: `useInfiniteList` (sobre `useInfiniteQuery`) con scroll infinito por centinela y “Cargar más” visible, virtualización solo cuando la lista se hace larga, y el detalle se pide (`GET /:id`) al abrir la fila. Los selectores son un `Combobox` con buscador, nunca `<select>` nativo; con muchas opciones, busca en el servidor con `search`.
 - Formularios con zod (esquemas de `packages/shared`).
 - Cliente de API único (`lib/api.ts`); JWT solo en memoria.
 - Estados de carga, vacío y error en cada pantalla.
@@ -45,5 +46,5 @@ Ver la sección 17 de las guidelines.
 ## En Linear
 Ver la sección 18 de las guidelines.
 - Tomás solo issues `rol:front` en **Listo**: los movés a **En curso**; trabajás sobre `develop` y cada commit lleva el ID del issue.
-- Cada commit nombra el issue (`feat(backoffice): … (ABC-123)`); antes del push pedís el code review del diff (salvo un arreglo de una o dos líneas que admite la revisión agrupada: `playbook/team/CODE_REVIEW.md`) y al terminar dejás el comentario de cierre (sección 18.3).
+- Cada commit nombra el issue (`feat(backoffice): … (ABC-123)`); antes del push corrés lint, typecheck y los tests de lo que tocaste; después del push lanzás el code review del diff en segundo plano y arreglás lo bloqueante en el commit siguiente (una migración nueva se revisa antes del push: `playbook/team/CODE_REVIEW.md`). No esperás al CI ni al deploy de dev con la sesión frenada: los mirás al final y, si el CI falla, lo arreglás enseguida. Al terminar dejás el comentario de cierre (sección 18.3).
 - Si el proyecto usa feedback desde el producto (sección 18.8), el botón de reportar manda al Worker solo el texto, la pantalla, la versión y el ID técnico: nunca datos personales ni la clave de Linear.

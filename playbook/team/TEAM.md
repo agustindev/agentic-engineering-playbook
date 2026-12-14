@@ -40,16 +40,19 @@ Aprobación humana del spec ──► [Listo]
 Devs (front / back / datos) ──► código + tests + docs en commits locales sobre develop, con su ID [En curso]
       │
       ▼
-Checks locales (hooks) + code review del diff (ver CODE_REVIEW.md) ──► Code Reviewer + revisores obligatorios [En revisión]
+Checks locales (lint, typecheck y tests de lo tocado; una migración nueva, además, tests de base y revisión de Datos y Seguridad)
       │
       ▼
-Push a develop ──► CI + deploy automático a dev ──► QA verifica criterios [En QA]
+Push a develop ──► CI + deploy automático a dev; revisor en segundo plano (ver CODE_REVIEW.md) [En revisión]
+      │
+      ▼
+Sin bloqueantes (o arreglados en el commit siguiente) ──► QA verifica criterios en dev [En QA]
       │
       ▼
 PO acepta en dev (comentario de aceptación; sigue En QA)
       │
       ▼
-npm run release ──► PR develop → main (la persona mergea) ──► prod vX.Y.Z [Hecho] ──► DevOps monitorea (Sentry → Linear)
+Revisión de todo lo que entró desde el último tag ──► npm run release ──► PR develop → main (la persona mergea) ──► prod vX.Y.Z [Hecho] ──► DevOps monitorea (Sentry → Linear)
 ```
 
 ## Reglas
@@ -71,7 +74,7 @@ npm run release ──► PR develop → main (la persona mergea) ──► prod
 
 | Caso | Qué se reparte | Condición |
 |---|---|---|
-| **Revisión** (siempre) | Un subagente por revisor obligatorio: Code Reviewer, Seguridad, Datos, UX/UI, QA, según lo que toca el cambio ([`CODE_REVIEW.md`](CODE_REVIEW.md)) | Ninguna: la revisión siempre es de otro agente, porque nadie revisa lo que acaba de hacer |
+| **Revisión** (siempre) | Después del push, un subagente revisor en segundo plano con los roles que correspondan; en una migración nueva y antes del pase a prod, un subagente por revisor ([`CODE_REVIEW.md`](CODE_REVIEW.md)) | Ninguna: la revisión siempre es de otro agente, porque nadie revisa lo que acaba de hacer |
 | **Piezas independientes de un mismo trabajo** | Por ejemplo, backend y frontend de una feature, o dos módulos que no se tocan | El contrato entre las piezas ya está escrito y aprobado antes de repartir (OpenAPI, esquema, diseño) y cada pieza tiene sus propios archivos |
 | **Investigación que no bloquea** | Relevar documentación, un inventario del repo, comparar opciones | El resultado es un informe; no cambia código |
 
@@ -81,9 +84,13 @@ npm run release ──► PR develop → main (la persona mergea) ──► prod
 2. **Escribe un encargo por subagente.** Cada encargo dice el rol y el skill que carga, el issue y el spec, qué archivos o carpetas puede tocar y cuáles no, qué tiene que devolver y cómo se verifica.
 3. **Lanza los subagentes juntos y espera.** No hace él mismo el trabajo que delegó, ni le pide a un subagente lo que depende de otro.
 4. **Los subagentes no cierran nada.** No commitean, no pushean ni mueven estados en Linear: devuelven el cambio y un resumen.
-5. **Integra y verifica.** Junta los cambios, corre lint, typecheck y tests, y lanza la revisión (que es otro reparto en paralelo).
+5. **Integra y verifica.** Junta los cambios, corre lint, typecheck y los tests de lo que se tocó, pushea y lanza la revisión en segundo plano.
 6. **Registra.** El comentario de cierre y el tiempo en Linear los deja el coordinador, con lo que hizo cada subagente.
 
 Pocos a la vez: dos a cuatro subagentes alcanzan. Cada uno cuesta contexto y tokens, y más agentes no hacen mejor un trabajo que no es independiente.
 
-**Cuándo no se reparte:** las piezas dependen una de otra en secuencia, el contrato todavía se está decidiendo, o el trabajo es chico. Si el agente lleva dos intentos fallidos con el mismo enfoque, la respuesta no es sumar agentes: se vuelve a la fase de definición (UX/UI o Arquitecto dejan escrita la decisión) y se sube el nivel del modelo (sección 17 de las guidelines).
+**Los cambios chicos y medianos los hace el agente principal, sin subagentes.** Cada subagente cuesta minutos de arranque, contexto y la integración de lo que devuelve: para un cambio chico o mediano eso tarda más que hacerlo. Los subagentes en paralelo quedan para trabajo de verdad grande e independiente, con un encargo acotado: no corren la suite completa ni escriben documentación que nadie pidió.
+
+**Sin extras por defecto.** Si el pedido es simple, se hace lo pedido: nada de virtualización, guías ni tests exhaustivos que nadie pidió. Lo que falte se propone en una línea al cerrar.
+
+**Cuándo no se reparte:** las piezas dependen una de otra en secuencia, el contrato todavía se está decidiendo, o el trabajo es chico o mediano. Si el agente lleva dos intentos fallidos con el mismo enfoque, la respuesta no es sumar agentes: se vuelve a la fase de definición (UX/UI o Arquitecto dejan escrita la decisión) y se sube el nivel del modelo (sección 17 de las guidelines).

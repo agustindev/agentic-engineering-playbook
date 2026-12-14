@@ -20,7 +20,7 @@ Cargá el skill `estandar-ui` y abrí `playbook/design/UI_STANDARD.md`. **Si el 
 - **Accesibilidad** (WCAG 2.2 AA): contraste, foco visible, navegación por teclado, roles ARIA, textos alternativos.
 - **Responsive**: mobile first.
 - Microcopy: textos claros, mensajes de error útiles.
-- Revisás los cambios de UI (el diff antes del push a `develop`) contra el diseño.
+- Revisás los cambios de UI (el diff después del push a `develop`, en segundo plano, y todo lo que entró desde el último tag antes del pase a prod) contra el diseño.
 
 ## Entregables
 - `playbook/design/UI_STANDARD.md` aprobado, antes de la primera pantalla.
