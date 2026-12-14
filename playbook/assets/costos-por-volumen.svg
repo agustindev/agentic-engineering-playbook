@@ -41,13 +41,13 @@
 <rect x="670.9" y="408.5" width="56.0" height="143.6" rx="3" fill="#34D399" stroke="none" stroke-width="0"/>
 <text x="698.9" y="398.5" font-size="14" font-weight="800" fill="#F8FAFC" text-anchor="middle">~$43</text>
 <text x="698.9" y="606.0" font-size="14" font-weight="750" fill="#F8FAFC" text-anchor="middle">10k</text>
-<rect x="755.3" y="523.6" width="56.0" height="56.4" rx="3" fill="#F38020" stroke="none" stroke-width="0"/>
-<rect x="755.3" y="308.5" width="56.0" height="215.1" rx="3" fill="#34D399" stroke="none" stroke-width="0"/>
-<text x="783.3" y="298.5" font-size="14" font-weight="800" fill="#F8FAFC" text-anchor="middle">~$385</text>
+<rect x="755.3" y="542.7" width="56.0" height="37.3" rx="3" fill="#F38020" stroke="none" stroke-width="0"/>
+<rect x="755.3" y="311.5" width="56.0" height="231.2" rx="3" fill="#34D399" stroke="none" stroke-width="0"/>
+<text x="783.3" y="301.5" font-size="14" font-weight="800" fill="#F8FAFC" text-anchor="middle">~$360</text>
 <text x="783.3" y="606.0" font-size="14" font-weight="750" fill="#F8FAFC" text-anchor="middle">100k</text>
-<rect x="839.8" y="435.5" width="56.0" height="144.5" rx="3" fill="#F38020" stroke="none" stroke-width="0"/>
-<rect x="839.8" y="218.9" width="56.0" height="216.7" rx="3" fill="#34D399" stroke="none" stroke-width="0"/>
-<text x="867.8" y="208.9" font-size="14" font-weight="800" fill="#F8FAFC" text-anchor="middle">~$2,750</text>
+<rect x="839.8" y="484.5" width="56.0" height="95.5" rx="3" fill="#F38020" stroke="none" stroke-width="0"/>
+<rect x="839.8" y="226.2" width="56.0" height="258.3" rx="3" fill="#34D399" stroke="none" stroke-width="0"/>
+<text x="867.8" y="216.2" font-size="14" font-weight="800" fill="#F8FAFC" text-anchor="middle">~$2,350</text>
 <text x="867.8" y="606.0" font-size="14" font-weight="750" fill="#F8FAFC" text-anchor="middle">1M</text>
 <text x="530.0" y="632.0" font-size="12.5" font-weight="400" fill="#CBD5E1" text-anchor="middle">active users per month (log scale on cost)</text>
 <text x="970.0" y="160.0" font-size="14" font-weight="750" fill="#F8FAFC" text-anchor="start">By service</text>

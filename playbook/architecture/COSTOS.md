@@ -90,10 +90,32 @@ Supuestos por usuario activo en el mes (ajustalos a tu producto): unas 20 llamad
 | 1.000 | 0 | 5 a 10 | **5 a 10** | 10 a 15 |
 | 5.000 | 5 a 6 | 15 a 25 | **20 a 30** | 21 a 31 |
 | 10.000 | ~7 | 25 a 45 | **35 a 50** | 36 a 51 |
-| 100.000 | ~80 | 225 a 395 | **300 a 470** | 305 a 475 |
-| 1.000.000 | ~1.100 | 1.300 a 2.000 | **2.400 a 3.100** (proyección, la menos firme) | 2.700 a 3.400 |
+| 100.000 | ~50 | 225 a 395 | **275 a 445** | 280 a 450 |
+| 1.000.000 | ~630 | 1.370 a 2.040 | **2.000 a 2.700** (proyección, la menos firme: ver 4.1) | 2.300 a 3.000 |
 
 Hasta unos 500 usuarios todo entra en los planes gratis, más el dominio de la fase 1. En 1.000 aparece Neon por la base de más de 1 GB; en 5.000 se activa Workers Paid. Desde 100.000 la base pasa a 2 CU todo el día (Launch o Scale), y en 1 millón el costo lo arman la base (unos 8 CU y 2 TB), R2 (unos 10 TB) y los logs.
+
+### 4.1 Cómo se calculan 100.000 y 1 millón
+
+Con los supuestos de arriba y los precios de la sección 2, más tres supuestos que pesan solo a esta escala: 5 subidas y 50 lecturas de archivos por usuario por mes, 1 mensaje de cola por usuario por día y 1 KB de log por request. Cada línea es la cuenta, así se rehace con los números de tu producto.
+
+| Concepto | Cuenta | 100.000 usuarios | 1 millón |
+|---|---|---:|---:|
+| Workers Paid (base) | fijo | 5 | 5 |
+| Requests | 600 por usuario: (requests − 10 M) × 0,30 por millón | 60 M → 15 | 600 M → 177 |
+| CPU | 5 ms por request: (ms − 30 M) × 0,02 por millón | 300 M ms → 5 | 3.000 M ms → 59 |
+| R2, almacenamiento | 10 MB por usuario: (GB − 10) × 0,0185 | 1 TB → 18 | 10 TB → 185 |
+| R2, operaciones | 5 subidas y 50 lecturas por usuario por mes, después del cupo gratis | 0 | ~32 |
+| Workers Logs | 1 KB por request: (GB − 50) × 0,25 | 60 GB → 3 | 600 GB → 138 |
+| Queues | 1 mensaje por usuario por día, 3 operaciones cada uno: (ops − 1 M) × 0,40 por millón | 9 M → 3 | 90 M → 36 |
+| **Cloudflare** | | **~50** | **~630** |
+| Neon, almacenamiento | 2 MB por usuario × 0,35 por GB-mes | 200 GB → 70 | 2 TB → 700 |
+| Neon, historial de restauración | 2 % de cambios por día, 7 días × 0,20 por GB-mes | ~6 | ~56 |
+| Neon, cómputo | 2 CU (100.000) u 8 CU (1 millón) todo el día, 720 h × 0,106 (Launch) a 0,222 (Scale) | 150 a 320 | 610 a 1.280 |
+| **Neon** | | **225 a 395** | **1.370 a 2.040** |
+| **Total** | | **275 a 445** | **2.000 a 2.700** |
+
+**Por qué la fila de 1 millón es la menos firme:** casi todo depende de supuestos que a esa escala pesan mucho. Los logs, guardando solo el 10 % (sampling), bajan de 138 a 0. Las CU reales pueden quedar entre 4 y 12 según las consultas. Los archivos por usuario pueden ser 1 MB o 100 MB. Medí los tuyos en prod antes de proyectar.
 
 ## 5. Neon según las horas de uso intenso por día
 
@@ -132,16 +154,18 @@ Precios, ventanas y límites leídos en las páginas oficiales de Neon el 12/12/
 
 **En bases grandes, lo que más cuesta es el egress de Neon.** Cada copia sale de Neon por red pública: Free incluye 5 GB por mes y al pasarlos suspende la base; Launch y Scale incluyen 500 GB y después cobran 0,09 USD por GB. Por eso la copia completa es mensual en Free y en bases grandes.
 
-Costo del backup en prod fase 2, con esos supuestos (la copia comprimida ocupa un tercio de la base y cambia un 2 % por día; medí los tuyos):
+Costo del backup en prod fase 2, con esos supuestos (la copia comprimida ocupa un tercio de la base y cambia un 2 % por día; medí los tuyos). El backup en sí (R2 y egress de Neon) crece con la base. Workers Paid se cuenta acá solo mientras el uso no lo pide: desde unos 5.000 usuarios ya se paga por los requests (sección 4) y el backup no le suma nada.
 
-| Usuarios | Base | Copia completa | USD por mes |
-|---|---|---|---|
-| hasta 500 | hasta 1 GB | mensual (Neon Free) | 5 (Workers Paid; R2 y egress en 0) |
-| 1.000 | 2 GB | semanal | ~5,1 (Workers Paid + R2) |
-| 5.000 | 10 GB | semanal | ~0,5 (Workers Paid ya está en la base) |
-| 10.000 | 20 GB | semanal | ~1 |
-| 100.000 | 200 GB | mensual | ~5 |
-| 1.000.000 | 2 TB | mensual | ~280 (unos 245 de egress de Neon y 40 de R2) |
+| Usuarios | Base | Copia completa | R2 + egress de Neon | Workers Paid | Lo que suma el backup (USD por mes) |
+|---|---|---|---|---|---|
+| hasta 500 | hasta 1 GB | mensual (Neon Free) | 0 | 5, solo por el backup | 5 |
+| 1.000 | 2 GB | semanal | ~0,1 | 5, solo por el backup | ~5,1 |
+| 5.000 | 10 GB | semanal | ~0,5 | ya incluido (lo pide el uso) | ~0,5 |
+| 10.000 | 20 GB | semanal | ~1 | ya incluido | ~1 |
+| 100.000 | 200 GB | mensual | ~5 | ya incluido | ~5 |
+| 1.000.000 | 2 TB | mensual | ~285 (unos 245 de egress de Neon y 40 de R2) | ya incluido | ~285 |
+
+El egress de Neon se cuenta sin comprimir: el Worker lee las filas de Neon y comprime después, así que de Neon sale la base entera (2 TB de la copia mensual más 1,2 TB de incrementales: (3.200 − 500) × 0,09 ≈ 245). La compresión ahorra en R2, no en egress.
 
 Ya está sumado en la última columna de la sección 4. La CPU extra del Worker, las operaciones de cola y las CU-hora de la rama mientras se exporta suman centavos hasta bases grandes. Si la base crece mucho o hace falta un `pg_dump` completo, la alternativa es un workflow programado de GitHub Actions que corre `pg_dump` y sube al mismo bucket (es el camino que documenta Neon).
 

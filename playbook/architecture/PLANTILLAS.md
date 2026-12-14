@@ -7,7 +7,7 @@ Todas usan el stack de las guidelines (sección 1.1). Los proveedores opcionales
 ## 1. Web institucional / landing
 
 - **Cuándo:** sitio público de contenido, sin usuarios ni datos propios, o con un formulario de contacto.
-- **Componentes:** Worker con archivos estáticos (sitio estático o SPA) en `apps/site`. Si hay formulario: la API (`apps/api`, Worker con Hono) lo recibe y, si hace falta, Resend para avisar por mail. Turnstile en el formulario.
+- **Componentes:** Worker con archivos estáticos en `apps/site`, construido con Vite: HTML estático, o **React** (o Vue) prerenderizado, con el HTML de cada página generado en el build para que buscadores y redes lo lean sin JavaScript (por ejemplo, React + React Router con prerender). Si hay formulario: la API (`apps/api`, Worker con Hono) lo recibe y, si hace falta, Resend para avisar por mail. Turnstile en el formulario.
 - **Notas:** sin base ni auth mientras no haga falta. Contenido editable en Markdown en el repo. Cuidar SEO, performance y headers de seguridad (sección 4.5).
 
 ## 2. Sistema de administración / back office
