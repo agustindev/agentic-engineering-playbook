@@ -7,6 +7,13 @@ Cada entrada tiene tres secciones:
 - **Rompe:** lo que obliga a un proyecto existente a hacer algo al actualizar, con qué hacer.
 - **Arreglos:** lo que estaba mal y ahora está bien.
 
+## v39 (2026-12-13)
+
+### Cambia
+
+- **Criterios de formularios en el estándar de UI** (`ESTANDAR_DE_UI.md`, secciones 3 y 4.5, y la plantilla): orden de carga (primero quién es, después lo que depende de eso, al final lo específico), el mismo dato se carga igual en todas las pantallas (un grupo repetido es un componente), pares en la misma fila con una grilla por sección, columnas según el ancho de la superficie y campos que ocupan lo que pide su contenido, filas que no se desalinean, datos fijos como dato y no como campo deshabilitado, y valores deducibles que se proponen sin pisar lo que escribió la persona.
+- **Público y legibilidad** (`ESTANDAR_DE_UI.md`, secciones 3 y 4.8): el estándar define quién usa el producto y de ahí salen los tamaños de letra y de controles. Tamaños de referencia y, si hace falta, preferencias de apariencia (tamaño de letra, color, tema) que escalan toda la interfaz.
+
 ## v38 (2026-12-13)
 
 ### Cambia

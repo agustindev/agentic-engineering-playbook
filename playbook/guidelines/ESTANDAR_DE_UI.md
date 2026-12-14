@@ -43,10 +43,12 @@ En Linear es un issue propio ("Estándar de UI", `rol:ux` y `rol:front`) y **la 
 El Diseñador UX/UI recorre esta lista; cada punto queda decidido en el estándar o marcado explícitamente "no aplica".
 
 **Cómo se ve**
+- [ ] Público: quién lo usa (edad, si lo usa todo el día o de vez en cuando, en qué equipo). De ahí salen los tamaños de letra y de controles y el contraste (sección 4.8).
 - [ ] Estética y referencia visual (marca, tono, 2 o 3 productos de referencia).
 - [ ] Tokens: colores (incluido modo oscuro sí o no), tipografía, espaciado, radios, sombras, densidad.
 - [ ] Librería base de componentes (o propia), del ecosistema del framework que eligió el proyecto (React o Vue, decidido en el paso 2 del arranque).
 - [ ] Iconografía.
+- [ ] Preferencias de apariencia que elige cada persona (tamaño de letra, color de acento, tema claro u oscuro): sí o no, y dónde se guardan.
 
 **Cómo se comporta**
 - [ ] Navegación principal: lateral o superior; breadcrumb; búsqueda global o paleta de comandos.
@@ -54,7 +56,7 @@ El Diseñador UX/UI recorre esta lista; cada punto queda decidido en el estánda
 - [ ] Regla de capas: cuántas superficies se pueden apilar.
 - [ ] Listados: estructura de la página, tabla, búsqueda, filtros rápidos y avanzados, vistas guardadas, paginación, selección y acciones masivas, estado en la URL.
 - [ ] Ficha de un registro: página, drawer o los dos; ver vs editar; historial.
-- [ ] Formularios: columnas, secciones, validación, errores, obligatorios/opcionales, guardado explícito o automático, cambios sin guardar.
+- [ ] Formularios: orden de carga, secciones, grilla (cuántas columnas por ancho de superficie y cuánto ocupa cada campo), validación, errores, obligatorios/opcionales, guardado explícito o automático, cambios sin guardar.
 - [ ] Confirmaciones y **borrado lógico**: cómo se llama la acción, cuándo deshacer y cuándo confirmar, cómo se ve y se restaura lo archivado.
 - [ ] Feedback: carga, éxito, vacíos (primer uso, sin resultados, sin permisos) y errores por tipo.
 - [ ] Botones: jerarquía, ubicación, etiquetas.
@@ -138,6 +140,16 @@ Qué cerrar: estructura de la página (título y acción principal, búsqueda, f
 
 Qué cerrar: una o dos columnas (sugerido: una; dos solo para campos cortos relacionados), secciones y cuándo pasa a página, etiquetas, cómo se marcan obligatorios u opcionales, cuándo se valida (sugerido: al salir del campo y al enviar, con el mismo esquema zod que la API), dónde van los errores (junto al campo y resumen arriba en formularios largos), el botón con verbo concreto, guardado explícito o automático, qué pasa después de crear, aviso de cambios sin guardar.
 
+Criterios que funcionan (sugeridos), porque son los que más se rompen cuando cada pantalla los decide sola:
+
+- **Orden de carga:** se carga en el orden en que se piensa. Primero quién o qué es (por ejemplo Nombre | Apellido), después lo que depende de eso (acceso, contacto) y al final lo específico. El primer campo recibe el foco.
+- **El mismo dato se carga igual en todas las pantallas:** un grupo que aparece en dos formularios (los datos de una persona en el alta, la edición y "Mi perfil") es un componente, con las mismas etiquetas, orden, ayudas y anchos.
+- **Pares en la misma fila y en su orden natural** (Nombre a la izquierda, Apellido a la derecha). Un campo nunca cambia de columna según cuántos campos haya antes: cada sección tiene su propia grilla.
+- **Grilla según el ancho de la superficie** (por ejemplo: modal chico, 1 columna; mediano, 2; grande, 3; en mobile, siempre 1), y **cada campo ocupa lo que pide su contenido**: 1 columna para un dato corto (nombre, teléfono, fecha), 2 para uno largo, la fila entera para texto libre o una dirección.
+- **Filas que no se desalinean:** todos los campos de una línea miden lo mismo, las celdas se alinean arriba y la ayuda o el error empujan solo hacia abajo, sin mover la etiqueta ni el campo de al lado.
+- **Lo que no se edita se muestra como dato**, en una caja de la altura de un campo, no como un campo deshabilitado.
+- **Lo que se puede deducir se propone** (un usuario a partir de nombre y apellido) y no se pisa si la persona lo cambió.
+
 ### 4.6 Feedback
 
 Qué cerrar: skeleton vs spinner, actualizaciones optimistas sí o no, cuándo hay toast (sugerido: acciones con deshacer o que no cambian de pantalla), los tres vacíos distintos (primer uso con acción, sin resultados con "limpiar filtros", sin permisos), y cómo se muestra cada error (campo, acción, carga de una vista, `401`, `403`, `404`, `409`).
@@ -149,6 +161,8 @@ Qué es cada cosa en mobile. Equivalencias habituales: sidebar → menú off-can
 ### 4.8 Accesibilidad
 
 Mínimo WCAG 2.2 AA (skill de UX/UI). Para estas superficies: el foco entra al abrir, queda atrapado y vuelve al disparador al cerrar; `Esc` cierra la capa de arriba; roles correctos (`dialog`, `alertdialog`, `menu`); todo usable con teclado; estados nunca solo por color.
+
+**Legibilidad según el público.** Una herramienta de trabajo que se usa todo el día, con personas de distintas edades, tiene que poder leerse sin esfuerzo y seguir viéndose moderna. Legible no es letra gigante: tamaños cómodos (de referencia, 15 px lo que se escribe, 14 px etiquetas y texto, 13 px ayudas con buen contraste), controles de 40 px o más, y nada para leer en mayúsculas chicas. Si alguien necesita más, se resuelve con una preferencia de tamaño de letra que escale toda la interfaz (medidas en `rem`), no agrandando pantallas sueltas.
 
 ### 4.9 Librería de componentes
 
@@ -214,6 +228,8 @@ Estado: borrador | aprobado (fecha) · ADR: <link al ADR de librería y navegaci
 - Tokens (link al tema): colores, tipografía, espaciado, radios, densidad, modo oscuro: …
 - Librería de componentes: … (por qué)
 - Íconos: …
+- Público (edad, uso) y qué sale de eso (tamaños, contraste): …
+- Preferencias de apariencia (letra, color, tema; dónde se guardan): … | no aplica
 
 ## 2. Cómo se comporta
 ### 2.1 Navegación
@@ -236,6 +252,7 @@ Estado: borrador | aprobado (fecha) · ADR: <link al ADR de librería y navegaci
 ## 4. Checklist de revisión de una pantalla
 - [ ] La superficie sale del árbol de 2.2.
 - [ ] Usa los patrones compuestos que existen; no reimplementa ninguno.
+- [ ] Los formularios siguen el orden de carga de 2.5, los campos quedan alineados entre columnas y un dato que ya se carga en otra pantalla se carga igual (mismo componente).
 - [ ] Carga, primer uso, sin resultados, error y sin permisos resueltos.
 - [ ] Borrado lógico según 2.6, con forma de ver y restaurar.
 - [ ] Teclado, foco y mobile probados.
