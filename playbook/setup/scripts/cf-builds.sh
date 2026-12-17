@@ -4,7 +4,8 @@
 # Uso:
 #   playbook/setup/scripts/cf-builds.sh [app…]              Imprime la checklist del panel, con los valores de cada Worker.
 #   playbook/setup/scripts/cf-builds.sh <app> --api [--branch main] [--build-token <uuid>]
-#                                                           Intenta configurarlo por la API (SIN PROBAR en una cuenta real).
+#                                                           Lo configura por la API. Probado reconfigurando un Worker ya conectado
+#                                                           (PATCH); conectar desde cero (POST) sigue SIN PROBAR.
 #                                                           --build-token elige el build token si la cuenta tiene varios.
 #
 # Wrangler NO configura Workers Builds: no tiene comandos para el Root directory, el build, las ramas, las previews
@@ -118,7 +119,7 @@ if [[ "$mode" == "checklist" ]]; then
 fi
 
 # ---------------------------------------------------------------------------
-# Modo --api (SIN PROBAR en una cuenta real). Ante cualquier falta, muestra la checklist y sale con 2.
+# Modo --api (PATCH probado en una cuenta real; POST sin probar). Ante cualquier falta, muestra la checklist y sale con 2.
 # ---------------------------------------------------------------------------
 app="${apps[0]}"
 fallback() { warn "$1"; warn "Workers Builds queda para el panel. Esta es la checklist:"; checklist "$app"; exit 2; }

@@ -52,7 +52,7 @@ La API de Workers Builds **solo acepta tokens de usuario**, no tokens de cuenta.
 | Grupo | Permiso | Nivel | Para qué |
 |---|---|---|---|
 | Account | Workers Scripts | Edit | Crear y desplegar los Workers, secretos |
-| Account | Workers Builds Configuration | Edit | Solo para la vía por API de Workers Builds (opcional y sin probar; lo normal es el panel) |
+| Account | Workers Builds Configuration | Edit | Solo para la vía por API de Workers Builds (opcional; probada para reconfigurar Workers ya conectados, sección 6) |
 | Account | Account Settings | Read | Que Wrangler lea la cuenta |
 | Account | Hyperdrive | Edit | Crear la configuración de Hyperdrive **(verificar el nombre exacto en el panel)** |
 | Account | Workers R2 Storage | Edit | Buckets de R2, si hacen falta |
@@ -120,7 +120,7 @@ En el `wrangler.jsonc` de cada app:
 
 Y un `npx wrangler deploy`. Es lo mismo que el switch del panel (*Settings → Domains & Routes*, que la documentación ahora llama **Version URLs**). Si `preview_urls` no está en el archivo, Wrangler no toca lo que haya en el panel, así que conviene dejarlo escrito.
 
-## 6. Workers Builds: a mano en el panel (la API, sin probar)
+## 6. Workers Builds: a mano en el panel, o por la API
 
 **Lo probado es el panel.** Wrangler no configura Workers Builds y el login de Wrangler no tiene permiso para su API. El camino normal:
 
@@ -128,7 +128,7 @@ Y un `npx wrangler deploy`. Es lo mismo que el switch del panel (*Settings → D
 2. La persona carga cada campo en *Settings → Build* y en *Settings → Domains & Routes*, uno por mensaje.
 3. El agente hace la prueba de la rama (6.4.4) y la persona confirma, leyendo el panel, que los campos de la ficha coinciden (6.4.5).
 
-**La vía por API** (lo que sigue) sirve solo si la persona crea un token de **usuario** con permiso *Workers Builds Configuration: Edit* y lo carga en su terminal. **No se probó con una cuenta real.** `scripts/cf-builds.sh <app> --api` la intenta y, si falta el token o el permiso o Cloudflare rechaza el cambio, se detiene y muestra la checklist del panel. Aunque funcione, la persona igual confirma los campos de la ficha en el panel (6.4.5). Necesita que el Worker ya exista (sección 4).
+**La vía por API** (lo que sigue) sirve solo si la persona crea un token de **usuario** con permiso *Workers Builds Configuration: Edit* y lo carga en su terminal. **Probado en una cuenta real (diciembre de 2026) para reemplazar la configuración de Workers que ya estaban conectados al repo desde el panel** (`PATCH /builds/workers/<tag>`): quedaron con producción en `main`, Root directory `apps/<app>`, el build con `cd ../..`, watch paths y previews con `npm run upload:preview`, verificado con `GET /builds/workers/<tag>`. La conexión desde cero (`POST /builds/workers`) sigue **sin probar**. Si cada Worker se conectó desde el panel, la cuenta tiene un build token por Worker (“`<worker>` build token”): pasá el de ese Worker con `--build-token <uuid>`; sin terminal, el script no puede preguntar cuál. `scripts/cf-builds.sh <app> --api` la intenta y, si falta el token o el permiso o Cloudflare rechaza el cambio, se detiene y muestra la checklist del panel. Aunque funcione, la persona igual confirma los campos de la ficha en el panel (6.4.5). Necesita que el Worker ya exista (sección 4).
 
 **Lo que sigue siendo del panel, una sola vez por organización de GitHub:** instalar la GitHub App de Cloudflare. *Workers & Pages → cualquier Worker → Settings → Builds → Connect → GitHub*, y autorizarla para la organización del repo. La API no puede hacer esto.
 
@@ -318,7 +318,7 @@ Verificación: `curl -sI https://app.<dominio>` responde con TLS.
 ## 11. Lo que no se pudo automatizar o comprobar
 
 - **Configurar Workers Builds con Wrangler:** no se puede. Wrangler no tiene comandos para eso y su login no tiene permiso para la API de Builds. Se carga en el panel con la checklist de `scripts/cf-builds.sh` (sección 6).
-- **Workers Builds por API:** **sin probar** en una cuenta real; necesita un token de usuario con permiso de Workers Builds que crea la persona.
+- **Workers Builds por API:** reconfigurar un Worker ya conectado (`PATCH`) quedó probado en una cuenta real; conectarlo desde cero (`POST`) sigue **sin probar**. Necesita un token de usuario con permiso de Workers Builds que crea la persona.
 - **Instalar la GitHub App de Cloudflare:** solo desde el panel, una vez por organización.
 - **Crear la cuenta y el token:** son de la persona.
 - **Crear el primer build token** si no existe ninguno: desde el panel **(verificar si la API lo permite)**.
