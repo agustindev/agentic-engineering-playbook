@@ -1,16 +1,16 @@
 import { existsSync } from 'node:fs'
 import { defineConfig } from 'drizzle-kit'
 
-// Local: lee database/.env.local (lo escribe `neon env pull`). En CI no existe y la URL llega por secreto.
+// Locally: reads database/.env.local (written by `neon env pull`). In CI it doesn't exist and the URL comes from a secret.
 if (existsSync('.env.local')) process.loadEnvFile('.env.local')
 
 export default defineConfig({
   dialect: 'postgresql',
   schema: './src/schema/index.ts',
-  // Solo el esquema de la app: neon_auth es de Neon Auth y no se migra desde acá.
+  // Only the app's schema: neon_auth belongs to Neon Auth and isn't migrated from here.
   schemaFilter: ['public'],
   out: './migrations',
-  // Siempre la URL directa, sin pooler: en CI la del rol app_owner; en local, la de la rama de .neon.
+  // Always the direct URL, no pooler: in CI the app_owner role's; locally, the .neon branch's.
   dbCredentials: { url: process.env.DATABASE_URL_MIGRATIONS ?? process.env.DATABASE_URL_UNPOOLED ?? '' },
   migrations: { table: '__drizzle_migrations', schema: 'drizzle' },
   strict: true,

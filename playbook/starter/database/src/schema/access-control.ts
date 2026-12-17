@@ -1,10 +1,10 @@
 import { sql } from 'drizzle-orm'
 import { boolean, index, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
-// Roles y permisos de la app (RBAC). Los usuarios son de Neon Auth (esquema neon_auth, que app_user
-// no puede leer): acá solo se guarda su id, el `sub` del JWT, sin FK.
+// The app's roles and permissions (RBAC). Users belong to Neon Auth (schema neon_auth, which app_user
+// can't read): only their id, the JWT `sub`, is stored here, with no FK.
 
-/** Roles: agrupan permisos y se asignan a usuarios. Los `is_system` no se borran desde la API. */
+/** Roles: group permissions and are assigned to users. `is_system` ones can't be deleted through the API. */
 export const roles = pgTable('roles', {
   id: uuid('id')
     .primaryKey()
@@ -17,7 +17,7 @@ export const roles = pgTable('roles', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
-/** Permisos: una acción sobre un recurso, con clave `<recurso>:<acción>` (ej. `tareas:read`). */
+/** Permissions: an action on a resource, keyed `<resource>:<action>` (e.g. `tareas:read`). */
 export const permissions = pgTable('permissions', {
   id: uuid('id')
     .primaryKey()
@@ -27,7 +27,7 @@ export const permissions = pgTable('permissions', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
-/** Qué permisos tiene cada rol. */
+/** Which permissions each role has. */
 export const rolePermissions = pgTable(
   'role_permissions',
   {
@@ -42,7 +42,7 @@ export const rolePermissions = pgTable(
   (t) => [primaryKey({ columns: [t.roleId, t.permissionId] }), index('role_permissions_permission_id_idx').on(t.permissionId)],
 )
 
-/** Qué roles tiene cada usuario de Neon Auth. */
+/** Which roles each Neon Auth user has. */
 export const userRoles = pgTable(
   'user_roles',
   {
@@ -50,7 +50,7 @@ export const userRoles = pgTable(
     roleId: uuid('role_id')
       .notNull()
       .references(() => roles.id, { onDelete: 'cascade' }),
-    /** Usuario que hizo la asignación (auditoría mínima). */
+    /** User who made the assignment (minimal audit trail). */
     assignedBy: text('assigned_by'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

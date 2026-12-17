@@ -1,5 +1,5 @@
-// Tablas de la base de datos (Drizzle). Cada dominio en su archivo y reexportado acá.
-// Después de cambiar el esquema: `npm run db:generate` crea la migración en database/migrations.
+// Database tables (Drizzle). Each domain in its own file, re-exported here.
+// After changing the schema: `npm run db:generate` creates the migration in database/migrations.
 export * from './access-control.ts'
 export * from './tasks.ts'
 export * from './user-profiles.ts'

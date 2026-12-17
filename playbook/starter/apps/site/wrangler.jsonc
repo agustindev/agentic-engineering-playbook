@@ -1,23 +1,23 @@
-// Web institucional: Worker con archivos estáticos, sin script (guidelines, sección 8.4).
-// Workers Builds: directorio raíz apps/site, build "npm run build", deploy "npx wrangler deploy",
-// preview builds en las otras ramas con "npm run upload:preview": Worker Previews; en develop, el Preview "dev".
+// Marketing website: Worker with static assets, no script (guidelines, section 8.4).
+// Workers Builds: root directory apps/site, build "npm run build", deploy "npx wrangler deploy",
+// preview builds on the other branches with "npm run upload:preview": Worker Previews; on develop, the "dev" Preview.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "starter-site",
-  // Cuenta de Cloudflare del proyecto (cloudflare.account_id de infra.properties). Descomentar en el paso de Cloudflare.
+  // The project's Cloudflare account (cloudflare.account_id in infra.properties). Uncomment in the Cloudflare step.
   // "account_id": "<ACCOUNT_ID>",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
-    // Lo que no existe sirve dist/404.html con estado 404.
+    // Anything that doesn't exist serves dist/404.html with status 404.
     "not_found_handling": "404-page",
-    // /pagina sirve pagina.html y /pagina.html redirige a /pagina.
+    // /page serves page.html and /page.html redirects to /page.
     "html_handling": "auto-trailing-slash"
   },
-  // Hasta mover el dominio a Cloudflare, el sitio queda en starter-site.<subdominio>.workers.dev.
+  // Until the domain moves to Cloudflare, the site lives at starter-site.<subdominio>.workers.dev.
   "workers_dev": true,
-  // preview_urls: los Previews tienen URL en workers.dev; el de develop se llama "dev" (dev-starter-site.<subdominio>.workers.dev).
+  // preview_urls: Previews get a workers.dev URL; develop's is named "dev" (dev-starter-site.<subdominio>.workers.dev).
   "preview_urls": true,
-  // Worker Previews: sin bindings ni variables propias (solo archivos estáticos), por eso el bloque va vacío.
+  // Worker Previews: no bindings or variables of their own (static assets only), so the block is empty.
   "previews": {}
 }

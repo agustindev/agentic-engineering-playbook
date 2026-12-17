@@ -1,5 +1,5 @@
-// ESLint de todo el monorepo (guidelines, sección 14.5): cada app y paquete corre `eslint .` y toma esta config.
-// El formato lo maneja Prettier (`npm run format`), no ESLint.
+// ESLint for the whole monorepo (guidelines, section 14.5): each app and package runs `eslint .` and picks up this config.
+// Formatting is handled by Prettier (`npm run format`), not ESLint.
 import pluginVue from 'eslint-plugin-vue'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
@@ -12,16 +12,16 @@ export default tseslint.config(
     files: ['**/*.vue'],
     languageOptions: { parserOptions: { parser: tseslint.parser } },
   },
-  // Sin console.log: se usa el logger (apps/api/src/lib/logger.ts) o, en el front, Sentry.
+  // No console.log: use the logger (apps/api/src/lib/logger.ts) or, in the frontend, Sentry.
   { rules: { 'no-console': 'error' } },
   {
-    // Scripts de Node, configs y seeds: corren en la terminal y escriben ahí.
+    // Node scripts, configs and seeds: they run in the terminal and write to it.
     files: ['**/scripts/**', '**/seeds/**', '**/*.config.{js,ts,mjs}', '**/*.mjs', 'apps/api/src/lib/logger.ts', 'database/src/client.ts'],
     languageOptions: { globals: globals.node },
     rules: { 'no-console': 'off' },
   },
   {
-    // Los tests leen campos de respuestas sin tiparlas una por una.
+    // Tests read response fields without typing each response.
     files: ['**/test/**', '**/*.test.ts'],
     rules: { '@typescript-eslint/no-explicit-any': 'off', 'no-console': 'off' },
   },

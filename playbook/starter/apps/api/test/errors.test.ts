@@ -17,10 +17,10 @@ app.get('/missing', () => {
   throw new NotFoundError('Tarea')
 })
 
-describe('handleError y Sentry', () => {
+describe('handleError and Sentry', () => {
   beforeEach(() => vi.mocked(captureException).mockClear())
 
-  it('manda a Sentry el error no manejado, con la ruta y el request_id, y responde 500 sin detalles', async () => {
+  it('sends the unhandled error to Sentry, with the route and request_id, and responds 500 without details', async () => {
     const res = await app.request('/boom/123', { headers: { 'x-request-id': 'req-1' } })
 
     expect(res.status).toBe(500)
@@ -31,7 +31,7 @@ describe('handleError y Sentry', () => {
     expect(hint).toEqual({ tags: { route: '/boom/:id', request_id: 'req-1' } })
   })
 
-  it('no manda a Sentry los errores propios de la app (4xx)', async () => {
+  it("doesn't send the app's own errors (4xx) to Sentry", async () => {
     const res = await app.request('/missing')
 
     expect(res.status).toBe(404)

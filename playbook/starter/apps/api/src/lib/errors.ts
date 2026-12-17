@@ -6,8 +6,8 @@ import type { AppEnv } from './env.ts'
 import { log } from './logger.ts'
 
 /**
- * Error de la app con código y status HTTP. Los controllers lo tiran y `handleError` lo traduce
- * al formato único `{ error: { code, message, details? } }` (guidelines, sección 3.1).
+ * App error with a code and HTTP status. Controllers throw it and `handleError` translates it
+ * into the single format `{ error: { code, message, details? } }` (guidelines, section 3.1).
  */
 export class AppError extends Error {
   constructor(
@@ -39,7 +39,7 @@ export class ForbiddenError extends AppError {
   }
 }
 
-/** Para recursos que no existen o que no son del usuario: 404, nunca 403 (guidelines, sección 6). */
+/** For resources that don't exist or don't belong to the user: 404, never 403 (guidelines, section 6). */
 export class NotFoundError extends AppError {
   constructor(resource = 'Recurso') {
     super(404, 'not_found', `${resource} no encontrado`)
@@ -52,7 +52,7 @@ export class ConflictError extends AppError {
   }
 }
 
-/** `true` si el error de Postgres es una violación de unicidad (23505). Drizzle lo envuelve en `cause`. */
+/** `true` if the Postgres error is a unique violation (23505). Drizzle wraps it in `cause`. */
 export function isUniqueViolation(error: unknown): boolean {
   return pgCode(error) === '23505'
 }
@@ -63,19 +63,19 @@ function pgCode(error: unknown): string | undefined {
   return 'cause' in error ? pgCode(error.cause) : undefined
 }
 
-/** `app.onError`: errores propios con su status; el resto, 500 sin detalles internos (el detalle va al log). */
+/** `app.onError`: our own errors with their status; the rest, 500 without internal details (the detail goes to the log). */
 export function handleError(error: Error, c: Context<AppEnv>) {
   if (error instanceof AppError) {
     const body = { error: { code: error.code, message: error.message, ...(error.details ? { details: error.details } : {}) } }
     return c.json(body, error.status)
   }
   log.error('unhandled_error', { path: c.req.path, request_id: c.get('requestId'), error: error.message, stack: error.stack })
-  // A Sentry, que abre el issue en Linear (guidelines, sección 11.4). Sin datos del usuario ni del body.
+  // To Sentry, which opens the issue in Linear (guidelines, section 11.4). No user or body data.
   Sentry.captureException(error, { tags: { route: routePath(c), request_id: c.get('requestId') } })
   return c.json({ error: { code: 'internal_error', message: 'Error interno' } }, 500)
 }
 
-/** `app.notFound`: ruta inexistente con el mismo formato de error. */
+/** `app.notFound`: unknown route, in the same error format. */
 export function handleNotFound(c: Context<AppEnv>) {
   return c.json({ error: { code: 'not_found', message: 'Ruta no encontrada' } }, 404)
 }

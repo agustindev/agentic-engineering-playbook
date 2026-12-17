@@ -1,22 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { safeRedirect } from './auth'
 
-describe('safeRedirect: a dónde volver después del login', () => {
-  it.each(['/tareas', '/tareas?estado=hecha', '/tareas/1#detalle'])('acepta un path de la app: %s', (path) => {
+// '/tareas' is the visible URL of the tasks screen.
+describe('safeRedirect: where to go back after login', () => {
+  it.each(['/tareas', '/tareas?estado=hecha', '/tareas/1#detalle'])('accepts an app path: %s', (path) => {
     expect(safeRedirect(path)).toBe(path)
   })
 
   it.each([
-    'https://otro.example.com/',
-    '//otro.example.com',
-    '/\\otro.example.com',
-    '/\t/otro.example.com',
+    'https://other.example.com/',
+    '//other.example.com',
+    '/\\other.example.com',
+    '/\t/other.example.com',
     'javascript:alert(1)',
     'tareas',
     '',
     undefined,
     ['/tareas'],
-  ])('rechaza lo que no es un path de la app (redirect abierto): %j', (value) => {
+  ])('rejects anything that is not an app path (open redirect): %j', (value) => {
     expect(safeRedirect(value)).toBe('/')
   })
 })

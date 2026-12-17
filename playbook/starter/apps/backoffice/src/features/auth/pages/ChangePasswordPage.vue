@@ -4,8 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/lib/api'
 import { safeRedirect, useAuth } from '@/lib/auth'
 
-// Cambio de contraseña (guidelines, sección 5.7). Mientras la cuenta tenga que cambiarla, el guard del router no
-// deja ir a otra pantalla; al terminar, vuelve a la que se había pedido (`?redirect=`, validado con `safeRedirect`).
+// Password change (guidelines, section 5.7). While the account must change it, the router guard doesn't allow
+// any other screen; when done, it goes back to the requested one (`?redirect=`, validated with `safeRedirect`).
 const MIN_LENGTH = 8
 
 const { mustChangePassword, changePassword } = useAuth()
@@ -18,7 +18,7 @@ const confirmation = ref('')
 const error = ref<string | null>(null)
 const sending = ref(false)
 
-/** Lo que se puede revisar antes de llamar a la API. `null` si está todo bien. */
+/** What can be checked before calling the API. `null` if everything is fine. */
 function validate(): string | null {
   if (newPassword.value.length < MIN_LENGTH) return `La contraseña nueva tiene que tener al menos ${MIN_LENGTH} caracteres`
   if (newPassword.value !== confirmation.value) return 'La confirmación no coincide con la contraseña nueva'

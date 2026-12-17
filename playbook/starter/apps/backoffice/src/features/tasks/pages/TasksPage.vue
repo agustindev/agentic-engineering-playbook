@@ -1,24 +1,24 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import TasksList from '../components/TasksList.vue'
-import { useCambiarEstado, useCrearTarea, useTasks } from '../api/useTasks'
-import type { EstadoTarea } from '../types'
+import { useChangeStatus, useCreateTask, useTasks } from '../api/useTasks'
+import type { TaskStatus } from '../types'
 
-// Contenedor: trae los datos y se los pasa a la lista (guidelines, sección 4.3).
+// Container: fetches the data and passes it to the list (guidelines, section 4.3).
 const { data, isPending, isError, error } = useTasks()
-const crear = useCrearTarea()
-const cambiarEstado = useCambiarEstado()
-const titulo = ref('')
+const createTask = useCreateTask()
+const changeStatus = useChangeStatus()
+const title = ref('')
 
-async function agregar() {
-  const valor = titulo.value.trim()
-  if (!valor) return
-  await crear.mutateAsync(valor)
-  titulo.value = ''
+async function add() {
+  const value = title.value.trim()
+  if (!value) return
+  await createTask.mutateAsync(value)
+  title.value = ''
 }
 
-function onCambiarEstado(id: string, estado: EstadoTarea) {
-  cambiarEstado.mutate({ id, estado })
+function onChangeStatus(id: string, status: TaskStatus) {
+  changeStatus.mutate({ id, status })
 }
 </script>
 
@@ -30,10 +30,10 @@ function onCambiarEstado(id: string, estado: EstadoTarea) {
 
     <form
       class="flex gap-2"
-      @submit.prevent="agregar"
+      @submit.prevent="add"
     >
       <input
-        v-model="titulo"
+        v-model="title"
         type="text"
         maxlength="200"
         placeholder="Nueva tarea"
@@ -42,7 +42,7 @@ function onCambiarEstado(id: string, estado: EstadoTarea) {
       >
       <button
         type="submit"
-        :disabled="crear.isPending.value"
+        :disabled="createTask.isPending.value"
         class="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50"
       >
         Agregar
@@ -64,8 +64,8 @@ function onCambiarEstado(id: string, estado: EstadoTarea) {
     </p>
     <TasksList
       v-else
-      :tareas="data?.data ?? []"
-      @cambiar-estado="onCambiarEstado"
+      :tasks="data?.data ?? []"
+      @change-status="onChangeStatus"
     />
   </section>
 </template>

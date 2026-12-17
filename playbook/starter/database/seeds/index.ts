@@ -1,37 +1,37 @@
-// Seeds: datos de prueba deterministas, solo para dev y ramas personales (guidelines, sección 15.4).
-// Nunca contra la rama de producción. Se corre con `npm run db:seed` desde la raíz.
+// Seeds: deterministic test data, only for dev and personal branches (guidelines, section 15.4).
+// Never against the production branch. Run with `npm run db:seed` from the root.
 //
-// Importa client.ts, with-user.ts y el esquema, no index.ts: Node corre este archivo con type stripping
-// y los repositories usan sintaxis de TypeScript que Node no saca (parameter properties).
+// Imports client.ts, with-user.ts and the schema, not index.ts: Node runs this file with type stripping
+// and the repositories use TypeScript syntax that Node doesn't strip (parameter properties).
 import { eq } from 'drizzle-orm'
 import { connectDb } from '../src/client.ts'
-import { cargarEnvLocal, urlDirecta } from '../src/local-env.js'
-import { tareas } from '../src/schema/tasks.ts'
+import { loadLocalEnv, directUrl } from '../src/local-env.js'
+import { tasks } from '../src/schema/tasks.ts'
 import { withUser } from '../src/with-user.ts'
 
-cargarEnvLocal()
+loadLocalEnv()
 if (/production/i.test(process.env.NEON_BRANCH ?? '')) {
   console.error('db:seed no corre contra la rama production de Neon. Apuntá .neon a la rama de dev.')
   process.exit(1)
 }
 
-// Usuario dueño de las tareas de ejemplo: el `sub` de tu usuario de Neon Auth en dev (lo devuelve GET /v1/auth/me).
+// Owner of the example tasks: the `sub` of your Neon Auth user in dev (returned by GET /v1/auth/me).
 const ownerId = process.env.SEED_USER_ID ?? 'usuario-demo'
 
-const TAREAS_DEMO = [
-  { titulo: 'Leer el AGENTS.md del repo', estado: 'hecha' },
-  { titulo: 'Definir el primer recurso real del producto', estado: 'en_curso' },
-  { titulo: 'Borrar el recurso de ejemplo tareas', estado: 'pendiente' },
+const DEMO_TASKS = [
+  { title: 'Leer el AGENTS.md del repo', status: 'hecha' },
+  { title: 'Definir el primer recurso real del producto', status: 'en_curso' },
+  { title: 'Borrar el recurso de ejemplo tareas', status: 'pendiente' },
 ] as const
 
-const { db, close } = await connectDb(urlDirecta())
+const { db, close } = await connectDb(directUrl())
 try {
-  // RLS está forzado en tareas: hasta el dueño de la base necesita el contexto de usuario.
+  // RLS is forced on the tasks table: even the database owner needs the user context.
   await withUser(db, ownerId, async (tx) => {
-    await tx.delete(tareas).where(eq(tareas.ownerId, ownerId))
-    await tx.insert(tareas).values(TAREAS_DEMO.map((t) => ({ ...t, ownerId })))
+    await tx.delete(tasks).where(eq(tasks.ownerId, ownerId))
+    await tx.insert(tasks).values(DEMO_TASKS.map((t) => ({ ...t, ownerId })))
   })
-  console.log(`Seeds cargados: ${TAREAS_DEMO.length} tareas de ${ownerId}.`)
+  console.log(`Seeds cargados: ${DEMO_TASKS.length} tareas de ${ownerId}.`)
 } finally {
   await close()
 }

@@ -1,15 +1,15 @@
 import { defineConfig } from '@neon/config/v1'
 
-// Política de Neon como código (guidelines, sección 14.8). Se aplica con `neon deploy` desde database
-// al proyecto de .neon (starter-dev); a prod, con `--project-id` de starter-prod (infra.properties).
+// Neon policy as code (guidelines, section 14.8). Applied with `neon deploy` from database
+// to the .neon project (starter-dev); to prod, with starter-prod's `--project-id` (infra.properties).
 export default defineConfig({
-  // Neon Auth (Better Auth gestionado) para el login del backoffice. Sus tablas viven en el
-  // esquema neon_auth, que es de Neon: Drizzle no lo toca (schemaFilter en drizzle.config.ts).
+  // Neon Auth (managed Better Auth) for the backoffice login. Its tables live in the
+  // neon_auth schema, which belongs to Neon: Drizzle doesn't touch it (schemaFilter in drizzle.config.ts).
   auth: true,
   branch: (branch) => {
-    // Rama principal de cada proyecto (dev en starter-dev, production en starter-prod): sin vencimiento.
+    // Each project's main branch (dev in starter-dev, production in starter-prod): no expiry.
     if (branch.isDefault) return {}
-    // Ramas nuevas personales o de PR (`neon checkout <nombre> --create`): vencen solas.
+    // New personal or PR branches (`neon checkout <name> --create`): they expire on their own.
     if (!branch.exists) return { ttl: '7d' }
     return {}
   },

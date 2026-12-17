@@ -1,28 +1,28 @@
 import type { Context } from 'hono'
 import type { Db } from '@starter/db'
 
-/** Usuario autenticado, sacado del JWT de Neon Auth. */
+/** Authenticated user, taken from the Neon Auth JWT. */
 export type AuthUser = {
   id: string
   email: string | null
   name: string | null
 }
 
-/** Roles y permisos efectivos del usuario del request (guidelines, sección 5.5). */
+/** Effective roles and permissions of the request's user (guidelines, section 5.5). */
 export type UserAccess = {
   roles: string[]
   permissions: string[]
 }
 
-/** Lo que el guard lee del Worker (wrangler.jsonc; en local, .dev.vars). */
+/** What the guard reads from the Worker (wrangler.jsonc; locally, .dev.vars). */
 export type AuthBindings = {
-  /** URL de Neon Auth de la rama: de ella salen el JWKS, el `iss` y el `aud` (guidelines, sección 5.3). */
+  /** The branch's Neon Auth URL: the JWKS, `iss` and `aud` come from it (guidelines, section 5.3). */
   NEON_AUTH_URL?: string
 }
 
 /**
- * Lo que el guard deja en el contexto: `user` (requireAuth), `access` (requirePermission) y `mustChangePassword`
- * (passwordChangeGuard). `db` lo pone `withDb`.
+ * What the guard leaves in the context: `user` (requireAuth), `access` (requirePermission) and `mustChangePassword`
+ * (passwordChangeGuard). `db` is set by `withDb`.
  */
 export type AuthVariables = {
   user: AuthUser
@@ -31,10 +31,10 @@ export type AuthVariables = {
   mustChangePassword: boolean
 }
 
-/** Entorno de Hono mínimo que necesitan los middlewares de este paquete. El de cada Worker lo extiende. */
+/** Minimal Hono env the middlewares in this package need. Each Worker's env extends it. */
 export type AuthEnv = { Bindings: AuthBindings; Variables: AuthVariables }
 
-/** Error en el formato único de la API: `{ error: { code, message } }` (guidelines, sección 3.1). */
+/** Error in the API's single format: `{ error: { code, message } }` (guidelines, section 3.1). */
 export function errorResponse(c: Context, status: 401 | 403 | 500, code: string, message: string) {
   return c.json({ error: { code, message } }, status)
 }

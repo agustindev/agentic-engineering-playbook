@@ -2,10 +2,10 @@ import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm'
 import type { Db } from '../client.ts'
 import { permissions, rolePermissions, roles, userRoles, type Permission, type Role } from '../schema/access-control.ts'
 
-/** Página de resultados con paginación por cursor (el id, que es UUID v7 y ordena por creación). */
+/** Page of results with cursor pagination (the id, a UUID v7 that sorts by creation). */
 export type Page<T> = { data: T[]; nextCursor: string | null }
 
-/** Rol con las claves de sus permisos. */
+/** Role with its permission keys. */
 export type RoleWithPermissions = Role & { permissions: Pick<Permission, 'id' | 'key'>[] }
 
 export type CreateRoleInput = { key: string; name: string; description?: string | null; isSystem?: boolean }
@@ -13,15 +13,15 @@ export type UpdateRoleInput = Partial<Pick<Role, 'name' | 'description'>>
 export type CreatePermissionInput = { key: string; description?: string | null }
 
 /**
- * Acceso a datos de roles y permisos (RBAC). No tiene reglas de negocio: devuelve `null` o `false`
- * cuando algo no existe y deja que quien lo llama decida qué responder.
+ * Role and permission data access (RBAC). No business rules: returns `null` or `false`
+ * when something doesn't exist and lets the caller decide what to respond.
  */
 export class AccessControlRepository {
   constructor(private readonly db: Db) {}
 
   // ── Roles ──────────────────────────────────────────────────────────────
 
-  /** Lista roles por orden de creación, con sus permisos. */
+  /** Lists roles in creation order, with their permissions. */
   async listRoles(opts: { limit: number; cursor?: string }): Promise<Page<RoleWithPermissions>> {
     const rows = await this.db
       .select()
@@ -34,7 +34,7 @@ export class AccessControlRepository {
     return { ...page, data: page.data.map((r) => ({ ...r, permissions: perms.get(r.id) ?? [] })) }
   }
 
-  /** Un rol con sus permisos, o `null` si no existe. */
+  /** A role with its permissions, or `null` if it doesn't exist. */
   async getRole(roleId: string): Promise<RoleWithPermissions | null> {
     const [role] = await this.db.select().from(roles).where(eq(roles.id, roleId))
     if (!role) return null
@@ -42,13 +42,13 @@ export class AccessControlRepository {
     return { ...role, permissions: perms.get(role.id) ?? [] }
   }
 
-  /** Crea un rol. Falla con violación de unicidad si la clave ya existe. */
+  /** Creates a role. Fails with a unique violation if the key already exists. */
   async createRole(input: CreateRoleInput): Promise<Role> {
     const [role] = await this.db.insert(roles).values(input).returning()
     return role!
   }
 
-  /** Edita nombre o descripción. La clave no cambia: la usa el código. */
+  /** Updates name or description. The key doesn't change: the code uses it. */
   async updateRole(roleId: string, input: UpdateRoleInput): Promise<Role | null> {
     const [role] = await this.db
       .update(roles)
@@ -58,13 +58,13 @@ export class AccessControlRepository {
     return role ?? null
   }
 
-  /** Borra un rol (y en cascada sus permisos y asignaciones). */
+  /** Deletes a role (cascading to its permissions and assignments). */
   async deleteRole(roleId: string): Promise<boolean> {
     const deleted = await this.db.delete(roles).where(eq(roles.id, roleId)).returning({ id: roles.id })
     return deleted.length > 0
   }
 
-  /** Reemplaza todos los permisos de un rol, en una transacción. */
+  /** Replaces all of a role's permissions, in one transaction. */
   async setRolePermissions(roleId: string, permissionIds: string[]): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.delete(rolePermissions).where(eq(rolePermissions.roleId, roleId))
@@ -78,12 +78,12 @@ export class AccessControlRepository {
     })
   }
 
-  /** Agrega un permiso a un rol; si ya lo tenía no hace nada. */
+  /** Adds a permission to a role; does nothing if it already had it. */
   async addRolePermission(roleId: string, permissionId: string): Promise<void> {
     await this.db.insert(rolePermissions).values({ roleId, permissionId }).onConflictDoNothing()
   }
 
-  /** Quita un permiso de un rol. `false` si no lo tenía. */
+  /** Removes a permission from a role. `false` if it didn't have it. */
   async removeRolePermission(roleId: string, permissionId: string): Promise<boolean> {
     const deleted = await this.db
       .delete(rolePermissions)
@@ -92,7 +92,7 @@ export class AccessControlRepository {
     return deleted.length > 0
   }
 
-  /** Usuarios que tienen un rol. */
+  /** Users that have a role. */
   async listRoleUsers(
     roleId: string,
     opts: { limit: number; cursor?: string },
@@ -106,9 +106,9 @@ export class AccessControlRepository {
     return toPage(rows, opts.limit, (r) => r.userId)
   }
 
-  // ── Permisos ───────────────────────────────────────────────────────────
+  // ── Permissions ────────────────────────────────────────────────────────
 
-  /** Lista permisos por orden de creación. */
+  /** Lists permissions in creation order. */
   async listPermissions(opts: { limit: number; cursor?: string }): Promise<Page<Permission>> {
     const rows = await this.db
       .select()
@@ -119,37 +119,37 @@ export class AccessControlRepository {
     return toPage(rows, opts.limit)
   }
 
-  /** Un permiso, o `null` si no existe. */
+  /** A permission, or `null` if it doesn't exist. */
   async getPermission(permissionId: string): Promise<Permission | null> {
     const [permission] = await this.db.select().from(permissions).where(eq(permissions.id, permissionId))
     return permission ?? null
   }
 
-  /** Los permisos que existen de una lista de ids. */
+  /** The permissions that exist from a list of ids. */
   async getPermissionsByIds(permissionIds: string[]): Promise<Permission[]> {
     if (permissionIds.length === 0) return []
     return this.db.select().from(permissions).where(inArray(permissions.id, permissionIds))
   }
 
-  /** Crea un permiso. Falla con violación de unicidad si la clave ya existe. */
+  /** Creates a permission. Fails with a unique violation if the key already exists. */
   async createPermission(input: CreatePermissionInput): Promise<Permission> {
     const [permission] = await this.db.insert(permissions).values(input).returning()
     return permission!
   }
 
-  /** Edita la descripción. La clave no cambia: la usa el código. */
+  /** Updates the description. The key doesn't change: the code uses it. */
   async updatePermission(permissionId: string, input: { description?: string | null }): Promise<Permission | null> {
     const [permission] = await this.db.update(permissions).set(input).where(eq(permissions.id, permissionId)).returning()
     return permission ?? null
   }
 
-  /** Borra un permiso (y en cascada de los roles que lo tenían). */
+  /** Deletes a permission (cascading to the roles that had it). */
   async deletePermission(permissionId: string): Promise<boolean> {
     const deleted = await this.db.delete(permissions).where(eq(permissions.id, permissionId)).returning({ id: permissions.id })
     return deleted.length > 0
   }
 
-  /** Crea los permisos del catálogo que falten y actualiza sus descripciones. Devuelve el catálogo guardado. */
+  /** Creates the missing catalog permissions and updates their descriptions. Returns the stored catalog. */
   async upsertPermissions(catalog: CreatePermissionInput[]): Promise<Permission[]> {
     if (catalog.length === 0) return []
     return this.db
@@ -159,9 +159,9 @@ export class AccessControlRepository {
       .returning()
   }
 
-  // ── Usuarios ───────────────────────────────────────────────────────────
+  // ── Users ──────────────────────────────────────────────────────────────
 
-  /** Roles de un usuario. */
+  /** A user's roles. */
   async listUserRoles(userId: string): Promise<(Role & { assignedBy: string | null; assignedAt: Date })[]> {
     const rows = await this.db
       .select({ role: roles, assignedBy: userRoles.assignedBy, assignedAt: userRoles.createdAt })
@@ -172,13 +172,13 @@ export class AccessControlRepository {
     return rows.map((r) => ({ ...r.role, assignedBy: r.assignedBy, assignedAt: r.assignedAt }))
   }
 
-  /** Los roles que existen de una lista de ids. */
+  /** The roles that exist from a list of ids. */
   async getRolesByIds(roleIds: string[]): Promise<Role[]> {
     if (roleIds.length === 0) return []
     return this.db.select().from(roles).where(inArray(roles.id, roleIds))
   }
 
-  /** Reemplaza todos los roles de un usuario, en una transacción. */
+  /** Replaces all of a user's roles, in one transaction. */
   async setUserRoles(userId: string, roleIds: string[], assignedBy: string): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx.delete(userRoles).where(eq(userRoles.userId, userId))
@@ -188,12 +188,12 @@ export class AccessControlRepository {
     })
   }
 
-  /** Asigna un rol a un usuario; si ya lo tenía no hace nada. */
+  /** Assigns a role to a user; does nothing if they already had it. */
   async addUserRole(userId: string, roleId: string, assignedBy: string): Promise<void> {
     await this.db.insert(userRoles).values({ userId, roleId, assignedBy }).onConflictDoNothing()
   }
 
-  /** Quita un rol a un usuario. `false` si no lo tenía. */
+  /** Removes a role from a user. `false` if they didn't have it. */
   async removeUserRole(userId: string, roleId: string): Promise<boolean> {
     const deleted = await this.db
       .delete(userRoles)
@@ -202,7 +202,7 @@ export class AccessControlRepository {
     return deleted.length > 0
   }
 
-  /** Claves de los roles y permisos efectivos de un usuario (unión de los de todos sus roles). */
+  /** Keys of a user's effective roles and permissions (the union across all their roles). */
   async getUserAccess(userId: string): Promise<{ roles: string[]; permissions: string[] }> {
     const rows = await this.db
       .select({ role: roles.key, permission: permissions.key })
@@ -220,7 +220,7 @@ export class AccessControlRepository {
     return { roles: [...roleKeys].sort(), permissions: [...permissionKeys].sort() }
   }
 
-  // ── Internos ───────────────────────────────────────────────────────────
+  // ── Internals ──────────────────────────────────────────────────────────
 
   private async permissionsByRole(roleIds: string[]) {
     const map = new Map<string, Pick<Permission, 'id' | 'key'>[]>()
@@ -238,7 +238,7 @@ export class AccessControlRepository {
   }
 }
 
-/** Corta la fila extra que se pidió para saber si hay otra página. */
+/** Drops the extra row fetched to know whether there's another page. */
 function toPage<T>(rows: T[], limit: number, cursorOf: (row: T) => string = (row) => (row as { id: string }).id): Page<T> {
   const hasMore = rows.length > limit
   const data = hasMore ? rows.slice(0, limit) : rows

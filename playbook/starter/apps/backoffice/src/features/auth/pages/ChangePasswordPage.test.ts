@@ -7,80 +7,85 @@ import ChangePasswordPage from './ChangePasswordPage.vue'
 
 const changePassword = vi.fn()
 
-// La sesión se mockea: acá se prueba la pantalla (validación, errores y vuelta), no el cliente de la API.
+// The session is mocked: this tests the screen (validation, errors and redirect back), not the API client.
 vi.mock('@/lib/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth')>()),
   useAuth: () => ({ mustChangePassword: computed(() => true), changePassword }),
 }))
 
-async function montar(redirect = '/tareas?estado=hecha') {
+async function mountPage(redirect = '/tareas?estado=hecha') {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: '/', component: { template: '<p>inicio</p>' } },
       { path: '/tareas', component: { template: '<p>tareas</p>' } },
-      { path: '/cambiar-contrasena', name: 'cambiar-contrasena', component: ChangePasswordPage },
+      { path: '/cambiar-contrasena', name: 'change-password', component: ChangePasswordPage },
     ],
   })
-  await router.push({ name: 'cambiar-contrasena', query: { redirect } })
+  await router.push({ name: 'change-password', query: { redirect } })
   const wrapper = mount(ChangePasswordPage, { global: { plugins: [router] } })
   return { wrapper, router }
 }
 
-async function completar(wrapper: Awaited<ReturnType<typeof montar>>['wrapper'], actual: string, nueva: string, confirmacion = nueva) {
-  const [actualInput, nuevaInput, confirmacionInput] = wrapper.findAll('input')
-  await actualInput!.setValue(actual)
-  await nuevaInput!.setValue(nueva)
-  await confirmacionInput!.setValue(confirmacion)
+async function fillIn(
+  wrapper: Awaited<ReturnType<typeof mountPage>>['wrapper'],
+  current: string,
+  next: string,
+  confirmation = next,
+) {
+  const [currentInput, nextInput, confirmationInput] = wrapper.findAll('input')
+  await currentInput!.setValue(current)
+  await nextInput!.setValue(next)
+  await confirmationInput!.setValue(confirmation)
   await wrapper.get('form').trigger('submit')
   await flushPromises()
 }
 
-// Con llaves: si el hook devuelve la función mockeada, vitest la corre como limpieza al terminar el test.
+// With braces: if the hook returns the mocked function, vitest runs it as cleanup at the end of the test.
 beforeEach(() => {
   changePassword.mockReset()
 })
 
 describe('ChangePasswordPage', () => {
-  it('pide la contraseña actual, la nueva y la confirmación, y avisa por qué está acá', async () => {
-    const { wrapper } = await montar()
+  it('asks for the current password, the new one and the confirmation, and says why it is here', async () => {
+    const { wrapper } = await mountPage()
     expect(wrapper.findAll('input').map((i) => i.attributes('autocomplete'))).toEqual(['current-password', 'new-password', 'new-password'])
     expect(wrapper.text()).toContain('cambiá la contraseña inicial')
   })
 
-  it('al terminar cambia la contraseña y vuelve a donde iba', async () => {
+  it('on submit it changes the password and goes back to where it was headed', async () => {
     changePassword.mockResolvedValue(undefined)
-    const { wrapper, router } = await montar()
-    await completar(wrapper, 'Inicial-123', 'Nueva-12345')
+    const { wrapper, router } = await mountPage()
+    await fillIn(wrapper, 'Inicial-123', 'Nueva-12345')
     expect(changePassword).toHaveBeenCalledWith('Inicial-123', 'Nueva-12345')
     expect(router.currentRoute.value.fullPath).toBe('/tareas?estado=hecha')
   })
 
-  it('no vuelve a una URL de otro sitio (redirect abierto): va al inicio', async () => {
+  it("doesn't go back to another site's URL (open redirect): goes home", async () => {
     changePassword.mockResolvedValue(undefined)
-    const { wrapper, router } = await montar('https://otro.example.com/')
-    await completar(wrapper, 'Inicial-123', 'Nueva-12345')
+    const { wrapper, router } = await mountPage('https://other.example.com/')
+    await fillIn(wrapper, 'Inicial-123', 'Nueva-12345')
     expect(router.currentRoute.value.fullPath).toBe('/')
   })
 
   it.each([
-    ['la confirmación no coincide', 'Inicial-123', 'Nueva-12345', 'Otra-12345', 'La confirmación no coincide'],
-    ['la nueva es igual a la actual', 'Misma-12345', 'Misma-12345', 'Misma-12345', 'tiene que ser distinta de la actual'],
-    ['la nueva es corta', 'Inicial-123', 'corta', 'corta', 'al menos 8 caracteres'],
-  ])('%s: muestra el error sin llamar a la API', async (_caso, actual, nueva, confirmacion, mensaje) => {
-    const { wrapper } = await montar()
-    await completar(wrapper, actual, nueva, confirmacion)
-    expect(wrapper.get('[role="alert"]').text()).toContain(mensaje)
+    ["the confirmation doesn't match", 'Inicial-123', 'Nueva-12345', 'Otra-12345', 'La confirmación no coincide'],
+    ['the new one equals the current one', 'Misma-12345', 'Misma-12345', 'Misma-12345', 'tiene que ser distinta de la actual'],
+    ['the new one is too short', 'Inicial-123', 'corta', 'corta', 'al menos 8 caracteres'],
+  ])('%s: shows the error without calling the API', async (_case, current, next, confirmation, message) => {
+    const { wrapper } = await mountPage()
+    await fillIn(wrapper, current, next, confirmation)
+    expect(wrapper.get('[role="alert"]').text()).toContain(message)
     expect(changePassword).not.toHaveBeenCalled()
   })
 
-  it('contraseña actual incorrecta: lo dice y se queda en la pantalla', async () => {
+  it('wrong current password: says so and stays on the screen', async () => {
     changePassword.mockImplementation(async () => {
       throw new ApiError(400, 'invalid_password', 'Invalid password')
     })
-    const { wrapper, router } = await montar()
-    await completar(wrapper, 'Mala-12345', 'Nueva-12345')
+    const { wrapper, router } = await mountPage()
+    await fillIn(wrapper, 'Mala-12345', 'Nueva-12345')
     expect(wrapper.get('[role="alert"]').text()).toBe('La contraseña actual no es correcta')
-    expect(router.currentRoute.value.name).toBe('cambiar-contrasena')
+    expect(router.currentRoute.value.name).toBe('change-password')
   })
 })

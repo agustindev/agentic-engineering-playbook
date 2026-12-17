@@ -1,49 +1,49 @@
-// Worker HTTP de la API (apps/api). Los demás Workers van en wrangler.<worker>.jsonc (guidelines, sección 14.2).
-// Hyperdrive guarda en Cloudflare la credencial de Neon: acá va solo el id, que no es secreto.
-// En local, `npm run dev:api` toma la conexión de database/.env.local (ver scripts/dev.mjs).
+// The API's HTTP Worker (apps/api). Other Workers go in wrangler.<worker>.jsonc (guidelines, section 14.2).
+// Hyperdrive keeps the Neon credential in Cloudflare: only the id goes here, and it isn't secret.
+// Locally, `npm run dev:api` takes the connection from database/.env.local (see scripts/dev.mjs).
 //
-// PLACEHOLDERS: los valores entre <…> se completan en el arranque (playbook/starter/STARTER.md, "Qué completar").
+// PLACEHOLDERS: the values in <…> are filled in during the bootstrap (playbook/starter/STARTER.md, "Qué completar").
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "starter-api",
-  // Cuenta de Cloudflare del proyecto (cloudflare.account_id de infra.properties). Descomentar en el paso de Cloudflare:
-  // sin account_id, si el login ve dos cuentas, Wrangler puede desplegar en la equivocada.
+  // The project's Cloudflare account (cloudflare.account_id in infra.properties). Uncomment in the Cloudflare step:
+  // without account_id, if the login sees two accounts, Wrangler may deploy to the wrong one.
   // "account_id": "<ACCOUNT_ID>",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  // Raíz = PROD (rama main): Hyperdrive <producto>-db-prod, que apunta a Neon <producto>-prod con el rol app_user.
+  // Root = PROD (main branch): Hyperdrive <producto>-db-prod, pointing at Neon <producto>-prod with the app_user role.
   "hyperdrive": [
     { "binding": "HYPERDRIVE", "id": "<ID_HYPERDRIVE_PROD>" }
   ],
-  // Variables públicas (no secretos). En local las pisa .dev.vars (ver .dev.vars.example).
+  // Public variables (not secrets). Locally .dev.vars overrides them (see .dev.vars.example).
   "vars": {
     "APP_ENV": "prod",
-    // Neon Auth del proyecto starter-prod, rama production (URL pública, no es secreto):
-    // https://<endpoint>.neonauth.<región>.neon.tech/neondb/auth
+    // Neon Auth of the starter-prod project, production branch (public URL, not a secret):
+    // https://<endpoint>.neonauth.<region>.neon.tech/neondb/auth
     "NEON_AUTH_URL": "<NEON_AUTH_URL_PROD>",
     "CORS_ORIGINS": "https://starter-backoffice.<SUBDOMINIO>.workers.dev",
     "AUTH_ALLOW_SIGN_UP": "false",
-    // DSN del proyecto `api` de Sentry: es pública (solo sirve para mandar eventos), no es un secreto. Vacía, Sentry no manda nada.
+    // DSN of Sentry's `api` project: it's public (it only allows sending events), not a secret. Empty, Sentry sends nothing.
     "SENTRY_DSN": ""
   },
-  // El id de la versión es el release de Sentry (src/index.ts) y aparece en /health.
+  // The version id is the Sentry release (src/index.ts) and shows up in /health.
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
-  // Rate limit de login y contraseñas (src/lib/rate-limit.ts): 10 intentos por minuto por IP y ruta.
-  // namespace_id es un entero propio de la cuenta, distinto en prod (1001) y dev (1002) para que no compartan contadores.
+  // Rate limit for login and passwords (src/lib/rate-limit.ts): 10 attempts per minute per IP and route.
+  // namespace_id is an integer of the account's own, different in prod (1001) and dev (1002) so they don't share counters.
   "ratelimits": [
     { "name": "AUTH_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
   ],
-  // /health prueba los otros dos Workers por service binding (no por URL: un Worker no puede pedirle a otro
-  // de la misma cuenta por workers.dev). Así un solo monitor de uptime sobre /health cubre las tres apps.
+  // /health probes the other two Workers via service binding (not by URL: a Worker can't call another one
+  // in the same account through workers.dev). That way a single uptime monitor on /health covers all three apps.
   "services": [
     { "binding": "SITE", "service": "starter-site" },
     { "binding": "BACKOFFICE", "service": "starter-backoffice" }
   ],
-  // previews = DEV: Worker Previews del mismo Worker. Workers Builds corre en las otras ramas `npm run upload:preview`
-  // (scripts/upload-preview.sh): en develop publica el Preview "dev" (dev-starter-api.<subdominio>.workers.dev) y en
-  // las demás ramas uno con el nombre de la rama. Los Previews no heredan nada de la raíz: hyperdrive, ratelimits,
-  // services, version_metadata y vars se repiten acá con su valor de dev.
+  // previews = DEV: Worker Previews of the same Worker. On the other branches Workers Builds runs `npm run upload:preview`
+  // (scripts/upload-preview.sh): on develop it publishes the "dev" Preview (dev-starter-api.<subdominio>.workers.dev) and on
+  // other branches one named after the branch. Previews inherit nothing from the root: hyperdrive, ratelimits,
+  // services, version_metadata and vars are repeated here with their dev values.
   "previews": {
     "hyperdrive": [
       { "binding": "HYPERDRIVE", "id": "<ID_HYPERDRIVE_DEV>" }
@@ -51,18 +51,18 @@
     "ratelimits": [
       { "name": "AUTH_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
     ],
-    // Un service binding desde un Preview apunta a la versión desplegada (prod) del otro Worker, no a su Preview.
+    // A service binding from a Preview points at the other Worker's deployed (prod) version, not at its Preview.
     "services": [
       { "binding": "SITE", "service": "starter-site" },
       { "binding": "BACKOFFICE", "service": "starter-backoffice" }
     ],
     "vars": {
       "APP_ENV": "dev",
-      // Neon Auth del proyecto starter-dev (URL pública, no es secreto).
+      // Neon Auth of the starter-dev project (public URL, not a secret).
       "NEON_AUTH_URL": "<NEON_AUTH_URL_DEV>",
       "CORS_ORIGINS": "https://dev-starter-backoffice.<SUBDOMINIO>.workers.dev",
       "AUTH_ALLOW_SIGN_UP": "false",
-      // Mismo proyecto de Sentry; los eventos llegan con environment "dev".
+      // Same Sentry project; events arrive with environment "dev".
       "SENTRY_DSN": ""
     },
     "version_metadata": { "binding": "CF_VERSION_METADATA" },

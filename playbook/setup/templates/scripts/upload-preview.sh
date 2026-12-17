@@ -1,13 +1,13 @@
 #!/bin/sh
-# Preview command de Workers Builds para todas las ramas que no son main (guidelines, sección 8.3).
-# Cada app lo expone como script: "upload:preview": "sh ../../scripts/upload-preview.sh".
+# Workers Builds preview command for every branch other than main (guidelines, section 8.3).
+# Each app exposes it as a script: "upload:preview": "sh ../../scripts/upload-preview.sh".
 #
-# Crea o actualiza un Worker Preview con la configuración del bloque "previews" del wrangler.jsonc
-# (los bindings y vars de dev). En develop el Preview se llama "dev": dev-<worker>.<subdominio>.workers.dev
-# es el entorno dev. En cualquier otra rama, el Preview toma el nombre de la rama.
+# Creates or updates a Worker Preview with the config of the "previews" block in wrangler.jsonc
+# (the dev bindings and vars). On develop the Preview is named "dev": dev-<worker>.<subdomain>.workers.dev
+# is the dev environment. On any other branch, the Preview takes the branch name.
 #
-# Workers Builds define WORKERS_CI_BRANCH. Los argumentos extra pasan a wrangler
-# (ej. "-c wrangler.crons.jsonc" en un Worker de apps/api/src/workers/).
+# Workers Builds sets WORKERS_CI_BRANCH. Extra arguments are passed to wrangler
+# (e.g. "-c wrangler.crons.jsonc" for a Worker in apps/api/src/workers/).
 set -eu
 if [ "${WORKERS_CI_BRANCH:-}" = "develop" ]; then
   exec npx wrangler preview --name dev "$@"

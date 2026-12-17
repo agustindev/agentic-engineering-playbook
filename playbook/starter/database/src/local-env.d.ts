@@ -1,4 +1,4 @@
-/** Carga database/.env.local en process.env sin pisar variables ya definidas. */
-export function cargarEnvLocal(): void
-/** Conexión directa (sin -pooler): Hyperdrive local de `wrangler dev` y scripts. */
-export function urlDirecta(): string
+/** Loads database/.env.local into process.env without overwriting variables already set. */
+export function loadLocalEnv(): void
+/** Direct connection (no -pooler): local Hyperdrive for `wrangler dev`, and scripts. */
+export function directUrl(): string

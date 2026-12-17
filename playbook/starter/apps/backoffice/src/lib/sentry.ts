@@ -3,15 +3,15 @@ import type { App } from 'vue'
 import type { Router } from 'vue-router'
 
 /**
- * DSN del proyecto `backoffice` de Sentry. Es pública: solo sirve para mandar eventos, no es un secreto.
- * PLACEHOLDER: se completa en el paso de Sentry del arranque. Vacía, Sentry no se inicializa.
+ * DSN of Sentry's `backoffice` project. It's public: it only allows sending events, it isn't a secret.
+ * PLACEHOLDER: filled in during the Sentry step of the bootstrap. Empty, Sentry isn't initialized.
  */
 const DSN: string = ''
 
 /**
- * Sentry en el backoffice (guidelines, sección 11.1). Solo en los builds de Workers Builds (`prod` en main,
- * `dev` en `develop` y en las previews de los PRs); en local y en los tests no se inicializa.
- * Sin datos personales: el texto y los inputs del replay van enmascarados.
+ * Sentry in the backoffice (guidelines, section 11.1). Only in Workers Builds builds (`prod` on main,
+ * `dev` on `develop` and on PR previews); locally and in tests it isn't initialized.
+ * No personal data: replay text and inputs are masked.
  */
 export function initSentry(app: App, router: Router) {
   const environment = import.meta.env.VITE_APP_ENV

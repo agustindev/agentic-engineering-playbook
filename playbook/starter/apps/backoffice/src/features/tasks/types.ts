@@ -1,13 +1,14 @@
-// Tipos del recurso tareas, como los devuelve la API (GET /v1/openapi.json, esquema `Tarea`).
-// Cuando el producto sume packages/shared (guidelines, sección 4.4), estos tipos se importan de ahí.
+// Types of the tasks resource, as the API returns them (GET /v1/openapi.json, `Task` schema).
+// When the product adds packages/shared (guidelines, section 4.4), these types are imported from there.
 
-export const ESTADOS = ['pendiente', 'en_curso', 'hecha'] as const
-export type EstadoTarea = (typeof ESTADOS)[number]
+/** Stored status values (fixed by the database migrations). */
+export const TASK_STATUSES = ['pendiente', 'en_curso', 'hecha'] as const
+export type TaskStatus = (typeof TASK_STATUSES)[number]
 
-export type Tarea = {
+export type Task = {
   id: string
-  titulo: string
-  estado: EstadoTarea
+  title: string
+  status: TaskStatus
   ownerId: string
   createdAt: string
   updatedAt: string
@@ -15,7 +16,8 @@ export type Tarea = {
 
 export type Page<T> = { data: T[]; nextCursor: string | null }
 
-export const ETIQUETA_ESTADO: Record<EstadoTarea, string> = {
+/** Status labels shown in the UI. */
+export const STATUS_LABELS: Record<TaskStatus, string> = {
   pendiente: 'Pendiente',
   en_curso: 'En curso',
   hecha: 'Hecha',

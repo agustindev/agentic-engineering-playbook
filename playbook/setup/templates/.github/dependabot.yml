@@ -1,7 +1,7 @@
-# Actualizaciones automáticas (guidelines, sección 8). Copiar a .github/dependabot.yml.
-# Las actions de los workflows están fijadas por SHA con la versión en un comentario: Dependabot actualiza el SHA
-# y el comentario. Los PR de Dependabot apuntan a develop, como todo cambio (el único PR a main es el pase a prod).
-# Con pnpm, el ecosistema sigue siendo "npm" (Dependabot lee pnpm-lock.yaml).
+# Automatic updates (guidelines, section 8). Copy to .github/dependabot.yml.
+# Workflow actions are pinned by SHA with the version in a comment: Dependabot updates both the SHA and the
+# comment. Dependabot PRs target develop, like every change (the only PR to main is the release to prod).
+# With pnpm the ecosystem is still "npm" (Dependabot reads pnpm-lock.yaml).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -22,7 +22,7 @@ updates:
       interval: weekly
     open-pull-requests-limit: 10
     groups:
-      menores:
+      minor-and-patch:
         update-types: [minor, patch]
     commit-message:
       prefix: chore

@@ -206,10 +206,10 @@ export default defineConfig({
 **La conexión.** La resuelve el módulo compartido de la base, según el patrón de la sección 14.8 de las guidelines: toma el binding `HYPERDRIVE`, abre una conexión por request y la cierra sin demorar la respuesta. La app no arma conexiones ni lee credenciales. Con la implementación de referencia (`playbook/references/database-connection/`, Hono en monorepo) es `withDb` de `@<scope>/db/hono`, y se monta en los routers que usan la base:
 
 ```ts
-// apps/api/src/routes/tasks.ts: el router que usa la base la monta
+// apps/api/src/routes/tasks.ts: the router that uses the database mounts it
 import { withDb } from "@<scope>/db/hono";
 
-export const tareasRoutes = new Hono<AppEnv>().use("*", withDb) /* .get(...), .post(...) */;
+export const tasksRoutes = new Hono<AppEnv>().use("*", withDb) /* .get(...), .post(...) */;
 ```
 
 Las credenciales no están en el Worker: viven en la configuración de Hyperdrive de cada entorno, en Cloudflare (sección 3 de esta guía). El Worker solo tiene el binding.
@@ -269,8 +269,8 @@ export const healthRoutes = new Hono<AppEnv>().get("/", async (c) => {
 // apps/api/src/index.ts
 import { healthRoutes } from "./routes/health.ts";
 
-app.route("/health", healthRoutes);          // en la raíz, fuera de /v1
-app.route("/v1/tareas", tareasRoutes);       // los routers de datos usan withDb
+app.route("/health", healthRoutes);          // at the root, outside /v1
+app.route("/v1/tasks", tasksRoutes);         // data routers use withDb
 ```
 
 Respuestas:
@@ -307,10 +307,10 @@ export type Bindings = {
 ```js
 // apps/api/scripts/dev.mjs → "dev": "node scripts/dev.mjs"
 import { spawn } from "node:child_process";
-import { urlDirecta } from "@<scope>/db/local-env";   // lee database/.env.local (DATABASE_URL_UNPOOLED)
+import { directUrl } from "@<scope>/db/local-env";   // reads database/.env.local (DATABASE_URL_UNPOOLED)
 
-const url = urlDirecta();
-// APP_ENV=local siempre: si no, wrangler dev toma el "prod" de la raíz y /health dice prod en la máquina.
+const url = directUrl();
+// Always APP_ENV=local: otherwise wrangler dev takes the root "prod" and /health says prod on the machine.
 const vars = ["--var", "APP_ENV:local"];
 
 spawn("npx", ["--no-install", "wrangler", "dev", ...vars, ...process.argv.slice(2)], {

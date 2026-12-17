@@ -1,15 +1,15 @@
 import { sql } from 'drizzle-orm'
 import type { Db } from './client.ts'
 
-/** Transacción de Drizzle: lo que recibe el callback de `db.transaction`. */
+/** Drizzle transaction: what the `db.transaction` callback receives. */
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 /**
- * Unit of Work con contexto de usuario para RLS (guidelines, sección 7.1). Abre una transacción, fija
- * `app.user_id` solo para esa transacción (`set_config(…, true)`) y corre `fn` adentro. Las políticas RLS
- * leen ese valor con `current_setting('app.user_id', true)`: sin él, no devuelven filas (deny by default).
+ * Unit of Work with user context for RLS (guidelines, section 7.1). Opens a transaction, sets
+ * `app.user_id` for that transaction only (`set_config(…, true)`) and runs `fn` inside it. RLS policies
+ * read that value with `current_setting('app.user_id', true)`: without it, they return no rows (deny by default).
  *
- * Todo acceso a tablas con datos de usuarios pasa por acá. Las de configuración (roles, permisos) no.
+ * Every access to tables with user data goes through here. Configuration tables (roles, permissions) don't.
  */
 export async function withUser<T>(db: Db, userId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
   return db.transaction(async (tx) => {

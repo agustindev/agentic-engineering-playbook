@@ -39,7 +39,6 @@ Vienen de la sección 19 de [`ENGINEERING_GUIDELINES.md`](playbook/guidelines/EN
 | React o Vue como default | Hoy se elige por proyecto; un default haría el starter y los skills más precisos. |
 | Límites de minutos de GitHub Actions y de builds de Cloudflare por plan | Un CI pesado puede dejar de ser gratis sin aviso. |
 | Monorepo o repos separados, y patrón de CI/CD, por proyecto | El playbook asume monorepo; falta guía para el caso de repos separados. |
-| Idioma del código (inglés o español) por proyecto | Afecta nombres, mensajes de commit y documentación interna. |
 | Proveedor y modelos de IA por proyecto, con presupuesto y cuotas | La IA del producto puede ser el costo más alto de todos. |
 | Plan de Sentry según eventos y replays; objetivos de crash-free | Sin objetivo, las alertas no dicen cuándo algo está mal. |
 | Plan de Linear cuando el límite de issues de Free no alcance | Si cada pieza es un issue, 250 se llenan rápido. |

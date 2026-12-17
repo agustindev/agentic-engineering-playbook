@@ -4,7 +4,7 @@ dist
 .wrangler
 package-lock.json
 database/migrations
-# Los .vue los ordena eslint-plugin-vue (npm run lint): Prettier no los toca, para que no se peleen.
+# .vue files are formatted by eslint-plugin-vue (npm run lint): Prettier leaves them alone so the two do not fight.
 *.vue
-# Los wrangler.jsonc quedan como están escritos: muchos comentarios y un binding por línea.
+# wrangler.jsonc files stay as written: many comments and one binding per line.
 *.jsonc

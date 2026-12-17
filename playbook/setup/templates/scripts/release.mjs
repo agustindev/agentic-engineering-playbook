@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-// Versiones del producto (guidelines, sección 8.7). Una versión es un pase a prod: el PR `develop → main`.
+// Product versions (guidelines, section 8.7). A version is a release to prod: the `develop → main` PR.
 //
-//   npm run release        (o `pnpm release`) En develop: calcula la versión nueva, la escribe en el package.json
-//                          de la raíz y en CHANGELOG.md, commitea `chore(release): vX.Y.Z`, pushea develop y abre
-//                          (o actualiza) el PR develop → main con el changelog y los issues de Linear que lleva.
-//   node scripts/release.mjs --check   CI del PR a main: la versión de package.json es mayor que el último tag
-//                                      y CHANGELOG.md tiene su sección.
-//   node scripts/release.mjs --notes   Imprime la sección del CHANGELOG de la versión actual (el workflow
-//                                      `release` la usa para el Release de GitHub).
+//   npm run release        (or `pnpm release`) On develop: computes the new version, writes it to the root
+//                          package.json and to CHANGELOG.md, commits `chore(release): vX.Y.Z`, pushes develop and
+//                          opens (or updates) the develop → main PR with the changelog and the Linear issues it ships.
+//   node scripts/release.mjs --check   CI for the PR to main: the package.json version is greater than the last
+//                                      tag and CHANGELOG.md has its section.
+//   node scripts/release.mjs --notes   Prints the CHANGELOG section of the current version (the `release`
+//                                      workflow uses it for the GitHub Release).
 //
-// Cuánto sube (Conventional Commits, mirando los commits de develop que no están en main):
-// `!` o BREAKING CHANGE → major; algún `feat` → minor; si no → patch. La primera versión es 1.0.0.
-// Solo usa node, git y gh: funciona igual con npm y con pnpm.
+// How much it bumps (Conventional Commits, looking at develop commits not in main):
+// `!` or BREAKING CHANGE → major; any `feat` → minor; otherwise → patch. The first version is 1.0.0.
+// Uses only node, git and gh: works the same with npm and pnpm.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -32,7 +32,7 @@ const LOCKFILE = `${root}/package-lock.json`
 const HEADER =
   '# Changelog\n\nCada versión es un pase a prod (PR `develop → main`, guidelines, sección 8.7). Lo escribe `npm run release` (o `pnpm release`).\n'
 
-// El comando para correr esto en el proyecto, según el gestor (lo decide el lockfile, como los workflows).
+// The command to run this in the project, by package manager (the lockfile decides, like in the workflows).
 const RELEASE_CMD = existsSync(`${root}/pnpm-lock.yaml`) ? 'pnpm release' : 'npm run release'
 
 const parse = (v) => v.replace(/^v/, '').split('.').map(Number)
@@ -45,7 +45,7 @@ const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
 const writeJson = (file, data) => writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`)
 const currentVersion = () => readJson(PACKAGE).version
 
-/** Último tag de versión (`vX.Y.Z`) del repo, o null si todavía no hay ninguno. */
+/** The repo's latest version tag (`vX.Y.Z`), or null if there is none yet. */
 function lastTag() {
   const tags = git('tag', '--list', 'v*', '--sort=-v:refname')
     .split('\n')
@@ -53,7 +53,7 @@ function lastTag() {
   return tags[0] ?? null
 }
 
-/** Secciones `## vX.Y.Z (fecha)` del CHANGELOG, en orden, sin el encabezado. */
+/** The CHANGELOG's `## vX.Y.Z (date)` sections, in order, without the header. */
 function changelogSections() {
   if (!existsSync(CHANGELOG)) return []
   const text = readFileSync(CHANGELOG, 'utf8')
@@ -67,13 +67,13 @@ function changelogSections() {
     .map((s) => ({ version: s.match(/^## v(\d+\.\d+\.\d+)/)?.[1], text: s }))
 }
 
-/** Cuerpo de la sección de una versión, sin el título; null si no está. */
+/** Body of a version's section, without its title; null if missing. */
 function changelogSection(version) {
   const section = changelogSections().find((s) => s.version === version)
   return section ? section.text.slice(section.text.indexOf('\n') + 1).trim() : null
 }
 
-/** Clave del team de Linear (`linear.team` de infra.properties), para listar los issues que van a prod. */
+/** Linear team key (`linear.team` in infra.properties), to list the issues going to prod. */
 function linearTeamKey() {
   const file = `${root}/infra.properties`
   if (!existsSync(file)) return null
@@ -103,7 +103,7 @@ if (process.argv.includes('--check')) {
   process.exit(0)
 }
 
-// ── npm run release (o pnpm release) ──
+// ── npm run release (or pnpm release) ──
 
 if (git('rev-parse', '--abbrev-ref', 'HEAD') !== 'develop') fail('se corre en la rama develop.')
 if (git('status', '--porcelain')) fail('hay cambios sin commitear.')
@@ -113,10 +113,10 @@ if (git('rev-parse', 'HEAD') !== git('rev-parse', 'origin/develop')) {
 }
 
 /**
- * Desde dónde contar lo nuevo: el último commit `chore(release): vX.Y.Z` de develop cuya versión ya tiene
- * tag (salió a prod). No alcanza con `origin/main..HEAD`: si un PR a main se mergeó con squash o rebase, los
- * commits de develop nunca quedan en la historia de main y se volverían a contar. Sin versión publicada,
- * origin/main. Lo que ya está en main se excluye igual (`^origin/main`).
+ * Where to start counting what's new: the last `chore(release): vX.Y.Z` commit on develop whose version is
+ * already tagged (shipped to prod). `origin/main..HEAD` is not enough: if a PR to main was squash- or
+ * rebase-merged, develop's commits never land in main's history and would be counted again. With no
+ * published version, origin/main. Whatever is already in main is excluded anyway (`^origin/main`).
  */
 function releasedBase() {
   const tags = new Set(git('tag', '--list', 'v*').split('\n'))
@@ -128,8 +128,8 @@ function releasedBase() {
   return 'origin/main'
 }
 
-// Commits que van a prod: los de develop desde la última versión publicada que no están en main, sin
-// merges ni releases anteriores.
+// Commits going to prod: develop's commits since the last published version that are not in main,
+// excluding merges and earlier releases.
 const SEP = '\u001f'
 const commits = git('log', '--no-merges', `--format=%s${SEP}%b${SEP}%h%x1e`, `${releasedBase()}..HEAD`, '^origin/main')
   .split('\u001e')
@@ -168,18 +168,18 @@ const sections = groups
   .filter(Boolean)
   .join('\n\n')
 
-// Issues de Linear que nombran los commits (ej. ABC-123). En el PR van con `Fixes`, para que Linear los
-// pase a Hecho cuando el PR se mergea a main (guidelines, sección 18.2).
+// Linear issues named by the commits (e.g. ABC-123). They go in the PR with `Fixes`, so Linear moves them
+// to Done when the PR is merged to main (guidelines, section 18.2).
 const team = linearTeamKey()
 const issues = team
   ? [...new Set(commits.flatMap((c) => `${c.subject}\n${c.body}`.match(new RegExp(`\\b${team}-\\d+\\b`, 'g')) ?? []))]
   : []
 
-// Fecha local, no UTC.
+// Local date, not UTC.
 const d = new Date()
 const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const entry = `## v${version} (${today})\n\n${sections}`
-// Las secciones de versiones que nunca salieron (un release anterior sin mergear) se reemplazan.
+// Sections for versions that never shipped (an earlier unmerged release) are replaced.
 const released = changelogSections().filter((s) => tag && s.version && !greater(s.version, tag))
 writeFileSync(CHANGELOG, `${HEADER}\n${[entry, ...released.map((s) => s.text)].join('\n\n')}\n`)
 

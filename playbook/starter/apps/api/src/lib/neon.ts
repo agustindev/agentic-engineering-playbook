@@ -1,21 +1,21 @@
-// Proyectos de Neon del producto (infra.properties, sección Neon). Cada uno tiene su base y su Neon Auth.
-// Los ids no son secretos: el endpoint ya está en la URL pública de Neon Auth. Sirven para que /health
-// diga con nombre a qué proyecto se conectó, a partir de lo que informan la base y la URL de Auth.
+// The product's Neon projects (infra.properties, Neon section). Each has its own database and Neon Auth.
+// The ids aren't secret: the endpoint is already in the public Neon Auth URL. They let /health
+// name the project it connected to, based on what the database and the Auth URL report.
 //
-// PLACEHOLDERS: se completan en el paso de Neon del arranque con `neon projects list`, `neon branches list`
-// y el host de la URL de Neon Auth de cada proyecto. Mientras digan "completar", /health en prod y dev
-// marca db y auth como caídos (no sabe de qué proyecto son): es a propósito, para que no pase desapercibido.
+// PLACEHOLDERS: filled in during the Neon step of the bootstrap with `neon projects list`, `neon branches list`
+// and the host of each project's Neon Auth URL. While they say "completar", /health in prod and dev
+// marks db and auth as down (it can't tell which project they are): on purpose, so it doesn't go unnoticed.
 
 export type NeonProject = {
-  /** Nombre del proyecto en Neon. */
+  /** Project name in Neon. */
   name: 'starter-prod' | 'starter-dev'
-  /** Entorno de la app que tiene que usarlo (APP_ENV). */
+  /** App environment that must use it (APP_ENV). */
   env: 'prod' | 'dev'
   projectId: string
-  /** Rama de Neon que usan la app y Auth, con su id. */
+  /** Neon branch used by the app and Auth, with its id. */
   branch: string
   branchId: string
-  /** Endpoint (compute) de esa rama: es el primer tramo del host de Neon Auth. */
+  /** That branch's endpoint (compute): the first label of the Neon Auth host. */
   endpointId: string
 }
 
@@ -38,12 +38,12 @@ export const NEON_PROJECTS: readonly NeonProject[] = [
   },
 ]
 
-/** Proyecto de Neon por su id, o `undefined` si no es uno del producto (base local o de test). */
+/** Neon project by its id, or `undefined` if it isn't one of the product's (local or test database). */
 export function neonProjectById(projectId: string | null): NeonProject | undefined {
   return NEON_PROJECTS.find((p) => p.projectId === projectId)
 }
 
-/** Proyecto de Neon de una URL de Neon Auth (`https://<endpoint>.neonauth.<región>.neon.tech/...`). */
+/** Neon project of a Neon Auth URL (`https://<endpoint>.neonauth.<region>.neon.tech/...`). */
 export function neonProjectByAuthUrl(authUrl: string): NeonProject | undefined {
   const endpointId = new URL(authUrl).hostname.split('.')[0]
   return NEON_PROJECTS.find((p) => p.endpointId === endpointId)

@@ -13,15 +13,15 @@ import { PASSWORD_CHANGE_ROUTES, PUBLIC_ROUTES } from './public-routes.ts'
 import { accessControlRoutes } from './routes/access-control.ts'
 import { authRoutes } from './routes/auth.ts'
 import { healthRoutes } from './routes/health.ts'
-import { tareasRoutes } from './routes/tasks.ts'
+import { tasksRoutes } from './routes/tasks.ts'
 
-// Orden de montaje (guidelines, secciones 5.6 y 14.8). No cambiarlo sin revisar esas secciones:
-// 1. requestId, headers de seguridad y CORS (responde el preflight OPTIONS antes del control de sesión), límite de body.
-// 2. GET /health, fuera de /v1 y sin sesión.
-// 3. sessionGuard en /v1/*: desde acá todo exige sesión salvo PUBLIC_ROUTES (src/public-routes.ts).
-// 4. withDb en /v1/*, después del guard: sin sesión no se abre conexión.
-// 5. passwordChangeGuard en /v1/*: con la contraseña inicial sin cambiar, 403 salvo PASSWORD_CHANGE_ROUTES (5.7).
-// 6. Los routers. No declaran auth: solo suman permisos por acción (`requirePermission`).
+// Mount order (guidelines, sections 5.6 and 14.8). Don't change it without reviewing those sections:
+// 1. requestId, security headers and CORS (answers the OPTIONS preflight before the session guard), body limit.
+// 2. GET /health, outside /v1 and without a session.
+// 3. sessionGuard on /v1/*: from here on everything requires a session except PUBLIC_ROUTES (src/public-routes.ts).
+// 4. withDb on /v1/*, after the guard: no session, no connection.
+// 5. passwordChangeGuard on /v1/*: with the initial password unchanged, 403 except PASSWORD_CHANGE_ROUTES (5.7).
+// 6. The routers. They don't declare auth: they only add per-action permissions (`requirePermission`).
 const app = new Hono<AppEnv>()
 
 app.use('*', requestId(), secureHeaders(), corsByEnv)
@@ -37,28 +37,28 @@ app.use(
 app.onError(handleError)
 app.notFound(handleNotFound)
 
-// Health check en la raíz, fuera de /v1 (guidelines, sección 3.10): sin auth y sin datos sensibles.
+// Health check at the root, outside /v1 (guidelines, section 3.10): no auth and no sensitive data.
 app.route('/health', healthRoutes)
 
-// Protección por defecto (guidelines, sección 5.6): un solo control de sesión para toda la API. Sin JWT válido,
-// 401 sin llegar al controller. Lo público es la lista corta de src/public-routes.ts.
+// Protection by default (guidelines, section 5.6): a single session guard for the whole API. Without a valid JWT,
+// 401 without reaching the controller. What's public is the short list in src/public-routes.ts.
 app.use('/v1/*', sessionGuard(PUBLIC_ROUTES))
 
-// Conexión a la base por request (guidelines, sección 14.8), solo con sesión: las rutas públicas (login, contrato)
-// no la usan y no abren conexión. Si una ruta pública llegara a necesitar la base, monta `withDb` en su ruta.
+// Database connection per request (guidelines, section 14.8), only with a session: public routes (login, contract)
+// don't use it and don't open a connection. If a public route ever needs the database, mount `withDb` on that route.
 app.use('/v1/*', onlyWithSession(withDb))
 
-// Cambio de contraseña obligatorio (guidelines, sección 5.7), en el mismo punto que la sesión: una cuenta con
-// `must_change_password` solo puede usar PASSWORD_CHANGE_ROUTES (ver /me, cambiar la contraseña y salir).
+// Mandatory password change (guidelines, section 5.7), at the same point as the session: an account with
+// `must_change_password` can only use PASSWORD_CHANGE_ROUTES (see /me, change the password and sign out).
 app.use('/v1/*', onlyWithSession(passwordChangeGuard(PASSWORD_CHANGE_ROUTES)))
 
-// Un router (controller) por recurso o dominio, bajo /v1.
+// One router (controller) per resource or domain, under /v1.
 const v1 = createRouter()
 v1.route('/auth', authRoutes)
 v1.route('/access-control', accessControlRoutes)
-v1.route('/tareas', tareasRoutes)
+v1.route('/tasks', tasksRoutes)
 
-// Contrato de la API (guidelines, sección 12): OpenAPI 3.1 generado desde los esquemas zod de cada ruta.
+// API contract (guidelines, section 12): OpenAPI 3.1 generated from each route's zod schemas.
 v1.openAPIRegistry.registerComponent('securitySchemes', BEARER, {
   type: 'http',
   scheme: 'bearer',
@@ -78,7 +78,7 @@ v1.doc31('/openapi.json', (c) => ({
   servers: [{ url: `${new URL(c.req.url).origin}/v1` }],
 }))
 
-// Página de referencia de la API solo fuera de prod (en dev y en local).
+// API reference page only outside prod (in dev and locally).
 v1.get('/docs', async (c, next) => {
   if (c.env.APP_ENV === 'prod') return handleNotFound(c)
   return Scalar<AppEnv>({ url: '/v1/openapi.json', pageTitle: 'API · referencia' })(c, next)

@@ -23,7 +23,7 @@ Cada sesión deja un comentario en el issue de Linear **cada vez que cierra un a
 
 - **Horario:** inicio y fin del tramo, en la hora del proyecto, **tomado del reloj** (`date +%H:%M`), nunca estimado. El inicio es el ⏱ anterior de esa sesión o el mensaje que pidió el trabajo.
 - **Sin tiempos muertos:** no se cuentan la máquina suspendida o con la tapa cerrada ni las esperas sin trabajo (un test colgado, esperar el CI o el deploy). Si hubo un corte, van varios horarios: `· 17:14–17:18, 17:44–17:57 ·`. El tiempo del ⏱ es la suma de esos horarios.
-- **Presencia:** sale de `npm run hours -- --tramo 14:10-14:50` (con el horario del tramo). Mide los mensajes de la persona en **esta** sesión, así que un tramo donde el agente trabajó solo da poco o nada, y está bien.
+- **Presencia:** sale de `npm run hours -- --span 14:10-14:50` (con el horario del tramo). Mide los mensajes de la persona en **esta** sesión, así que un tramo donde el agente trabajó solo da poco o nada, y está bien.
 - **Sesión:** un nombre corto y fijo (`agenda`, `login`, `pagos`), el mismo en todos sus ⏱. Con varias sesiones en paralelo, cada una registra su propio tramo.
 - **Un tramo va en un solo issue.** Si tocó varios, va en el principal y los otros lo nombran sin ⏱.
 - **Qué issue:** el del trabajo. Un ajuste rápido sin issue va en el issue semanal de ajustes rápidos. Un sub-issue archivado no acepta comentarios: el ⏱ va en su issue padre.
@@ -35,7 +35,7 @@ Si una sesión trabajó y no dejó ⏱, se carga después desde los registros lo
 
 1. Mirá la actividad de cada sesión del día en `~/.claude/projects/*<proyecto>*/*.jsonl`: cada archivo es una sesión y cada línea tiene `timestamp`. Los cortes de más de 15 min son pausas.
 2. Compará con los ⏱ que ya tiene Linear (los horarios de cada comentario).
-3. Lo que falta, cargalo en el issue de los commits de ese rato (`git log --since … --format='%h %ad %s'`), con el horario real y la presencia (`npm run hours -- --tramo HH:MM-HH:MM --date AAAA-MM-DD --session <primeros caracteres del archivo>`). Aclará en el comentario quién lo cargó y de dónde.
+3. Lo que falta, cargalo en el issue de los commits de ese rato (`git log --since … --format='%h %ad %s'`), con el horario real y la presencia (`npm run hours -- --span HH:MM-HH:MM --date AAAA-MM-DD --session <primeros caracteres del archivo>`). Aclará en el comentario quién lo cargó y de dónde.
 4. Si la sesión sigue abierta, avisale hasta qué hora le cargaste, para que no lo repita.
 
 ## 3. El reporte
@@ -78,6 +78,6 @@ Se suma a las tres cifras, y además lleva su ⏱ en el issue.
 | `npm run hours` | Presencia, neto y bruto por día, con el total. |
 | `npm run hours -- --by week` | Lo mismo por semana. `--by month`, por mes. |
 | `npm run hours -- --from AAAA-MM-DD --to AAAA-MM-DD` | Solo ese rango de días. |
-| `npm run hours -- --tramo 14:10-14:50` | La presencia de un tramo de esta sesión, para el ⏱. Con `--date` y `--session`, de otro día u otra sesión. |
+| `npm run hours -- --span 14:10-14:50` | La presencia de un tramo de esta sesión, para el ⏱. Con `--date` y `--session`, de otro día u otra sesión. |
 | `npm run hours -- --md --person <nombre>` | El documento "Reporte de horas" entero, para pegar en Linear. |
 | `npm run hours -- --json` | Las tres cifras en minutos, por día, semana y mes. |
