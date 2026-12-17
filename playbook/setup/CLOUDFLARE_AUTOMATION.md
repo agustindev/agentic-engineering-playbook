@@ -16,7 +16,8 @@ Si la persona prefiere hacerlo a mano en el panel, la referencia es [`CLOUDFLARE
 
 | De la persona (el agente le dice dónde y espera) | Lo hace el agente |
 |---|---|
-| Crear la cuenta de Cloudflare y decidir cuál usar (sección 2) | Crear y desplegar los Workers desde sus `wrangler.jsonc` |
+| Crear la cuenta de Cloudflare y decidir cuál usar (sección 2) | Crear y desplegar los Workers desde sus `wrangler.jsonc` (con el monorepo del paso 3.4 ya en el repo) |
+| Abrir *Workers & Pages* una vez para que se cree el subdominio `workers.dev`, sin crear ningún Worker ahí, y habilitar R2 si el producto lo usa (la API no puede) | Verificar el subdominio (`GET /accounts/<id>/workers/subdomain`) y anotarlo en `cloudflare.workers_subdomain` |
 | Crear el token de API y cargarlo en **su** terminal (sección 3) | Armar la checklist de Workers Builds de cada Worker con sus valores (`scripts/cf-builds.sh`) y verificar el resultado |
 | Instalar una vez la GitHub App de Cloudflare en la organización | Activar las Preview URLs, Hyperdrive, R2, colas, KV y Smart Placement |
 | Crear el proyecto de Neon si no le da una API key al agente | Cargar los secretos desde un archivo local que preparó la persona |

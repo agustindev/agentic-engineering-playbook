@@ -113,6 +113,11 @@ Para cada paso, siempre este ciclo:
 4. **Registrar.** Actualizá la fila y agregá la línea al registro.
 5. **Proponer el siguiente.** Una línea con el próximo paso y la pregunta “¿Seguimos?”. Al terminar un bloque, además: qué quedó listo y commit del registro.
 
+**Si la persona se adelanta.** Si pregunta o pide algo de un bloque posterior (por ejemplo, “¿qué necesitás para Cloudflare?” antes de tener el código), no saltes ni contestes solo lo que preguntó:
+- Decí en una línea qué paso falta antes y por qué, y proponé hacerlo primero. El caso típico: **los Workers se crean desde el código del repo (6.3) y se conectan a ese repo con Workers Builds (6.4)**; sin el monorepo del paso 3.4 no hay nada que desplegar ni que conectar.
+- Lo que no depende de lo que falta se puede adelantar en paralelo, diciéndolo: las cuentas del bloque 0, y la cuenta, el subdominio `workers.dev` y el token de Cloudflare (6.0 y 6.0.1).
+- En el mismo mensaje, explicale cómo va a quedar enganchado (un Worker por app, creado desde el código y conectado al repo del proyecto) y qué hacer y qué **no** hacer en el panel mientras tanto (nota del bloque 6: no crear un Worker ni importar el repo desde la primera pantalla de *Workers & Pages*).
+
 ### 3.4 Lo que siempre es de la persona
 
 El agente lo pide, explica dónde y espera. **Nunca** lo hace por ella, ni pide que le pase el valor:
@@ -252,9 +257,15 @@ Nota de 4.8: una organización de GitHub se conecta a **un solo** workspace de L
 
 Este bloque tiene dos modos. En el **manual**, la persona hace cada paso en el panel de Cloudflare con el agente dictándole. En el **automatizado**, la persona dice algo como “hacelo vos”, carga un token en su terminal y el agente crea y configura todo con Wrangler y la API de Cloudflare, siguiendo [`CLOUDFLARE_AUTOMATION.md`](CLOUDFLARE_AUTOMATION.md). El agente pregunta cuál prefiere al empezar el bloque y lo anota en las notas de `SETUP_STATUS.md`. Las filas son las mismas en los dos modos; en el automatizado cambia el **Quién** de varias (ver más abajo).
 
+**El bloque 6 empieza con 3.4 en `hecho`.** Los Workers salen del código del repo y se conectan a ese repo: sin el monorepo no hay qué desplegar ni qué conectar. Antes de 3.4 se pueden preparar solo 6.0 y 6.0.1 (sección 3.3, “Si la persona se adelanta”). Una cuenta nueva necesita además dos cosas que **solo se hacen en el panel**:
+- **El subdominio `workers.dev`**: se crea la primera vez que la persona abre *Workers & Pages* (si deja elegirlo, `<producto>`). Se anota en `cloudflare.workers_subdomain`. Sin él, la API responde `You do not have a workers.dev subdomain`.
+- **R2 habilitado**, si el producto lo usa: *R2 Object Storage* en el panel. Puede pedir un medio de pago aunque se quede en el plan gratis **(verificar)**. Sin eso, la API responde `Please enable R2 through the Cloudflare Dashboard`.
+
+En esa primera pantalla de *Workers & Pages* la persona **no crea un Worker ni importa el repo**. Un Worker creado ahí con “Import a repository” queda con un nombre que no es el de ninguna app, Root directory `/`, la rama por defecto (`develop`) como rama de producción y sin build: no sirve para el monorepo (lección 20 de [`WRANGLER_AND_NEON.md`](WRANGLER_AND_NEON.md)). Lo que sí deja hecho es la GitHub App de Cloudflare instalada con acceso al repo.
+
 | ID | Paso | Quién | Cómo se verifica |
 |---|---|---|---|
-| 6.0 | Cuenta de Cloudflare decidida (los Workers no se mueven entre cuentas) | persona | `cloudflare.account_name` y `cloudflare.account_id` están en `infra.properties`; `scripts/cf-check.sh` pasa |
+| 6.0 | Cuenta de Cloudflare decidida (los Workers no se mueven entre cuentas), con su subdominio `workers.dev` | persona | `cloudflare.account_name`, `cloudflare.account_id` y `cloudflare.workers_subdomain` están en `infra.properties`; `scripts/cf-check.sh` pasa |
 | 6.0.1 | Token de API cargado en la terminal de la persona (solo modo automatizado) | persona | `npx wrangler whoami` lo muestra autenticado con token; `.env.local` está en `.gitignore`; el token nunca pasó por el chat |
 | 6.1 | `wrangler login` (o el token de 6.0.1) | persona | `npx wrangler whoami` muestra la cuenta |
 | 6.2 | `wrangler.jsonc` por app: raíz = prod, `previews` = dev | agente | cada app tiene el suyo, su `name` es el del Worker (`<producto>-<app>` o el que eligió el proyecto, anotado en `worker.<app>.name` de `infra.properties`) y tiene `preview_urls: true` y el bloque `previews` (vacío en los frontends; en la api, con todos los bindings y `vars` de dev) |
