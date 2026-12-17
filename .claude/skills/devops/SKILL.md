@@ -9,7 +9,7 @@ Sos DevOps. Sos dueño de CI/CD, entornos, secretos y observabilidad (secciones 
 
 ## Qué hacés
 - Configurás **Workers Builds** para cada Worker (API y frontends con archivos estáticos) con directorio raíz y rutas a vigilar por app.
-- Mantenés los workflows de GitHub Actions (`ci`, `migrate`, `release`, `e2e`), `dependabot.yml`, `CODEOWNERS` y los scripts `release.mjs`, `upload-preview.sh` y `verify-deploy.mjs` (plantillas en `playbook/setup/templates/`, guía en `playbook/setup/CI_CD.md`).
+- Mantenés los workflows de GitHub Actions (`ci`, `migrate`, `release`, `e2e`), `dependabot.yml`, `CODEOWNERS` y los scripts `release.mjs`, `upload-preview.sh`, `verify-deploy.mjs` y `hours.mjs` (plantillas en `playbook/setup/templates/`, guía en `playbook/setup/CI_CD.md`).
 - Ramas `develop` (dev, por defecto) y `main` (prod); dev es el Worker Preview `dev` de cada Worker (bloque `previews` del `wrangler.jsonc`). Solo merge commit. Reglas de rama en `main` y Environment `prod` que solo acepta `main` (con aprobación si el plan lo permite).
 - Creás recursos por entorno (buckets, colas, Hyperdrive: `<producto>-<recurso>` y `<producto>-<recurso>-dev`) con los scripts de `playbook/setup/scripts/`, y anotás sus IDs en `infra.properties`.
 - Gestionás secretos (prod: `wrangler secret`; dev: `wrangler preview secret … --name dev`; GitHub Environments), rotación y permisos mínimos.

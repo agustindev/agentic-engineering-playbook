@@ -296,7 +296,7 @@ Neon (6.8) y lo que depende de la base (6.9, 6.10) pueden quedar `después` mien
 
 | ID | Paso | Quién | Cómo se verifica |
 |---|---|---|---|
-| 7.1 | Plantillas copiadas: workflows `ci`, `migrate`, `release` y `e2e` (sin `apps/e2e` termina en verde), scripts `release.mjs`, `upload-preview.sh` y `verify-deploy.mjs`, `.nvmrc`, `.github/CODEOWNERS` y `.github/dependabot.yml` | agente | existen en la raíz y en `package.json` (`release`, `upload:preview` por app); un push sano a `develop` deja `ci` en verde ([`CI_CD.md`](CI_CD.md), sección 3) |
+| 7.1 | Plantillas copiadas: workflows `ci`, `migrate`, `release` y `e2e` (sin `apps/e2e` termina en verde), scripts `release.mjs`, `upload-preview.sh`, `verify-deploy.mjs` y `hours.mjs` (con `hours-extra.json`), `HOURS.md`, `.nvmrc`, `.github/CODEOWNERS` y `.github/dependabot.yml` | agente | existen en la raíz y en `package.json` (`release`, `upload:preview` por app); un push sano a `develop` deja `ci` en verde ([`CI_CD.md`](CI_CD.md), sección 3) |
 | 7.2 | Secretos por Environment | persona | `gh secret list --env dev` y `--env prod` muestran `DATABASE_URL_MIGRATIONS` |
 | 7.3 | Hooks locales (husky, lint-staged) y de Claude Code | agente | `git config core.hooksPath` dice `.husky/_`; un commit con un error de tipos es rechazado; un commit en `main` y un push a `main` son rechazados; `--no-verify` queda bloqueado; `prepare` es `husky \|\| true` |
 | 7.4 | Playwright con el smoke del login | agente | el workflow `e2e.yml` (plantilla) corre después de un push a `develop` y en el PR `develop → main`; si el plan tiene reglas de rama, `e2e` es check obligatorio en `main`. Sin e2e todavía, `después` |

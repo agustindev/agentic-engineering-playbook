@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/TEMPLATES.md`) y queda en un ADR.
 
-Versión 44 · 2026-12-14
+Versión 45 · 2026-12-16
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/GETTING_STARTED.md` (a mano).
 
@@ -906,7 +906,7 @@ npx wrangler queues create <producto>-resumenes     && npx wrangler queues creat
 | Build y deploy de cada Worker y de cada frontend | Cloudflare **Workers Builds** (integración Git) | `main` → prod (`wrangler deploy`); `develop` → Preview `dev`; otras ramas → Preview con su nombre (`npm run upload:preview`). Solo si cambian sus rutas |
 | Pruebas end to end (Playwright) | GitHub Actions (`e2e.yml`) | Suite completa contra dev después de cada push a `develop` y en el PR `develop → main`, donde es check obligatorio si el proyecto tiene e2e (sección 10.1) |
 
-Los workflows `ci.yml`, `migrate.yml`, `release.yml` y `e2e.yml`, los scripts `release.mjs`, `upload-preview.sh` y `verify-deploy.mjs`, y `.nvmrc`, `.github/CODEOWNERS` y `.github/dependabot.yml` están listos para copiar en `playbook/setup/templates/` (funcionan con npm y con pnpm: lo decide el lockfile). Qué hace cada uno y cómo se conecta todo: `playbook/setup/CI_CD.md`.
+Los workflows `ci.yml`, `migrate.yml`, `release.yml` y `e2e.yml`, los scripts `release.mjs`, `upload-preview.sh`, `verify-deploy.mjs` y `hours.mjs`, `HOURS.md`, y `.nvmrc`, `.github/CODEOWNERS` y `.github/dependabot.yml` están listos para copiar en `playbook/setup/templates/` (funcionan con npm y con pnpm: lo decide el lockfile). Qué hace cada uno y cómo se conecta todo: `playbook/setup/CI_CD.md`.
 
 **Caché de turbo en el CI.** `checks` corre `turbo run lint typecheck test` sobre todo el monorepo y guarda el caché local de turbo (`.turbo/cache`) en el caché de GitHub Actions; no hace falta el caché remoto de Vercel. Turbo vuelve a correr solo las tareas cuyos archivos, dependencias o variables cambiaron desde la última corrida en verde, así que un push chico tarda lo que tarda lo que cambió, y los tests de base corren en cada push, no recién en el pase a prod. Turbo guarda solo las tareas en verde: si una corrida se cancela por un push más nuevo, o falla, la siguiente revisa lo que faltó. `TEST_DATABASE_URL` va en `env` de la tarea `test` de `turbo.json` (no en `passThroughEnv`), así una corrida sin base no se reusa como si hubiera probado contra la base. Turbo no ve la versión de Node ni los archivos de la raíz que no estén en `globalDependencies` de `turbo.json`: el starter suma ahí `eslint.config.mjs` y `.nvmrc`, y cada archivo de configuración compartido que se agregue en la raíz va ahí también. Se poda lo que se creó hace más de una semana, así que cada tanto todo vuelve a correr. `release-checks` no usa el caché: el pase a prod corre todo de cero.
 
@@ -1338,7 +1338,7 @@ Un monorepo puede tener muchas tecnologías. La regla es: **se agrupa por tipo d
 │  ├─ core/  auth-guard/  queue/  storage/  ai/  shared/  ui/
 │  └─ config/                → configs compartidas (eslint, tsconfig, tailwind, vitest)
 ├─ database/                 → la base: esquema, migraciones, seeds y config de Drizzle y Neon (`@<scope>/db`, sección 14.8)
-├─ scripts/                  → release.mjs, upload-preview.sh y verify-deploy.mjs (sección 8; plantillas en playbook/setup/templates/)
+├─ scripts/                  → release.mjs, upload-preview.sh y verify-deploy.mjs (sección 8) y hours.mjs (18.3); plantillas en playbook/setup/templates/
 ├─ tools/                    → scripts de desarrollo, generadores, seeds, CLIs internas
 └─ playbook/
    ├─ guidelines/            → este documento
@@ -1832,10 +1832,19 @@ Linear guarda la fecha de cada cambio de estado, así que el tiempo real se pued
 **Registro de tiempo (recomendado si facturás horas o querés saber cuánto cuesta cada feature).** Si el proyecto lo adopta, el tiempo se registra sobre la marcha, no solo al final. Cada vez que el agente cierra un avance sobre un issue (un commit, un paso del issue) o lleva más o menos una hora de trabajo, venga el pedido de Claude Code o de Linear, deja en el issue un comentario de una línea con el tiempo de ese tramo:
 
 ```
-⏱ Tiempo: 40m · sesión del AAAA-MM-DD · rol: <rol> · <qué se hizo en ese tramo>
+⏱ Tiempo: 40m · 14:10–14:50 · presencia: 12m · sesión del AAAA-MM-DD · sesión: <nombre corto> · rol: <rol> · <qué se hizo en ese tramo>
 ```
 
-Cada tramo se mide desde el comentario anterior (o desde que empezó la sesión) hasta ese momento: si la sesión se corta sin aviso, lo hecho ya quedó registrado, y nada se cuenta dos veces. Los arreglos rápidos sin issue llevan el mismo dato al final de su línea en el issue semanal, anotada a medida que se hacen. **Reporte mensual de horas** (si se registra tiempo): un agente busca con el MCP de Linear los comentarios `⏱ Tiempo` del mes (y las líneas del issue semanal), los suma por proyecto y por rol, y publica el total como documento de Linear “Reporte de horas – AAAA-MM”.
+- **Horario del reloj, no estimado.** Inicio y fin del tramo, en la hora del proyecto (`date +%H:%M`). El inicio es el ⏱ anterior de esa sesión o el mensaje que pidió el trabajo: si la sesión se corta sin aviso, lo hecho ya quedó registrado, y nada se cuenta dos veces.
+- **Sin tiempos muertos.** No cuentan la máquina suspendida ni las esperas sin trabajo (un test colgado, esperar el CI o el deploy). Si hubo un corte, van varios horarios (`17:14–17:18, 17:44–17:57`) y el tiempo es su suma.
+- **Presencia:** el tiempo de la persona en ese tramo, que sale de `npm run hours -- --tramo 14:10-14:50`: sus mensajes en esa sesión, desde 2 minutos antes de cada uno, uniendo los que están a 15 minutos o menos.
+- **Sesión:** un nombre corto y fijo, el mismo en todos sus ⏱. Con varias sesiones en paralelo, cada una registra su tramo, y un tramo va en un solo issue (si tocó varios, va en el principal y los otros lo nombran sin ⏱).
+
+Los arreglos rápidos sin issue llevan su ⏱ en el issue semanal, a medida que se hacen.
+
+**Tres cifras, no una.** Con varias sesiones en paralelo, sumar tramos no dice cuánto tiempo pasó. El reporte da tres: la **presencia** (el tiempo de la persona), el **neto** (el tiempo de reloj con alguna sesión trabajando: la unión, lo que corre en paralelo cuenta una vez) y el **bruto** (el trabajo de cada sesión, sumado). `npm run hours` (plantilla `scripts/hours.mjs`) las calcula por día, semana y mes desde los registros locales de las sesiones de Claude Code (`~/.claude/projects/`), con parámetros fijos (pausa máxima 15 minutos, 2 minutos antes de cada mensaje) para que se puedan comparar en el tiempo. Lo que no deja registro local, como las sesiones de claude.ai, se anota por día en `scripts/hours-extra.json`. Los ⏱ siguen haciendo falta: dicen en qué issue se fue el tiempo.
+
+**Reporte de horas** (si se registra tiempo): un documento de Linear del team, “Reporte de horas”, con los totales y las tres cifras por semana y por mes (y por día, plegado). Se actualiza reemplazando todo su contenido con la salida de `npm run hours -- --md --person <nombre>`, cuando la persona lo pide o al cerrar la semana: los datos están en su máquina, no se actualiza solo. El detalle (formato, cómo cargar un tramo que faltó, el cálculo y sus límites) está en `HOURS.md`, que el arranque copia de las plantillas.
 
 **Arreglos rápidos sin issue.** Si se pide un ajuste o arreglo rápido directo al agente, sin issue, se anota a medida que se hace en un único issue semanal de ajustes rápidos, suelto en el team y sin project (label `tipo:chore`): una línea por cambio con su commit, agrupadas por tema.
 

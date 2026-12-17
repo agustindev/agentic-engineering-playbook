@@ -7,6 +7,21 @@ Cada entrada tiene tres secciones:
 - **Rompe:** lo que obliga a un proyecto existente a hacer algo al actualizar, con qué hacer.
 - **Arreglos:** lo que estaba mal y ahora está bien.
 
+## v45 (2026-12-16)
+
+### Cambia
+
+- **Registro de horas con horario, presencia y tres cifras** (guidelines 18.3, `AGENTS.md`, plantillas `HOURS.md` y `scripts/hours.mjs`, `CI_CD.md`, `starter/package.json` y el paso 7.1 del arranque). Viene de un proyecto real con varias sesiones de Claude Code en paralelo: la suma de los ⏱ no decía cuánto tiempo había pasado ni cuánto había estado la persona, y algunos tramos se habían estimado.
+  - **El ⏱ lleva el horario del reloj, la presencia y la sesión:** `⏱ Tiempo: 40m · 14:10–14:50 · presencia: 12m · sesión del AAAA-MM-DD · sesión: <nombre corto> · rol: <rol> · <qué se hizo>`. Sin tiempos muertos (máquina suspendida, esperas sin trabajo): si los hubo, van varios horarios. Un tramo va en un solo issue.
+  - **Tres cifras:** **presencia** (el tiempo de la persona: sus mensajes, desde 2 minutos antes de cada uno, uniendo los que están a 15 minutos o menos), **neto** (el tiempo de reloj con alguna sesión trabajando; lo que corre en paralelo cuenta una vez) y **bruto** (el trabajo de cada sesión, sumado).
+  - **`npm run hours`** (plantilla `scripts/hours.mjs`, sin dependencias) las calcula por día, semana y mes desde los registros locales de Claude Code (`~/.claude/projects/`). `--tramo HH:MM-HH:MM` da la presencia de un tramo para el ⏱; `--md` da el documento entero. Lo que no deja registro local (por ejemplo, claude.ai) va por día en `scripts/hours-extra.json`.
+  - **Reporte de horas:** un documento de Linear del team que se reemplaza entero con `npm run hours -- --md --person <nombre>`, por semana y por mes (y por día, plegado). Reemplaza al reporte mensual que sumaba los ⏱ a mano.
+  - **`HOURS.md`**: el detalle (formato, cómo cargar un tramo que faltó, el cálculo y sus límites), copiado a la raíz con las plantillas.
+
+### Rompe
+
+- **Actualizar el playbook en un proyecto existente:** solo si el proyecto registra tiempo. Copiar `playbook/setup/templates/HOURS.md` a la raíz y `scripts/hours.mjs` y `scripts/hours-extra.json` a `scripts/`, sumar `"hours": "node scripts/hours.mjs"` al `package.json` raíz y traer la regla de `AGENTS.md`. Los ⏱ viejos quedan como están (sin horario ni presencia); las cifras de `npm run hours` se recalculan desde los registros locales que todavía haya. Si la carpeta del repo no se llama como el proyecto, pasar `--project`.
+
 ## v44 (2026-12-14)
 
 ### Cambia
