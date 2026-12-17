@@ -5,7 +5,7 @@
 > Se copia a cada proyecto nuevo, en la misma versión en todos sus repos. Es contexto para personas y para cualquier LLM que construya: si algo no está acá, se propone y se aprueba antes de sumarlo.
 > Alcance: el detalle técnico es para **web**. Si el producto suma una app móvil o de escritorio, la tecnología se elige al arrancar el proyecto (paso 2, arquitectura, de `playbook/setup/BOOTSTRAP_AGENT.md`, con las propuestas de `playbook/architecture/TEMPLATES.md`) y queda en un ADR.
 
-Versión 46 · 2026-12-16
+Versión 47 · 2026-12-17
 
 > Para dejar un proyecto nuevo con todas las herramientas creadas y conectadas: `playbook/setup/BOOTSTRAP_AGENT.md` (lo ejecuta un agente) o `playbook/setup/GETTING_STARTED.md` (a mano).
 
@@ -198,7 +198,7 @@ Gestor de paquetes: **npm workspaces** (o pnpm, si el proyecto lo elige: lo deci
 
 ### 3.1 API REST y controllers
 
-- **REST orientado a recursos:** `GET /v1/tareas` · `GET /v1/tareas/:id` · `POST /v1/tareas` · `PATCH /v1/tareas/:id` · `DELETE /v1/tareas/:id`
+- **REST orientado a recursos:** `GET /v1/tasks` · `GET /v1/tasks/:id` · `POST /v1/tasks` · `PATCH /v1/tasks/:id` · `DELETE /v1/tasks/:id`
 - **Un Worker HTTP para toda la API** (`apps/api`, en `api.<dominio>`), con **un router por recurso o dominio** (el "controller") en `src/routes/<recurso>.ts`, con todas sus rutas adentro. Nunca un Worker ni un router por endpoint.
 - **Worker propio para:** webhooks, crons, consumidores, auth, y lo que tenga dependencias pesadas, permisos o bindings distintos. Viven en `apps/api/src/workers/<worker>/` y se despliegan por separado (sección 14.2). Si un recurso de la API llega a necesitar eso, su router pasa a un Worker propio ahí mismo.
 - **Hono** como router: estándar Web, corre en Workers, Deno, Node y Bun.
@@ -214,37 +214,37 @@ Gestor de paquetes: **npm workspaces** (o pnpm, si el proyecto lo elige: lo deci
 - **Handlers finos:** validan, llaman al core y responden.
 
 ```ts
-// apps/api/src/routes/tasks.ts → el controller del recurso
+// apps/api/src/routes/tasks.ts → the resource's controller
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { TareaInput } from "@pkg/shared/schemas";
-import * as tareas from "@pkg/core/tareas";
+import { TaskInput } from "@pkg/shared/schemas";
+import * as tasks from "@pkg/core/tasks";
 
-export const rutasTareas = new Hono<{ Bindings: Env; Variables: { user: AuthUser } }>()
-  .get("/", async (c) => c.json(await tareas.listar(c.get("user"), c.env)))
-  .get("/:id", async (c) => c.json(await tareas.obtener(c.get("user"), c.req.param("id"), c.env)))
-  .post("/", zValidator("json", TareaInput), async (c) =>
-    c.json(await tareas.crear(c.get("user"), c.req.valid("json"), c.env), 201))
-  .patch("/:id", zValidator("json", TareaInput.partial()), async (c) =>
-    c.json(await tareas.editar(c.get("user"), c.req.param("id"), c.req.valid("json"), c.env)))
+export const taskRoutes = new Hono<{ Bindings: Env; Variables: { user: AuthUser } }>()
+  .get("/", async (c) => c.json(await tasks.list(c.get("user"), c.env)))
+  .get("/:id", async (c) => c.json(await tasks.get(c.get("user"), c.req.param("id"), c.env)))
+  .post("/", zValidator("json", TaskInput), async (c) =>
+    c.json(await tasks.create(c.get("user"), c.req.valid("json"), c.env), 201))
+  .patch("/:id", zValidator("json", TaskInput.partial()), async (c) =>
+    c.json(await tasks.update(c.get("user"), c.req.param("id"), c.req.valid("json"), c.env)))
   .delete("/:id", async (c) => {
-    await tareas.borrar(c.get("user"), c.req.param("id"), c.env);
+    await tasks.remove(c.get("user"), c.req.param("id"), c.env);
     return c.body(null, 204);
   });
 ```
 
 ```ts
-// apps/api/src/index.ts → el Worker HTTP: middleware y un router por recurso
+// apps/api/src/index.ts → the HTTP Worker: middleware and one router per resource
 import { Hono } from "hono";
 import { sessionGuard } from "@pkg/auth-guard";
 import { PUBLIC_ROUTES } from "./public-routes";
-import { rutasAuth } from "./routes/auth";
-import { rutasTareas } from "./routes/tareas";
+import { authRoutes } from "./routes/auth";
+import { taskRoutes } from "./routes/tasks";
 
 const app = new Hono<{ Bindings: Env; Variables: { user: AuthUser } }>().basePath("/v1");
-app.use("*", sessionGuard(PUBLIC_ROUTES));   // todo /v1 pide sesión, salvo PUBLIC_ROUTES (5.6)
-app.route("/auth", rutasAuth);
-app.route("/tareas", rutasTareas);
+app.use("*", sessionGuard(PUBLIC_ROUTES));   // all of /v1 requires a session, except PUBLIC_ROUTES (5.6)
+app.route("/auth", authRoutes);
+app.route("/tasks", taskRoutes);
 
 export default app;
 ```
@@ -421,9 +421,9 @@ El framework **no viene fijo**: cada proyecto elige **React o Vue** en el paso 2
 /apps/backoffice/src   (igual en apps/web y en apps/site si tiene lógica)
   /app            → arranque, router, providers, layout raíz
   /features
-    /tareas
+    /tasks
       /components → componentes propios de la feature
-      /api        → hooks/composables de datos (useTasks, useCrearTarea)
+      /api        → hooks/composables de datos (useTasks, useCreateTask)
       /pages      → pantallas (rutas)
       index.ts    → lo único que la feature exporta
   /components/ui  → componentes base reutilizables (Button, Input, Modal, Table)
@@ -447,16 +447,16 @@ El framework **no viene fijo**: cada proyecto elige **React o Vue** en el paso 2
 - **Manejo uniforme** de carga, vacío y error en cada pantalla.
 
 ```tsx
-// React: features/tasks/api/useTasks.ts (claves de la fábrica de la feature, listado con useInfiniteList, 4.7)
-export const useTasks = (filtros: FiltrosTareas) =>
-  useInfiniteList(tasksKeys.list(filtros), "/v1/tareas", filtros);
+// React: features/tasks/api/useTasks.ts (keys from the feature's factory, list with useInfiniteList, 4.7)
+export const useTasks = (filters: TaskFilters) =>
+  useInfiniteList(tasksKeys.list(filters), "/v1/tasks", filters);
 
-// features/tasks/pages/TasksPage.tsx (contenedor)
+// features/tasks/pages/TasksPage.tsx (container)
 export function TasksPage() {
   const { rows, isLoading, error, hasNextPage, fetchNextPage } = useTasks({});
   if (isLoading) return <LoadingState />;
   if (error) return <ErrorState error={error} />;
-  return <TasksList tareas={rows} hasMore={hasNextPage} onLoadMore={fetchNextPage} />;   // presentación, sin fetch
+  return <TasksList tasks={rows} hasMore={hasNextPage} onLoadMore={fetchNextPage} />;   // presentational, no fetch
 }
 ```
 
@@ -535,7 +535,7 @@ El contrato de la API es el de la sección 3.1. En el front, todos los listados 
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 import { createMiddleware } from "hono/factory";
 
-// Un JWKS por URL, a nivel de módulo: las claves quedan cacheadas entre requests.
+// One JWKS per URL, at module level: keys stay cached across requests.
 const jwksPorUrl = new Map<string, JWTVerifyGetKey>();
 function jwks(url: string) {
   let set = jwksPorUrl.get(url);
@@ -543,7 +543,7 @@ function jwks(url: string) {
   return set;
 }
 
-// Todo sale de NEON_AUTH_URL: iss y aud son su origen; el JWKS cuelga de la URL.
+// Everything comes from NEON_AUTH_URL: iss and aud are its origin; the JWKS hangs off the URL.
 function authDe(neonAuthUrl: string) {
   const base = neonAuthUrl.replace(/\/$/, "");
   const origen = new URL(base).origin;
@@ -563,8 +563,8 @@ export const requireAuth = createMiddleware(async (c, next) => {
   await next();
 });
 
-// Solo si el JWT trae el rol de la app (Clerk o Better Auth propio con claims a medida).
-// Con Neon Auth no lo trae: se usa requirePermission (sección 5.5).
+// Only if the JWT carries the app role (Clerk, or a self-hosted Better Auth with custom claims).
+// Neon Auth does not include it: use requirePermission (section 5.5).
 export const requireRole = (...roles: string[]) =>
   createMiddleware(async (c, next) => {
     if (!roles.includes(c.get("user").role)) return c.json({ error: { code: "forbidden" } }, 403);
@@ -582,7 +582,7 @@ export const requireRole = (...roles: string[]) =>
 Cuando el JWT no trae el rol de la app (Neon Auth) o un rol por usuario no alcanza, la autorización es **RBAC en la base**:
 
 - **Tablas en `public`:** `roles`, `permissions`, `role_permissions` y `user_roles`. `user_roles.user_id` es el `sub` del JWT, **sin FK**: el rol `app_user` no lee el esquema de Neon Auth (`neon_auth`).
-- **Permisos por acción**, con clave `<recurso>:<acción>` (`tareas:read`, `tareas:write`). Los que chequea el código viven en un **catálogo en código** (la fuente de verdad) y se copian a la base para asignarlos a roles. Un permiso comodín `*` lo tiene un rol de sistema `admin`, creado por una migración de datos.
+- **Permisos por acción**, con clave `<recurso>:<acción>` (`tasks:read`, `tasks:write`). Los que chequea el código viven en un **catálogo en código** (la fuente de verdad) y se copian a la base para asignarlos a roles. Un permiso comodín `*` lo tiene un rol de sistema `admin`, creado por una migración de datos.
 - **`requirePermission(...)`** en cada ruta: carga una vez por request los permisos del usuario (unión de los de todos sus roles) y responde 403 si falta alguno. Va después de `requireAuth` y de la conexión a la base.
 - **Reglas contra escalar privilegios**, en el código y con tests:
   - Nadie da ni saca permisos que no tiene (al editar un rol o al asignar roles).
@@ -597,7 +597,7 @@ Cuando el JWT no trae el rol de la app (Neon Auth) o un rol por usuario no alcan
 // packages/auth-guard/permissions.ts
 export const requirePermission = (...requeridos: string[]) =>
   createMiddleware(async (c, next) => {
-    // Cacheado en el contexto: una sola consulta por request.
+    // Cached in the context: a single query per request.
     const acceso = c.get("access") ?? (await accesoDe(c.get("db"), c.get("user").id));
     c.set("access", acceso);
     const tiene = (p: string) => acceso.permissions.includes("*") || acceso.permissions.includes(p);
@@ -718,10 +718,10 @@ La configuración queda en un ADR, y la revisa el rol de seguridad.
 - **RLS habilitado y forzado** en todas las tablas con datos de usuarios:
 
 ```sql
-ALTER TABLE tareas ENABLE ROW LEVEL SECURITY;
-ALTER TABLE tareas FORCE ROW LEVEL SECURITY;
+ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tasks FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY tareas_por_workspace ON tareas
+CREATE POLICY tasks_by_workspace ON tasks
   USING (workspace_id = current_setting('app.workspace_id', true)::uuid)
   WITH CHECK (workspace_id = current_setting('app.workspace_id', true)::uuid);
 ```
@@ -800,13 +800,13 @@ Las dos URL son del rol `app_user` (sin `BYPASSRLS`), **directas** (sin `-pooler
 Cada Worker define sus dos entornos en su `wrangler.jsonc`: **la raíz es prod** y **el bloque `previews` es dev**.
 
 ```jsonc
-// apps/api/wrangler.jsonc → el Worker HTTP (los de src/workers/ tienen su wrangler.<worker>.jsonc)
+// apps/api/wrangler.jsonc → the HTTP Worker (those in src/workers/ have their own wrangler.<worker>.jsonc)
 {
   "name": "<producto>-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  // La raíz es PROD: la usa `wrangler deploy` (rama main).
+  // The root is PROD: `wrangler deploy` uses it (main branch).
   "routes": [{ "pattern": "api.<dominio>", "custom_domain": true }],
   "vars": { "APP_ENV": "prod", "NEON_AUTH_URL": "<NEON_AUTH_URL de prod>", "SENTRY_DSN": "<DSN del proyecto api>" },
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<hyperdrive-prod-id>" }],
@@ -816,7 +816,7 @@ Cada Worker define sus dos entornos en su `wrangler.jsonc`: **la raíz es prod**
   "observability": { "enabled": true },
   "workers_dev": true,
   "preview_urls": true,
-  // DEV: los Worker Previews del MISMO Worker (`wrangler preview`, 8.5). En develop, el Preview "dev".
+  // DEV: Worker Previews of the SAME Worker (`wrangler preview`, 8.5). On develop, the "dev" Preview.
   "previews": {
     "vars": { "APP_ENV": "dev", "NEON_AUTH_URL": "<NEON_AUTH_URL de dev>", "SENTRY_DSN": "<la misma DSN: los eventos llegan con environment dev>" },
     "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<hyperdrive-dev-id>" }],
@@ -834,7 +834,7 @@ Cada Worker define sus dos entornos en su `wrangler.jsonc`: **la raíz es prod**
 - Un **service binding** desde un Preview llama a la versión desplegada (prod) del otro Worker.
 - Un recurso con contador (rate limiting) lleva en `previews` un `namespace_id` distinto del de prod.
 - Crons: `"triggers": { "crons": ["0 3 * * *"] }` en la raíz. **Los Previews no corren crons ni consumen colas**: en dev se prueban en local (`wrangler dev --test-scheduled`). Si un cron o un consumer tiene que correr de verdad en dev, cómo se hace se decide con un ADR.
-- Consumers: `"queues": { "consumers": [{ "queue": "<producto>-resumenes", "max_retries": 5, "dead_letter_queue": "<producto>-resumenes-dlq" }] }`.
+- Consumers: `"queues": { "consumers": [{ "queue": "<producto>-summaries", "max_retries": 5, "dead_letter_queue": "<producto>-summaries-dlq" }] }`.
 
 **Comandos (los corre Workers Builds; a mano, solo si la persona lo pide):**
 
@@ -875,12 +875,12 @@ npx wrangler queues create <producto>-resumenes     && npx wrangler queues creat
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application",   // el site (varias páginas, prerenderizado) usa "404-page"
+    "not_found_handling": "single-page-application",   // the site (several prerendered pages) uses "404-page"
     "html_handling": "auto-trailing-slash"             // /contacto sirve contacto.html
   },
   "workers_dev": true,
   "preview_urls": true,
-  // Dev (Worker Previews): sin bindings ni variables propias, el bloque va vacío, pero va.
+  // Dev (Worker Previews): without its own bindings or variables the block is empty, but it must be there.
   "previews": {}
 }
 ```
@@ -1089,7 +1089,7 @@ export default Sentry.withSentry(
   (env: Env) => ({
     dsn: env.SENTRY_DSN,
     environment: env.APP_ENV,            // dev | prod
-    release: env.CF_VERSION_METADATA?.id, // id de la versión del Worker: cada deploy y cada Preview es un release
+    release: env.CF_VERSION_METADATA?.id, // Worker version id: every deploy and every Preview is a release
     tracesSampleRate: env.APP_ENV === "prod" ? 0.1 : 1.0,
     sendDefaultPii: false,
   }),
@@ -1277,7 +1277,7 @@ export interface ModeloIA {
   completar(input: { prompt: string; sistema?: string; maxTokens: number }, ctx: CtxIA): Promise<Respuesta>;
   embeddings(textos: string[], ctx: CtxIA): Promise<number[][]>;
 }
-// ctx: { workspaceId, userId, feature, jobId } → se usa para costos, límites y trazas
+// ctx: { workspaceId, userId, feature, jobId } → used for costs, limits and traces
 ```
 
 ### 13.2 Control de costos
@@ -1367,7 +1367,7 @@ Todo el backend es un solo paquete, `apps/api`, con varios Workers que se despli
 apps/api/
 ├─ src/
 │  ├─ index.ts           → Worker HTTP: crea la app Hono, middleware, monta un router por recurso
-│  ├─ routes/            → un router por recurso (tareas.ts, comentarios.ts): el controller
+│  ├─ routes/            → un router por recurso (tasks.ts, comments.ts): el controller
 │  ├─ schemas/           → esquemas zod propios (los compartidos van a packages/shared)
 │  ├─ workers/           → los demás Workers, uno por carpeta, cada uno con su index.ts
 │  │  ├─ crons/          → Cron Triggers: scheduler + fan-out y health check (3.2, 3.10)
@@ -1393,10 +1393,10 @@ apps/api/
 ```
 packages/core/
 ├─ src/
-│  ├─ tareas/            → un módulo por dominio
-│  │  ├─ tareas.service.ts
-│  │  ├─ tareas.types.ts
-│  │  └─ tareas.test.ts
+│  ├─ tasks/             → un módulo por dominio
+│  │  ├─ tasks.service.ts
+│  │  ├─ tasks.types.ts
+│  │  └─ tasks.test.ts
 │  └─ index.ts           → API pública del paquete
 ├─ package.json
 └─ README.md
@@ -1406,20 +1406,24 @@ packages/core/
 
 | Elemento | Convención | Ejemplo |
 |---|---|---|
-| Carpetas y archivos | `kebab-case` | `backoffice/`, `use-tareas.ts` |
-| Componentes React/Vue | `PascalCase` | `TareaCard.tsx`, `TareaCard.vue` |
-| Variables y funciones | `camelCase`, verbos para funciones | `crearTarea()` |
-| Tipos e interfaces | `PascalCase` | `Tarea`, `CrearTareaInput` |
+| Carpetas y archivos | `kebab-case` | `backoffice/`, `use-tasks.ts` |
+| Componentes React/Vue | `PascalCase` | `TaskCard.tsx`, `TaskCard.vue` |
+| Variables y funciones | `camelCase`, verbos para funciones | `createTask()` |
+| Tipos e interfaces | `PascalCase` | `Task`, `CreateTaskInput` |
 | Constantes y env vars | `UPPER_SNAKE_CASE` | `NEON_AUTH_URL` |
-| Tablas y columnas SQL | `snake_case`, tablas en plural | `tareas.workspace_id` |
-| Endpoints | sustantivos en plural, `kebab-case` | `/v1/tareas-recurrentes` |
+| Tablas y columnas SQL | `snake_case`, tablas en plural | `tasks.workspace_id` |
+| Endpoints | sustantivos en plural, `kebab-case` | `/v1/recurring-tasks` |
 | Workers | El `name` del `wrangler.jsonc`, que elige el proyecto (sección 1.2). Ejemplo: `<producto>-<app>`, o solo `<app>` si la cuenta es del producto. Dev es su Preview `dev`: `dev-<worker>.<subdominio>.workers.dev` | `<producto>-api`, `<producto>-crons` |
-| Colas y buckets | `<producto>-<recurso>` en prod y `<producto>-<recurso>-dev` en dev | `<producto>-resumenes-dev`, `<producto>-archivos` |
+| Colas y buckets | `<producto>-<recurso>` en prod y `<producto>-<recurso>-dev` en dev | `<producto>-summaries-dev`, `<producto>-files` |
 | Scripts de cada app | `dev`, `build`, `deploy`, `upload:preview`, `test`, `lint`, `typecheck` | `npm run build -w @<scope>/site` |
-| Ramas | Solo `develop` y `main`. Una rama de trabajo opcional: `feature/`, `fix/`, `chore/` + descripción corta, que se mergea a `develop` sin PR y se borra | `feature/subida-archivos` |
-| Tests | junto al código, `*.test.ts` | `tareas.service.test.ts` |
+| Ramas | Solo `develop` y `main`. Una rama de trabajo opcional: `feature/`, `fix/`, `chore/` + descripción corta, que se mergea a `develop` sin PR y se borra | `feature/file-uploads` |
+| Tests | junto al código, `*.test.ts` | `tasks.service.test.ts` |
 
-- **Idioma:** se define por proyecto (código en inglés o en español), pero es uno solo en todo el repo. Documentación y mensajes al usuario según el producto.
+- **Idioma: el código va en inglés, siempre.** Identificadores (variables, funciones, tipos, componentes), comentarios, nombres de los tests, URLs de la API, tablas, columnas, valores guardados (enums y estados), claves de permisos, nombres de archivos y ramas, y nombres de herramientas que ven otros sistemas (MCP, CLI). No es una elección por proyecto.
+  - **Lo que lee la persona va en el idioma del producto:** textos de pantalla, mensajes de error, mails, URLs visibles de las webs (rutas y parámetros), manuales, ADR y documentación.
+  - **Valor y etiqueta van separados:** se guarda el valor en inglés (`in_progress`) y la etiqueta en el idioma del producto vive en la definición de la opción o en el frontend. Nunca se guarda la etiqueta.
+  - **Un valor en la URL visible** (`?estado=en-curso`) se traduce al valor interno en inglés en un solo lugar.
+  - **Lo heredado:** si un proyecto ya tiene código o valores en otro idioma, se pasa a inglés con una migración para lo guardado; las migraciones ya subidas no se editan.
 
 ### 14.5 Estilo y calidad
 
@@ -1492,7 +1496,7 @@ database/
 ├─ src/
 │  ├─ client.ts          → connectDb(): Drizzle con el driver pg (node-postgres)
 │  ├─ hono.ts            → withDb: la conexión por request para los Workers con Hono (`@<scope>/db/hono`; referencia en playbook/references/)
-│  ├─ schema/            → una tabla o dominio por archivo (tareas.ts, workspaces.ts)
+│  ├─ schema/            → una tabla o dominio por archivo (tasks.ts, workspaces.ts)
 │  │  └─ index.ts        → reexporta todo el esquema (lo lee drizzle-kit)
 │  ├─ repositories/      → un repository por agregado (sección 3.4)
 │  ├─ pagination.ts      → cursor opaco y tanda de `limit + 1`: el único helper de los listados (sección 3.1)
@@ -1526,8 +1530,8 @@ export type Db = NodePgDatabase<typeof schema>;
 /** Abre una conexión. En un Worker: connectDb(env.HYPERDRIVE.connectionString). */
 export async function connectDb(connectionString: string) {
   const client = new Client({ connectionString });
-  // En Workers, pg-cloudflare emite `error` al cerrar el socket con una lectura pendiente. Sin listener,
-  // queda como error no manejado en cada request: después de close() se ignora; antes, se loguea.
+  // On Workers, pg-cloudflare emits `error` when the socket closes with a pending read. Without a listener
+  // it becomes an unhandled error on every request: after close() it is ignored; before, it is logged.
   let cerrando = false;
   client.on("error", (error) => {
     if (!cerrando) console.error(JSON.stringify({ level: "error", msg: "db_connection_error", error: error.message }));
@@ -1557,16 +1561,16 @@ export async function connectDb(connectionString: string) {
 import { config } from "dotenv";
 import { defineConfig } from "drizzle-kit";
 
-// Local: lee database/.env.local (lo escribe `neon env pull`). En CI no existe y la URL llega por secreto.
+// Local: reads database/.env.local (written by `neon env pull`). In CI it does not exist and the URL comes from a secret.
 config({ path: ".env.local", quiet: true });
 
 export default defineConfig({
   dialect: "postgresql",
   schema: "./src/schema/index.ts",
   out: "./migrations",
-  // Solo public: las tablas de Neon Auth (esquema neon_auth) no se migran.
+  // Only public: Neon Auth tables (neon_auth schema) are not migrated.
   schemaFilter: ["public"],
-  // Siempre la URL directa, sin pooler: en CI la del rol app_owner; en local, la de la rama de dev.
+  // Always the direct URL, without pooler: in CI the app_owner role's; locally, the dev branch's.
   dbCredentials: { url: process.env.DATABASE_URL_MIGRATIONS ?? process.env.DATABASE_URL_UNPOOLED ?? "" },
   migrations: { table: "__drizzle_migrations", schema: "drizzle" },
   strict: true,
@@ -1589,7 +1593,7 @@ export default defineConfig({
 El `package.json` raíz los expone para no tener que entrar a la carpeta: `"db:migrate": "npm run db:migrate -w @<scope>/db"`, y lo mismo con `db:generate`, `db:seed` y `db:studio` (con pnpm: `pnpm --filter @<scope>/db db:migrate`). `db:initial-admin` termina en `--` (`npm run db:initial-admin -w @<scope>/db --`) para que `npm run db:initial-admin -- --nueva` le llegue al script y no a npm.
 
 **Cómo se hace y se aplica una migración.**
-1. Se cambia el esquema en `src/schema/` y se corre `npm run db:generate` (o `npm run db:custom -w @<scope>/db -- --name rls_tareas` para SQL a mano). Las políticas RLS de una tabla nueva van en la misma migración o en la siguiente del mismo cambio (sección 7.1).
+1. Se cambia el esquema en `src/schema/` y se corre `npm run db:generate` (o `npm run db:custom -w @<scope>/db -- --name rls_tasks` para SQL a mano). Las políticas RLS de una tabla nueva van en la misma migración o en la siguiente del mismo cambio (sección 7.1).
 2. **Contra dev, en local:** `npm run db:migrate` aplica a la rama de `database/.env.local`, que es la rama personal o la de dev (sección 15.2). Se prueba ahí.
 3. **Dev, al pushear a `develop`:** `migrate.yml` corre `db:migrate` con el secreto `DATABASE_URL_MIGRATIONS` del Environment `dev` (sección 8.5).
 4. **Prod, al mergear a `main`:** `release.yml` las aplica con el Environment `prod` (que solo acepta `main`) antes de crear el tag (8.7). **Nunca se migra prod desde una máquina:** la URL de prod no existe fuera del secreto de GitHub.
@@ -1837,7 +1841,7 @@ Linear guarda la fecha de cada cambio de estado, así que el tiempo real se pued
 
 - **Horario del reloj, no estimado.** Inicio y fin del tramo, en la hora del proyecto (`date +%H:%M`). El inicio es el ⏱ anterior de esa sesión o el mensaje que pidió el trabajo: si la sesión se corta sin aviso, lo hecho ya quedó registrado, y nada se cuenta dos veces.
 - **Sin tiempos muertos.** No cuentan la máquina suspendida ni las esperas sin trabajo (un test colgado, esperar el CI o el deploy). Si hubo un corte, van varios horarios (`17:14–17:18, 17:44–17:57`) y el tiempo es su suma.
-- **Presencia:** el tiempo de la persona en ese tramo, que sale de `npm run hours -- --tramo 14:10-14:50`: sus mensajes en esa sesión, desde 2 minutos antes de cada uno, uniendo los que están a 15 minutos o menos.
+- **Presencia:** el tiempo de la persona en ese tramo, que sale de `npm run hours -- --span 14:10-14:50`: sus mensajes en esa sesión, desde 2 minutos antes de cada uno, uniendo los que están a 15 minutos o menos.
 - **Sesión:** un nombre corto y fijo, el mismo en todos sus ⏱. Con varias sesiones en paralelo, cada una registra su tramo, y un tramo va en un solo issue (si tocó varios, va en el principal y los otros lo nombran sin ⏱).
 
 Los arreglos rápidos sin issue llevan su ⏱ en el issue semanal, a medida que se hacen.
@@ -1972,7 +1976,6 @@ Cómo crearlas: *Views › New view* → nombre y descripción (la de la tabla) 
 - Plan y costos de Neon a la escala esperada.
 - Límites vigentes de minutos de GitHub Actions y de builds de Cloudflare por plan.
 - Cada proyecto declara en su arquitectura: monorepo o repos separados, y patrón de CI/CD.
-- Idioma del código (inglés o español) por proyecto.
 - Proveedor y modelos de IA por proyecto, con su presupuesto y cuotas.
 - Plan de Sentry según volumen de eventos y replays; objetivos de crash-free por proyecto.
 - Plan de Linear cuando el límite de issues del plan Free no alcance.

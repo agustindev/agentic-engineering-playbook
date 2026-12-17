@@ -1,21 +1,21 @@
-// Admin por defecto (guidelines, sección 5.7): genera la contraseña inicial del admin y escribe la migración que crea
-// la cuenta con su hash. Se corre una vez por proyecto, en el arranque, y lo corre LA PERSONA en su terminal, nunca
-// el agente: es la única vez que la contraseña aparece en algún lado.
+// Default admin (guidelines, section 5.7): generates the admin's initial password and writes the migration that
+// creates the account with its hash. Runs once per project, at bootstrap, and THE PERSON runs it in their terminal,
+// never the agent: it is the only time the password shows up anywhere.
 //
-//   npm run db:initial-admin                          → pide el mail del admin
+//   npm run db:initial-admin                          → asks for the admin's email
 //   npm run db:initial-admin -- --email <mail>
-//   npm run db:initial-admin -- --nueva               → otra contraseña inicial, si se perdió antes del primer ingreso
+//   npm run db:initial-admin -- --nueva               → another initial password, if it was lost before the first login
 //
-// Qué hace:
-// 1. Genera una contraseña aleatoria de 24 caracteres (`crypto.randomInt`, alfabeto sin caracteres ambiguos) y su
-//    hash en el formato de Better Auth, el que guarda Neon Auth: scrypt N=16384, r=16, p=1, 64 bytes, "<sal>:<clave>".
-// 2. Crea una migración custom con drizzle-kit (`generate --custom --name admin_por_defecto`, así entra en el
-//    journal) y la llena con SQL idempotente: la cuenta en neon_auth, el perfil con `must_change_password = true`
-//    y el rol `admin`, con un id fijo (UUID v7) igual en todos los entornos.
-// 3. Muestra la contraseña UNA sola vez. No la escribe en ningún archivo ni la loguea.
+// What it does:
+// 1. Generates a random 24-character password (`crypto.randomInt`, alphabet without ambiguous characters) and its
+//    hash in Better Auth's format, the one Neon Auth stores: scrypt N=16384, r=16, p=1, 64 bytes, "<salt>:<key>".
+// 2. Creates a custom migration with drizzle-kit (`generate --custom --name admin_por_defecto`, so it lands in the
+//    journal) and fills it with idempotent SQL: the account in neon_auth, the profile with
+//    `must_change_password = true` and the `admin` role, with a fixed id (UUID v7) that is the same in every environment.
+// 3. Shows the password ONCE. It never writes it to a file or logs it.
 //
-// Una sola vez: si ya hay una migración `*_admin_por_defecto.sql`, se niega. Con `--nueva` escribe otra migración
-// que cambia el hash de esa cuenta solo si el admin todavía no entró (`must_change_password` sigue en true).
+// Once only: if a `*_admin_por_defecto.sql` migration already exists, it refuses. With `--nueva` it writes another
+// migration that changes that account's hash only if the admin has not logged in yet (`must_change_password` still true).
 import { spawnSync } from 'node:child_process'
 import { randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -24,79 +24,79 @@ import { dirname, join, relative } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-/** Letras y números sin los que se confunden al leerlos o copiarlos a mano: 0/O/o, 1/l/I. */
-export const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
-export const LARGO_CONTRASENA = 24
-export const NOMBRE_MIGRACION = 'admin_por_defecto'
-export const NOMBRE_MIGRACION_NUEVA = 'admin_nueva_contrasena'
+/** Letters and digits without the ones that get confused when read or copied by hand: 0/O/o, 1/l/I. */
+export const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+export const PASSWORD_LENGTH = 24
+export const MIGRATION_NAME = 'admin_por_defecto'
+export const NEW_PASSWORD_MIGRATION_NAME = 'admin_nueva_contrasena'
 
-/** Parámetros de scrypt de Better Auth (`@better-auth/utils/password`). `maxmem` como lo calcula Better Auth. */
+/** Better Auth's scrypt parameters (`@better-auth/utils/password`). `maxmem` computed as Better Auth does. */
 const SCRYPT = { N: 16384, r: 16, p: 1, maxmem: 128 * 16384 * 16 * 2 } as const
-const LARGO_CLAVE = 64
+const KEY_LENGTH = 64
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/
 const EMAIL = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/
 
-/** Contraseña aleatoria de 24 caracteres del alfabeto, con `crypto.randomInt` (sin sesgo de módulo). */
-export function generarContrasena(): string {
-  let contrasena = ''
-  for (let i = 0; i < LARGO_CONTRASENA; i++) contrasena += ALFABETO[randomInt(ALFABETO.length)]
-  return contrasena
+/** Random 24-character password from the alphabet, using `crypto.randomInt` (no modulo bias). */
+export function generatePassword(): string {
+  let password = ''
+  for (let i = 0; i < PASSWORD_LENGTH; i++) password += ALPHABET[randomInt(ALPHABET.length)]
+  return password
 }
 
 /**
- * Hash en el formato de Better Auth: `<sal hex>:<clave hex>`. La sal es el string hex de 16 bytes aleatorios, y a
- * scrypt se le pasa ese string (no los bytes), como hace Better Auth.
+ * Hash in Better Auth's format: `<salt hex>:<key hex>`. The salt is the hex string of 16 random bytes, and scrypt
+ * gets that string (not the bytes), as Better Auth does.
  */
-export function hashContrasena(contrasena: string, sal: string = randomBytes(16).toString('hex')): string {
-  const clave = scryptSync(contrasena.normalize('NFKC'), sal, LARGO_CLAVE, SCRYPT)
-  return `${sal}:${clave.toString('hex')}`
+export function hashPassword(password: string, salt: string = randomBytes(16).toString('hex')): string {
+  const key = scryptSync(password.normalize('NFKC'), salt, KEY_LENGTH, SCRYPT)
+  return `${salt}:${key.toString('hex')}`
 }
 
-/** Verifica una contraseña contra un hash de Better Auth (el que escribe este script o el que guarda Neon Auth). */
-export function verificarContrasena(hash: string, contrasena: string): boolean {
-  const [sal, clave] = hash.split(':')
-  if (!sal || !clave) throw new Error('Hash inválido: se espera "<sal hex>:<clave hex>"')
-  const calculada = Buffer.from(hashContrasena(contrasena, sal).split(':')[1]!, 'hex')
-  const esperada = Buffer.from(clave, 'hex')
-  return calculada.length === esperada.length && timingSafeEqual(calculada, esperada)
+/** Checks a password against a Better Auth hash (the one this script writes or the one Neon Auth stores). */
+export function verifyPassword(hash: string, password: string): boolean {
+  const [salt, key] = hash.split(':')
+  if (!salt || !key) throw new Error('Hash inválido: se espera "<sal hex>:<clave hex>"')
+  const computed = Buffer.from(hashPassword(password, salt).split(':')[1]!, 'hex')
+  const expected = Buffer.from(key, 'hex')
+  return computed.length === expected.length && timingSafeEqual(computed, expected)
 }
 
-/** UUID v7 (guidelines, sección 6: ids no adivinables y ordenables por fecha). */
-export function uuidV7(ahora: number = Date.now()): string {
+/** UUID v7 (guidelines, section 6: ids that cannot be guessed and sort by date). */
+export function uuidV7(now: number = Date.now()): string {
   const bytes = randomBytes(16)
-  bytes.writeUIntBE(ahora, 0, 6)
+  bytes.writeUIntBE(now, 0, 6)
   bytes[6] = (bytes[6]! & 0x0f) | 0x70
   bytes[8] = (bytes[8]! & 0x3f) | 0x80
   const hex = bytes.toString('hex')
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
-/** Mail en minúsculas (Better Auth los guarda así). Rechaza lo que no parece un mail, y con eso las comillas. */
-export function normalizarEmail(email: string): string {
-  const normalizado = email.trim().toLowerCase()
-  if (!EMAIL.test(normalizado)) throw new Error(`"${email}" no parece un mail válido.`)
-  return normalizado
+/** Lowercase email (Better Auth stores them that way). Rejects anything that does not look like an email, quotes included. */
+export function normalizeEmail(email: string): string {
+  const normalized = email.trim().toLowerCase()
+  if (!EMAIL.test(normalized)) throw new Error(`"${email}" no parece un mail válido.`)
+  return normalized
 }
 
-function validarDatos(id: string, hash: string): void {
+function validateInputs(id: string, hash: string): void {
   if (!new RegExp(`^${UUID.source}$`).test(id)) throw new Error(`id inválido: ${id}`)
   if (!/^[0-9a-f]{32}:[0-9a-f]{128}$/.test(hash)) throw new Error('hash inválido: se espera "<32 hex>:<128 hex>"')
 }
 
 /**
- * SQL de la migración del admin por defecto. Idempotente: si la cuenta, el perfil o el rol ya existen, no los toca,
- * así que nunca pisa una contraseña ya cambiada. Sin Neon Auth (el Postgres del CI), avisa y sigue.
- * Las columnas de neon_auth son las que ya se probaron contra Neon Auth.
+ * SQL of the default admin migration. Idempotent: if the account, profile or role already exist it leaves them
+ * alone, so it never overwrites a password that was already changed. Without Neon Auth (the CI Postgres) it warns
+ * and moves on. The neon_auth columns are the ones already tested against Neon Auth.
  */
-export function sqlAdminPorDefecto({ id, email, hash }: { id: string; email: string; hash: string }): string {
-  validarDatos(id, hash)
-  const mail = normalizarEmail(email)
-  return `-- Admin por defecto (guidelines, sección 5.7), generado con \`npm run db:initial-admin\`. No se edita.
--- Contraseña inicial generada con db:initial-admin; se cambia en el primer ingreso. Acá va solo su hash, en el formato
--- de Better Auth (scrypt N=16384, r=16, p=1, 64 bytes: "<sal hex>:<clave hex>").
--- Idempotente: si la cuenta, el perfil o el rol ya existen, no los toca. Sin Neon Auth (el Postgres del CI), no crea
--- la cuenta y sigue con un aviso. Id fijo, igual en todos los entornos.
+export function defaultAdminSql({ id, email, hash }: { id: string; email: string; hash: string }): string {
+  validateInputs(id, hash)
+  const mail = normalizeEmail(email)
+  return `-- Default admin (guidelines, section 5.7), generated with \`npm run db:initial-admin\`. Do not edit.
+-- Initial password generated with db:initial-admin; it is changed on first login. Only its hash goes here, in
+-- Better Auth's format (scrypt N=16384, r=16, p=1, 64 bytes: "<salt hex>:<key hex>").
+-- Idempotent: if the account, profile or role already exist, it leaves them alone. Without Neon Auth (the CI
+-- Postgres) it skips the account and moves on with a notice. Fixed id, the same in every environment.
 DO $$
 BEGIN
 	IF to_regclass('neon_auth."user"') IS NULL OR to_regclass('neon_auth."account"') IS NULL THEN
@@ -118,22 +118,22 @@ VALUES ('${id}', true)
 ON CONFLICT ("user_id") DO NOTHING;
 --> statement-breakpoint
 INSERT INTO "user_roles" ("user_id", "role_id", "assigned_by")
-SELECT '${id}', r."id", 'migration:${NOMBRE_MIGRACION}' FROM "roles" r WHERE r."key" = 'admin'
+SELECT '${id}', r."id", 'migration:${MIGRATION_NAME}' FROM "roles" r WHERE r."key" = 'admin'
 ON CONFLICT DO NOTHING;
 `
 }
 
 /**
- * SQL de `--nueva`: otro hash para la misma cuenta, solo si el admin todavía no entró (la marca sigue en true).
- * Donde ya cambió la contraseña, no toca nada.
+ * SQL for `--nueva`: another hash for the same account, only if the admin has not logged in yet (the flag is still
+ * true). Where the password was already changed, it touches nothing.
  */
-export function sqlNuevaContrasena({ id, hash }: { id: string; hash: string }): string {
-  validarDatos(id, hash)
-  return `-- Nueva contraseña inicial del admin por defecto (guidelines, sección 5.7), generada con
--- \`npm run db:initial-admin -- --nueva\` porque la anterior se perdió antes del primer ingreso. No se edita.
--- Contraseña inicial generada con db:initial-admin; se cambia en el primer ingreso. Acá va solo su hash (Better Auth).
--- Solo cambia el hash si el admin todavía no entró (must_change_password en true): si ya cambió la contraseña, no
--- toca nada. Sin Neon Auth (el Postgres del CI), sigue con un aviso.
+export function newPasswordSql({ id, hash }: { id: string; hash: string }): string {
+  validateInputs(id, hash)
+  return `-- New initial password for the default admin (guidelines, section 5.7), generated with
+-- \`npm run db:initial-admin -- --nueva\` because the previous one was lost before the first login. Do not edit.
+-- Initial password generated with db:initial-admin; it is changed on first login. Only its hash goes here (Better Auth).
+-- It only changes the hash if the admin has not logged in yet (must_change_password true): if the password was
+-- already changed, it touches nothing. Without Neon Auth (the CI Postgres), it moves on with a notice.
 DO $$
 BEGIN
 	IF to_regclass('neon_auth."account"') IS NULL THEN
@@ -148,14 +148,14 @@ $$;
 `
 }
 
-/** Nombre del archivo de migración `<NNNN>_<nombre>.sql` en la carpeta, o `null`. */
-export function buscarMigracion(carpeta: string, nombre: string): string | null {
-  if (!existsSync(carpeta)) return null
-  return readdirSync(carpeta).find((archivo) => archivo.endsWith(`_${nombre}.sql`)) ?? null
+/** File name of the `<NNNN>_<name>.sql` migration in the folder, or `null`. */
+export function findMigration(folder: string, name: string): string | null {
+  if (!existsSync(folder)) return null
+  return readdirSync(folder).find((file) => file.endsWith(`_${name}.sql`)) ?? null
 }
 
-/** El id del admin que fijó la migración `*_admin_por_defecto.sql` (el primer UUID del archivo). */
-export function idDeMigracionAdmin(sql: string): string {
+/** The admin id fixed by the `*_admin_por_defecto.sql` migration (the first UUID in the file). */
+export function adminIdFromMigration(sql: string): string {
   const id = sql.match(UUID)?.[0]
   if (!id) throw new Error('No encontré el id del admin en la migración del admin por defecto.')
   return id
@@ -164,34 +164,34 @@ export function idDeMigracionAdmin(sql: string): string {
 type Journal = { entries: { tag: string }[] }
 
 /**
- * Crea la migración custom con drizzle-kit, para que entre en `migrations/meta/_journal.json`, y devuelve la ruta del
- * `.sql`. drizzle-kit copia el snapshot anterior: un cambio de `src/schema/` sin su migración sigue pendiente para el
- * próximo `npm run db:generate`.
+ * Creates the custom migration with drizzle-kit, so it lands in `migrations/meta/_journal.json`, and returns the
+ * `.sql` path. drizzle-kit copies the previous snapshot: a `src/schema/` change without its migration stays pending
+ * for the next `npm run db:generate`.
  */
-export function generarMigracionConDrizzle(dirBase: string, nombre: string): string {
-  const drizzleKit = join(dirname(createRequire(join(dirBase, 'package.json')).resolve('drizzle-kit')), 'bin.cjs')
-  const resultado = spawnSync(process.execPath, [drizzleKit, 'generate', '--custom', '--name', nombre], {
-    cwd: dirBase,
+export function generateMigrationWithDrizzle(baseDir: string, name: string): string {
+  const drizzleKit = join(dirname(createRequire(join(baseDir, 'package.json')).resolve('drizzle-kit')), 'bin.cjs')
+  const result = spawnSync(process.execPath, [drizzleKit, 'generate', '--custom', '--name', name], {
+    cwd: baseDir,
     stdio: ['ignore', 'inherit', 'inherit'],
   })
-  if (resultado.status !== 0) throw new Error('drizzle-kit no pudo crear la migración (mirá el error de arriba).')
+  if (result.status !== 0) throw new Error('drizzle-kit no pudo crear la migración (mirá el error de arriba).')
 
-  const journal = JSON.parse(readFileSync(join(dirBase, 'migrations', 'meta', '_journal.json'), 'utf8')) as Journal
-  const ultima = journal.entries.at(-1)
-  if (!ultima?.tag.endsWith(`_${nombre}`)) throw new Error(`drizzle-kit no dejó la migración ${nombre} en el journal.`)
-  return join(dirBase, 'migrations', `${ultima.tag}.sql`)
+  const journal = JSON.parse(readFileSync(join(baseDir, 'migrations', 'meta', '_journal.json'), 'utf8')) as Journal
+  const last = journal.entries.at(-1)
+  if (!last?.tag.endsWith(`_${name}`)) throw new Error(`drizzle-kit no dejó la migración ${name} en el journal.`)
+  return join(baseDir, 'migrations', `${last.tag}.sql`)
 }
 
-export type Entorno = {
+export type Environment = {
   args: string[]
-  /** stdout es una terminal: si no, lo está corriendo un agente o un script, y no se muestra ninguna contraseña. */
-  esTTY: boolean
-  /** La carpeta `database/` (donde están `migrations/` y `drizzle.config.ts`). */
-  dirBase: string
-  generarMigracion: (nombre: string) => string
-  preguntar: (pregunta: string) => Promise<string>
-  escribir: (texto: string) => void
-  error: (texto: string) => void
+  /** stdout is a terminal: otherwise an agent or a script is running it, and no password is shown. */
+  isTTY: boolean
+  /** The `database/` folder (where `migrations/` and `drizzle.config.ts` live). */
+  baseDir: string
+  generateMigration: (name: string) => string
+  ask: (question: string) => Promise<string>
+  write: (text: string) => void
+  error: (text: string) => void
 }
 
 const NO_TTY = `db:initial-admin lo corre la persona en su terminal, no el agente: muestra la contraseña inicial del admin
@@ -199,79 +199,79 @@ una sola vez, y el agente nunca la tiene que ver. Si sos un agente, pedile a la 
 \`npm run db:initial-admin\` en su terminal y que te confirme cuando la haya guardado.
 `
 
-const AYUDA = `Uso: npm run db:initial-admin [-- --email <mail>] [-- --nueva]
+const HELP = `Uso: npm run db:initial-admin [-- --email <mail>] [-- --nueva]
   --email <mail>   mail del admin por defecto (si no, lo pregunta)
   --nueva          otra contraseña inicial para el admin que ya existe, si se perdió antes del primer ingreso
 `
 
-type Opciones = { email?: string; nueva: boolean; ayuda: boolean }
+type Options = { email?: string; newPassword: boolean; help: boolean }
 
-function leerArgs(args: string[]): Opciones {
-  const opciones: Opciones = { nueva: false, ayuda: false }
+function parseArgs(args: string[]): Options {
+  const options: Options = { newPassword: false, help: false }
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!
-    if (arg === '--nueva') opciones.nueva = true
-    else if (arg === '--help' || arg === '-h') opciones.ayuda = true
-    else if (arg === '--email') opciones.email = args[++i] ?? ''
-    else if (arg.startsWith('--email=')) opciones.email = arg.slice('--email='.length)
+    if (arg === '--nueva') options.newPassword = true
+    else if (arg === '--help' || arg === '-h') options.help = true
+    else if (arg === '--email') options.email = args[++i] ?? ''
+    else if (arg.startsWith('--email=')) options.email = arg.slice('--email='.length)
     else throw new Error(`Opción desconocida: ${arg}`)
   }
-  return opciones
+  return options
 }
 
-/** El recuadro con la contraseña. Es lo único que la muestra, y una sola vez. */
-export function recuadro(lineas: string[]): string {
-  const ancho = Math.max(...lineas.map((l) => l.length)) + 4
-  const borde = '─'.repeat(ancho)
-  const cuerpo = lineas.map((l) => `│  ${l.padEnd(ancho - 4)}  │`).join('\n')
-  return `┌${borde}┐\n${cuerpo}\n└${borde}┘\n`
+/** The box with the password. It is the only thing that shows it, and only once. */
+export function box(lines: string[]): string {
+  const width = Math.max(...lines.map((l) => l.length)) + 4
+  const border = '─'.repeat(width)
+  const body = lines.map((l) => `│  ${l.padEnd(width - 4)}  │`).join('\n')
+  return `┌${border}┐\n${body}\n└${border}┘\n`
 }
 
-/** El comando entero: la terminal, drizzle-kit y la salida llegan en `entorno`; escribe solo en `dirBase/migrations`. Devuelve el código de salida. */
-export async function ejecutar(entorno: Entorno): Promise<number> {
-  const { escribir, error } = entorno
-  if (!entorno.esTTY) {
+/** The whole command: the terminal, drizzle-kit and the output come in `env`; it only writes to `baseDir/migrations`. Returns the exit code. */
+export async function run(env: Environment): Promise<number> {
+  const { write, error } = env
+  if (!env.isTTY) {
     error(NO_TTY)
     return 1
   }
-  let opciones: Opciones
+  let options: Options
   try {
-    opciones = leerArgs(entorno.args)
+    options = parseArgs(env.args)
   } catch (e) {
-    error(`${(e as Error).message}\n${AYUDA}`)
+    error(`${(e as Error).message}\n${HELP}`)
     return 1
   }
-  if (opciones.ayuda) {
-    escribir(AYUDA)
+  if (options.help) {
+    write(HELP)
     return 0
   }
 
-  const migraciones = join(entorno.dirBase, 'migrations')
-  const existente = buscarMigracion(migraciones, NOMBRE_MIGRACION)
-  const contrasena = { valor: '', hash: '' }
-  const nuevaContrasena = () => {
-    contrasena.valor = generarContrasena()
-    contrasena.hash = hashContrasena(contrasena.valor)
-    return contrasena.hash
+  const migrationsDir = join(env.baseDir, 'migrations')
+  const existing = findMigration(migrationsDir, MIGRATION_NAME)
+  const password = { value: '', hash: '' }
+  const newPassword = () => {
+    password.value = generatePassword()
+    password.hash = hashPassword(password.value)
+    return password.hash
   }
   let sql: string
-  let nombre: string
+  let name: string
   let email: string | undefined
 
-  if (opciones.nueva) {
-    if (!existente) {
+  if (options.newPassword) {
+    if (!existing) {
       error(
-        `No hay una migración *_${NOMBRE_MIGRACION}.sql: el admin por defecto todavía no existe. Corré \`npm run db:initial-admin\` sin --nueva.\n`,
+        `No hay una migración *_${MIGRATION_NAME}.sql: el admin por defecto todavía no existe. Corré \`npm run db:initial-admin\` sin --nueva.\n`,
       )
       return 1
     }
-    const id = idDeMigracionAdmin(readFileSync(join(migraciones, existente), 'utf8'))
-    sql = sqlNuevaContrasena({ id, hash: nuevaContrasena() })
-    nombre = NOMBRE_MIGRACION_NUEVA
+    const id = adminIdFromMigration(readFileSync(join(migrationsDir, existing), 'utf8'))
+    sql = newPasswordSql({ id, hash: newPassword() })
+    name = NEW_PASSWORD_MIGRATION_NAME
   } else {
-    if (existente) {
+    if (existing) {
       error(
-        `Ya existe migrations/${existente}: el admin por defecto se crea una sola vez, y una migración ya escrita no se edita.\n` +
+        `Ya existe migrations/${existing}: el admin por defecto se crea una sola vez, y una migración ya escrita no se edita.\n` +
           '- Si perdiste la contraseña antes del primer ingreso: `npm run db:initial-admin -- --nueva` (otra contraseña,\n' +
           '  que solo se aplica donde el admin todavía no entró).\n' +
           '- Si el admin ya entró y cambió la contraseña, --nueva no la toca: esa se resetea en Neon Auth.\n',
@@ -279,36 +279,36 @@ export async function ejecutar(entorno: Entorno): Promise<number> {
       return 1
     }
     try {
-      email = normalizarEmail(
-        opciones.email ?? (await entorno.preguntar('Mail del admin por defecto (mejor uno de rol, como admin@<dominio>): ')),
+      email = normalizeEmail(
+        options.email ?? (await env.ask('Mail del admin por defecto (mejor uno de rol, como admin@<dominio>): ')),
       )
     } catch (e) {
       error(`${(e as Error).message}\n`)
       return 1
     }
-    sql = sqlAdminPorDefecto({ id: uuidV7(), email, hash: nuevaContrasena() })
-    nombre = NOMBRE_MIGRACION
+    sql = defaultAdminSql({ id: uuidV7(), email, hash: newPassword() })
+    name = MIGRATION_NAME
   }
 
-  let ruta: string
+  let path: string
   try {
-    ruta = entorno.generarMigracion(nombre)
+    path = env.generateMigration(name)
   } catch (e) {
     error(`${(e as Error).message}\n`)
     return 1
   }
-  writeFileSync(ruta, sql)
-  // Control de cordura antes de mostrar nada: el archivo tiene el hash y no la contraseña.
-  const escrito = readFileSync(ruta, 'utf8')
-  if (escrito.includes(contrasena.valor) || !escrito.includes(contrasena.hash)) throw new Error('La migración no quedó como se esperaba.')
+  writeFileSync(path, sql)
+  // Sanity check before showing anything: the file has the hash and not the password.
+  const written = readFileSync(path, 'utf8')
+  if (written.includes(password.value) || !written.includes(password.hash)) throw new Error('La migración no quedó como se esperaba.')
 
-  const archivo = relative(entorno.dirBase, ruta)
-  escribir(`\nMigración escrita: ${archivo}\n\n`)
-  escribir(
-    recuadro([
-      opciones.nueva ? 'Nueva contraseña inicial del admin por defecto:' : `Contraseña inicial del admin por defecto (${email}):`,
+  const file = relative(env.baseDir, path)
+  write(`\nMigración escrita: ${file}\n\n`)
+  write(
+    box([
+      options.newPassword ? 'Nueva contraseña inicial del admin por defecto:' : `Contraseña inicial del admin por defecto (${email}):`,
       '',
-      `    ${contrasena.valor}`,
+      `    ${password.value}`,
       '',
       'Guardala ahora en tu gestor de contraseñas.',
       'No la pegues en el chat del agente.',
@@ -317,28 +317,28 @@ export async function ejecutar(entorno: Entorno): Promise<number> {
       '  npm run db:initial-admin -- --nueva',
     ]),
   )
-  escribir(
-    `\nCommiteá ${archivo} (y migrations/meta/) y pusheá a develop: migrate la aplica en dev y el pase a prod, en prod.\n` +
+  write(
+    `\nCommiteá ${file} (y migrations/meta/) y pusheá a develop: migrate la aplica en dev y el pase a prod, en prod.\n` +
       'Al agente decile solo que la guardaste.\n',
   )
   return 0
 }
 
 async function main(): Promise<void> {
-  const dirBase = fileURLToPath(new URL('..', import.meta.url))
+  const baseDir = fileURLToPath(new URL('..', import.meta.url))
   const rl = process.stdin.isTTY ? createInterface({ input: process.stdin, output: process.stdout }) : null
   try {
-    process.exitCode = await ejecutar({
+    process.exitCode = await run({
       args: process.argv.slice(2),
-      esTTY: Boolean(process.stdout.isTTY),
-      dirBase,
-      generarMigracion: (nombre) => generarMigracionConDrizzle(dirBase, nombre),
-      preguntar: async (pregunta) => {
+      isTTY: Boolean(process.stdout.isTTY),
+      baseDir,
+      generateMigration: (name) => generateMigrationWithDrizzle(baseDir, name),
+      ask: async (question) => {
         if (!rl) throw new Error('No hay una terminal para preguntar el mail: pasalo con -- --email <mail>.')
-        return rl.question(pregunta)
+        return rl.question(question)
       },
-      escribir: (texto) => process.stdout.write(texto),
-      error: (texto) => process.stderr.write(texto),
+      write: (text) => process.stdout.write(text),
+      error: (text) => process.stderr.write(text),
     })
   } finally {
     rl?.close()

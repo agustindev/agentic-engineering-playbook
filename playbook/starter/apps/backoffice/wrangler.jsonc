@@ -1,21 +1,21 @@
-// Web de gestión: Worker con archivos estáticos, sin script (guidelines, sección 8.4).
-// Workers Builds: directorio raíz apps/backoffice, build "npm run build", deploy "npx wrangler deploy",
-// preview builds en las otras ramas con "npm run upload:preview": Worker Previews; en develop, el Preview "dev".
+// Management web app: Worker with static assets, no script (guidelines, section 8.4).
+// Workers Builds: root directory apps/backoffice, build "npm run build", deploy "npx wrangler deploy",
+// preview builds on the other branches with "npm run upload:preview": Worker Previews; on develop, the "dev" Preview.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "starter-backoffice",
-  // Cuenta de Cloudflare del proyecto (cloudflare.account_id de infra.properties). Descomentar en el paso de Cloudflare.
+  // The project's Cloudflare account (cloudflare.account_id in infra.properties). Uncomment in the Cloudflare step.
   // "account_id": "<ACCOUNT_ID>",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
-    // SPA: toda ruta que no es un archivo sirve index.html y la resuelve Vue Router.
+    // SPA: every route that isn't a file serves index.html and Vue Router resolves it.
     "not_found_handling": "single-page-application"
   },
-  // Hasta tener dominio propio queda en starter-backoffice.<subdominio>.workers.dev.
+  // Until there's a custom domain it lives at starter-backoffice.<subdominio>.workers.dev.
   "workers_dev": true,
-  // preview_urls: los Previews tienen URL en workers.dev; el de develop se llama "dev" (dev-starter-backoffice.<subdominio>.workers.dev).
+  // preview_urls: Previews get a workers.dev URL; develop's is named "dev" (dev-starter-backoffice.<subdominio>.workers.dev).
   "preview_urls": true,
-  // Worker Previews: sin bindings ni variables propias (solo archivos estáticos), por eso el bloque va vacío.
+  // Worker Previews: no bindings or variables of their own (static assets only), so the block is empty.
   "previews": {}
 }

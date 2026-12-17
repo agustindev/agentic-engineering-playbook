@@ -3,18 +3,18 @@ import { createMiddleware } from 'hono/factory'
 import { AccessControlRepository } from '@starter/db'
 import { errorResponse, type AuthEnv, type UserAccess } from './types.ts'
 
-/** Permiso comodín: quien lo tiene puede todo. Lo tiene el rol de sistema `admin`. */
+/** Wildcard permission: whoever has it can do everything. The `admin` system role has it. */
 export const WILDCARD_PERMISSION = '*'
 
-/** `true` si la lista de permisos incluye `required` (o el comodín). */
+/** `true` if the permission list includes `required` (or the wildcard). */
 export function hasPermission(granted: readonly string[], required: string): boolean {
   return granted.includes(WILDCARD_PERMISSION) || granted.includes(required)
 }
 
 /**
- * Roles y permisos efectivos del usuario del request (guidelines, sección 5.5), cacheados en `c.var.access`:
- * una sola consulta por request. Necesita sesión (`sessionGuard`) y la base (`withDb`) antes.
- * El primer admin no es un caso aparte: es un usuario con el rol `admin` en la base (la migración del admin por defecto, sección 5.7).
+ * Effective roles and permissions of the request's user (guidelines, section 5.5), cached in `c.var.access`:
+ * a single query per request. Needs the session (`sessionGuard`) and the database (`withDb`) first.
+ * The first admin isn't a special case: it's a user with the `admin` role in the database (the default admin migration, section 5.7).
  */
 export async function getUserAccess(context: Context): Promise<UserAccess> {
   const c = context as Context<AuthEnv>
@@ -27,8 +27,8 @@ export async function getUserAccess(context: Context): Promise<UserAccess> {
 }
 
 /**
- * Exige todos los permisos indicados (`<recurso>:<acción>`); si falta alguno, 403. Es lo único de auth que
- * declara un controller: la sesión ya la exige `sessionGuard` (guidelines, sección 5.6).
+ * Requires all the given permissions (`<resource>:<action>`); if any is missing, 403. It's the only auth a
+ * controller declares: `sessionGuard` already requires the session (guidelines, section 5.6).
  */
 export const requirePermission = (...required: string[]) =>
   createMiddleware<AuthEnv>(async (c, next) => {

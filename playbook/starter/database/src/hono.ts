@@ -1,19 +1,19 @@
-// La conexión a la base para los Workers con Hono (guidelines, sección 14.8, "La conexión a la base").
-// Subpath aparte (`@starter/db/hono`) para que scripts y seeds no carguen Hono.
+// Database connection for the Hono Workers (guidelines, section 14.8, "La conexión a la base").
+// Separate subpath (`@starter/db/hono`) so scripts and seeds don't load Hono.
 import { createMiddleware } from 'hono/factory'
 import { connectDb, type Db } from './client.ts'
 
-/** Nombre del binding de Hyperdrive en el wrangler.jsonc de cada Worker. El mismo en todos los Workers. */
+/** Name of the Hyperdrive binding in each Worker's wrangler.jsonc. The same in every Worker. */
 export const DB_BINDING = 'HYPERDRIVE'
 
-/** Lo que se usa del binding de Hyperdrive (el tipo completo es `Hyperdrive`, de @cloudflare/workers-types). */
+/** The part of the Hyperdrive binding we use (the full type is `Hyperdrive`, from @cloudflare/workers-types). */
 type HyperdriveBinding = { connectionString: string }
 
 export type DbEnv = { Bindings: { [DB_BINDING]?: HyperdriveBinding }; Variables: { db: Db } }
 
 /**
- * La URL de conexión del binding de Hyperdrive. Si falta, error claro: nunca cae a otra URL.
- * La credencial vive en la configuración de Hyperdrive de cada entorno, no en el código ni en `vars`.
+ * The connection URL from the Hyperdrive binding. If missing, a clear error: it never falls back to another URL.
+ * The credential lives in each environment's Hyperdrive config, not in the code or in `vars`.
  */
 export function hyperdriveConnectionString(env: DbEnv['Bindings']): string {
   const connectionString = env[DB_BINDING]?.connectionString
@@ -24,8 +24,8 @@ export function hyperdriveConnectionString(env: DbEnv['Bindings']): string {
 }
 
 /**
- * Una conexión por request en `c.var.db`, cerrada con `waitUntil` sin demorar la respuesta (Hyperdrive hace el pool).
- * Se monta después del control de sesión (5.6): sin sesión no se abre conexión.
+ * One connection per request in `c.var.db`, closed with `waitUntil` without delaying the response (Hyperdrive does the pooling).
+ * Mounted after the session guard (5.6): no session, no connection.
  *
  *   app.use('/v1/*', sessionGuard(PUBLIC_ROUTES))
  *   app.use('/v1/*', onlyWithSession(withDb))

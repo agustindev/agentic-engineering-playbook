@@ -5,16 +5,16 @@ import * as schema from './schema/index.ts'
 export type Db = NodePgDatabase<typeof schema>
 
 /**
- * Abre una conexión a la base (guidelines, sección 14.8).
+ * Opens a database connection (guidelines, section 14.8).
  *
- * En un Worker: `connectDb(env.HYPERDRIVE.connectionString)` una vez por request (Hyperdrive hace el pool)
- * y `ctx.waitUntil(close())` al terminar. Fuera de Cloudflare (scripts, seeds): la URL directa de Neon.
+ * In a Worker: `connectDb(env.HYPERDRIVE.connectionString)` once per request (Hyperdrive does the pooling)
+ * and `ctx.waitUntil(close())` when done. Outside Cloudflare (scripts, seeds): Neon's direct URL.
  */
 export async function connectDb(connectionString: string) {
   const client = new Client({ connectionString })
-  // En Workers, pg-cloudflare emite `error` cuando el socket se cierra con una lectura pendiente. Sin
-  // listener, EventEmitter lo convierte en un error no manejado: después de `close()` se ignora; antes, se loguea
-  // (la query en curso igual falla con su propio error).
+  // In Workers, pg-cloudflare emits `error` when the socket closes with a pending read. Without a
+  // listener, EventEmitter turns it into an unhandled error: after `close()` it's ignored; before, it's logged
+  // (the running query still fails with its own error).
   let closing = false
   client.on('error', (error) => {
     if (!closing) console.error(JSON.stringify({ level: 'error', msg: 'db_connection_error', error: error.message }))

@@ -8,15 +8,15 @@ import type { Bindings } from '../src/lib/env.ts'
 import { PERMISSION_CATALOG } from '../src/lib/permissions.ts'
 import { TEST_AUTH_ORIGIN, TEST_AUTH_URL } from './constants.ts'
 
-/** `true` si hay base de test: los tests que la usan van con `describe.runIf(hasTestDb)`. */
+/** `true` if there's a test database: tests that use it go in `describe.runIf(hasTestDb)`. */
 export const hasTestDb = env.HAS_TEST_DB === 'true'
 
-// ── JWT de prueba: firmados con una clave Ed25519 propia, publicada por el JWKS mockeado ──
+// ── Test JWTs: signed with our own Ed25519 key, published by the mocked JWKS ──
 
 const { publicKey, privateKey } = await generateKeyPair('EdDSA', { crv: 'Ed25519' })
 const jwks = { keys: [{ ...(await exportJWK(publicKey)), kid: 'test-key', alg: 'EdDSA' }] }
 
-/** JWT de acceso como los de Neon Auth. `overrides` permite armar tokens inválidos. */
+/** Access JWT like Neon Auth's. `overrides` allows building invalid tokens. */
 export async function signToken(
   sub: string,
   overrides: { issuer?: string; audience?: string; expiresIn?: string | number; claims?: Record<string, unknown> } = {},
@@ -31,24 +31,24 @@ export async function signToken(
     .sign(privateKey)
 }
 
-// ── fetch saliente: el JWKS y Neon Auth se mockean (los bordes; la base es real) ──
+// ── Outgoing fetch: the JWKS and Neon Auth are mocked (the edges; the database is real) ──
 
 type AuthResponder = (request: Request) => Response | Promise<Response>
 
 /**
- * Mockea `fetch`: el JWKS responde con la clave de prueba y cada endpoint de Neon Auth con `responder`.
- * Devuelve el spy para revisar qué se reenvió.
+ * Mocks `fetch`: the JWKS responds with the test key and each Neon Auth endpoint with `responder`.
+ * Returns the spy to check what was forwarded.
  */
 export function mockNeonAuth(responder: AuthResponder = () => Response.json({ ok: true })) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const request = new Request(input, init)
     if (request.url === `${TEST_AUTH_URL}/.well-known/jwks.json`) return Response.json(jwks)
     if (request.url.startsWith(TEST_AUTH_URL)) return responder(request)
-    throw new Error(`fetch inesperado en un test: ${request.url}`)
+    throw new Error(`unexpected fetch in a test: ${request.url}`)
   })
 }
 
-// ── Requests a la app ──
+// ── Requests to the app ──
 
 type CallOptions = {
   method?: string
@@ -58,7 +58,7 @@ type CallOptions = {
   env?: Partial<Bindings>
 }
 
-/** Llama a la app en el runtime de Workers, con el `env` del test (más `options.env`). */
+/** Calls the app in the Workers runtime, with the test's `env` (plus `options.env`). */
 export async function call(path: string, options: CallOptions = {}) {
   const headers = new Headers(options.headers)
   if (options.token) headers.set('Authorization', `Bearer ${options.token}`)
@@ -74,17 +74,17 @@ export async function call(path: string, options: CallOptions = {}) {
   return response
 }
 
-/** Llama y devuelve status y JSON. */
-// `any` por defecto a propósito: los tests leen campos de respuestas sin tiparlas una por una.
+/** Calls and returns status and JSON. */
+// `any` by default on purpose: tests read response fields without typing each one.
 export async function callJson<T = any>(path: string, options: CallOptions = {}) {
   const response = await call(path, options)
   const text = await response.text()
   return { status: response.status, body: (text ? JSON.parse(text) : null) as T, headers: response.headers }
 }
 
-// ── Base de test ──
+// ── Test database ──
 
-/** Deja la base como después de las migraciones: solo el rol `admin`, los permisos del catálogo y ningún perfil. */
+/** Leaves the database as it is after the migrations: only the `admin` role, the catalog permissions and no profiles. */
 export async function resetAccessControl() {
   const { db, close } = await connectDb(env.HYPERDRIVE.connectionString)
   try {
@@ -102,7 +102,7 @@ export async function resetAccessControl() {
   }
 }
 
-/** Crea un rol con los permisos indicados y se lo da al usuario, directo en la base (para preparar tests). */
+/** Creates a role with the given permissions and gives it to the user, directly in the database (to set up tests). */
 export async function grantPermissions(userId: string, permissionKeys: string[]) {
   const key = `test-${userId}`.toLowerCase().replace(/[^a-z0-9-]/g, '-')
   const { db, close } = await connectDb(env.HYPERDRIVE.connectionString)
@@ -125,7 +125,7 @@ export async function grantPermissions(userId: string, permissionKeys: string[])
   }
 }
 
-/** Le da al usuario el rol de sistema `admin` (permiso `*`), directo en la base: como lo deja la migración del admin por defecto (5.7). */
+/** Gives the user the `admin` system role (permission `*`), directly in the database: as the default admin migration does (5.7). */
 export async function grantAdmin(userId: string) {
   const { db, close } = await connectDb(env.HYPERDRIVE.connectionString)
   try {
@@ -136,7 +136,7 @@ export async function grantAdmin(userId: string) {
   }
 }
 
-/** Crea o actualiza el perfil del usuario con la marca de cambio de contraseña (guidelines, sección 5.7). */
+/** Creates or updates the user's profile with the password change flag (guidelines, section 5.7). */
 export async function setMustChangePassword(userId: string, mustChangePassword: boolean) {
   const { db, close } = await connectDb(env.HYPERDRIVE.connectionString)
   try {
@@ -149,7 +149,7 @@ export async function setMustChangePassword(userId: string, mustChangePassword: 
   }
 }
 
-/** La marca de cambio de contraseña del usuario, leída de la base (`null` si no tiene perfil). */
+/** The user's password change flag, read from the database (`null` if they have no profile). */
 export async function mustChangePasswordOf(userId: string) {
   const { db, close } = await connectDb(env.HYPERDRIVE.connectionString)
   try {

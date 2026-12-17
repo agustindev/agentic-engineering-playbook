@@ -1,33 +1,33 @@
 import type { ExactRoute, PublicRoute } from '@starter/auth-guard'
 
-// Lo único público de la API (guidelines, sección 5.6): todo lo demás bajo /v1 exige sesión por `sessionGuard`,
-// incluida una ruta que todavía no existe. Método + path exactos, nunca un prefijo ni un comodín, y cada una con
-// por qué es pública. Sumar una ruta acá la revisa Seguridad. `test/protected-routes.test.ts` comprueba que toda
-// ruta que no está en la lista responde 401 sin token y que la lista no nombra rutas que ya no existen.
+// The only public parts of the API (guidelines, section 5.6): everything else under /v1 requires a session via
+// `sessionGuard`, including a route that doesn't exist yet. Exact method + path, never a prefix or a wildcard, and each
+// one with why it's public. Security reviews any route added here. `test/protected-routes.test.ts` checks that every
+// route not on the list responds 401 without a token and that the list doesn't name routes that no longer exist.
 //
-// Fuera de esta lista, y fuera de /v1: `GET /health` (sin datos sensibles, guidelines 3.10). El preflight de CORS
-// (`OPTIONS`) lo responde el middleware de CORS antes del control de sesión.
+// Outside this list, and outside /v1: `GET /health` (no sensitive data, guidelines 3.10). The CORS preflight
+// (`OPTIONS`) is answered by the CORS middleware before the session guard.
 
 export const PUBLIC_ROUTES = [
-  // Rutas de sesión: no usan el JWT, las valida Neon Auth con su cookie (tabla de la sección 5.6).
-  'POST /v1/auth/sign-in/email', // login: crea la sesión y devuelve la cookie. Con rate limit
-  'POST /v1/auth/sign-up/email', // registro: 404 salvo AUTH_ALLOW_SIGN_UP=true (en un backoffice, las cuentas las crea un admin). Con rate limit
-  'POST /v1/auth/sign-out', // logout: revoca la sesión de la cookie, aunque el JWT ya haya vencido
-  'GET /v1/auth/session', // sesión actual según la cookie
-  'GET /v1/auth/token', // canjea la cookie por el JWT corto: es como se consigue el JWT
-  'POST /v1/auth/password/forgot', // recuperar la contraseña: quien la olvidó no tiene sesión. Con rate limit
-  'POST /v1/auth/password/reset', // ídem, con el token del mail. Con rate limit
+  // Session routes: they don't use the JWT, Neon Auth validates them with its cookie (table in section 5.6).
+  'POST /v1/auth/sign-in/email', // login: creates the session and returns the cookie. Rate limited
+  'POST /v1/auth/sign-up/email', // sign-up: 404 unless AUTH_ALLOW_SIGN_UP=true (in a backoffice, an admin creates accounts). Rate limited
+  'POST /v1/auth/sign-out', // logout: revokes the cookie's session, even if the JWT already expired
+  'GET /v1/auth/session', // current session according to the cookie
+  'GET /v1/auth/token', // exchanges the cookie for the short-lived JWT: it's how the JWT is obtained
+  'POST /v1/auth/password/forgot', // password recovery: whoever forgot it has no session. Rate limited
+  'POST /v1/auth/password/reset', // same, with the token from the email. Rate limited
 
-  // Contrato de la API (guidelines, sección 12): describe las rutas, no expone datos.
+  // API contract (guidelines, section 12): describes the routes, exposes no data.
   'GET /v1/openapi.json',
-  'GET /v1/docs', // referencia navegable del contrato; en prod responde 404 (app.ts)
+  'GET /v1/docs', // browsable contract reference; responds 404 in prod (app.ts)
 ] as const satisfies readonly PublicRoute[]
 
-// Lo único que puede usar una cuenta que tiene que cambiar la contraseña (guidelines, sección 5.7): el admin por
-// defecto y toda cuenta creada con una contraseña inicial. En el resto de las rutas con sesión, `passwordChangeGuard`
-// responde 403 `password_change_required` hasta que la cambie. Método + path exactos, como PUBLIC_ROUTES.
+// The only routes an account that must change its password can use (guidelines, section 5.7): the default admin
+// and every account created with an initial password. On every other route with a session, `passwordChangeGuard`
+// responds 403 `password_change_required` until it's changed. Exact method + path, like PUBLIC_ROUTES.
 export const PASSWORD_CHANGE_ROUTES = [
-  'GET /v1/auth/me', // el frontend ve `mustChangePassword` y lleva a la pantalla de cambio
-  'POST /v1/auth/password/change', // el cambio, que apaga la marca
-  'POST /v1/auth/sign-out', // salir sin cambiarla (ya es pública: va para que la lista diga todo lo permitido)
+  'GET /v1/auth/me', // the frontend sees `mustChangePassword` and goes to the change screen
+  'POST /v1/auth/password/change', // the change itself, which clears the flag
+  'POST /v1/auth/sign-out', // leave without changing it (already public: listed so the list states everything allowed)
 ] as const satisfies readonly ExactRoute[]

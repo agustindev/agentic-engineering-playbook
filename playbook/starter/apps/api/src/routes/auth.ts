@@ -7,19 +7,19 @@ import { forwardToNeonAuth } from '../lib/neon-auth.ts'
 import { bearerSecurity, createRouter, errors, json } from '../lib/openapi.ts'
 import { authRateLimit } from '../lib/rate-limit.ts'
 
-// Controller de autenticación: login, sesión y contraseñas contra Neon Auth (Better Auth gestionado).
-// El frontend habla solo con la API: estas rutas reenvían a endpoints fijos de Better Auth y devuelven
-// su respuesta (cookie de sesión incluida). El resto de la API usa el JWT corto: `Authorization: Bearer`.
+// Authentication controller: login, session and passwords against Neon Auth (managed Better Auth).
+// The frontend only talks to the API: these routes forward to fixed Better Auth endpoints and return
+// their response (session cookie included). The rest of the API uses the short-lived JWT: `Authorization: Bearer`.
 //
-// Flujo (guidelines, sección 5.2): sign-in → cookie de sesión → GET /token → JWT de 15 min → API con Bearer.
-// Qué rutas son públicas no se decide acá: lo dice `src/public-routes.ts` (login, sesión, token y recuperar la
-// contraseña, con rate limit por IP las que reciben credenciales). El resto (`/me`, cambiar la contraseña) exige
-// JWT por `sessionGuard`, como cualquier otra ruta de la API (guidelines, sección 5.6). Con la contraseña inicial
-// sin cambiar, `/me`, cambiarla y salir son lo único que responde (`PASSWORD_CHANGE_ROUTES`, sección 5.7).
+// Flow (guidelines, section 5.2): sign-in → session cookie → GET /token → 15 min JWT → API with Bearer.
+// Which routes are public isn't decided here: `src/public-routes.ts` says so (login, session, token and password
+// recovery, with per-IP rate limiting on the ones that receive credentials). The rest (`/me`, change password) requires
+// a JWT via `sessionGuard`, like any other API route (guidelines, section 5.6). With the initial password
+// unchanged, `/me`, changing it and signing out are the only things that respond (`PASSWORD_CHANGE_ROUTES`, section 5.7).
 
 const TAG = 'Auth'
 
-// ── Esquemas ───────────────────────────────────────────────────────────────
+// ── Schemas ────────────────────────────────────────────────────────────────
 
 const email = z.email().max(254).openapi({ example: 'persona@ejemplo.com' })
 const password = z.string().min(8).max(128)
@@ -31,15 +31,15 @@ const SignUpBody = z.strictObject({ email, password, name: z.string().trim().min
 const ForgotPasswordBody = z
   .strictObject({
     email,
-    /** Pantalla del frontend a la que lleva el link del mail; tiene que estar en los dominios de confianza de Neon Auth. */
+    /** Frontend screen the email link leads to; must be among Neon Auth's trusted domains. */
     redirectTo: z.url().optional(),
   })
   .openapi('ForgotPasswordBody')
 
 const ResetPasswordBody = z.strictObject({ token: z.string().min(1).max(512), newPassword: password }).openapi('ResetPasswordBody')
 
-// Siempre cierra las otras sesiones de la cuenta (guidelines, sección 5.7, requisito 6): `revokeOtherSessions` no
-// lo elige el cliente, lo manda el controller.
+// Always closes the account's other sessions (guidelines, section 5.7, requirement 6): the client doesn't choose
+// `revokeOtherSessions`, the controller sends it.
 const ChangePasswordBody = z
   .strictObject({
     currentPassword: z.string().min(1).max(128),
@@ -62,16 +62,16 @@ const MeResponse = z
   })
   .openapi('Me')
 
-// ── Rutas ──────────────────────────────────────────────────────────────────
+// ── Routes ─────────────────────────────────────────────────────────────────
 
-/** Respuesta reenviada tal cual desde Neon Auth (cuerpo de Better Auth, cookie de sesión y `set-auth-jwt`). */
+/** Response forwarded as is from Neon Auth (Better Auth body, session cookie and `set-auth-jwt`). */
 const fromNeonAuth = (description: string) => ({ description: `${description} Respuesta de Neon Auth (Better Auth).` })
 
 const body = <T extends z.ZodType>(schema: T) => ({ body: { content: { 'application/json': { schema } }, required: true } })
 
 /**
- * Ruta que reenvía a Neon Auth, sin esquema de respuesta propio. Es pública solo si está en `src/public-routes.ts`;
- * si no, `bearer` la documenta con JWT en el OpenAPI (el test de rutas protegidas revisa que coincidan).
+ * Route that forwards to Neon Auth, with no response schema of its own. It's public only if it's in `src/public-routes.ts`;
+ * otherwise, `bearer` documents it with JWT in the OpenAPI (the protected routes test checks that they match).
  */
 function proxyRoute<T extends z.ZodType | undefined>(opts: {
   method: 'get' | 'post'
@@ -94,7 +94,7 @@ function proxyRoute<T extends z.ZodType | undefined>(opts: {
   })
 }
 
-/** Respuestas de una ruta que reenvía a Neon Auth. */
+/** Responses of a route that forwards to Neon Auth. */
 function proxyResponses(ok: string) {
   return {
     200: fromNeonAuth(ok),
@@ -145,7 +145,7 @@ const resetPassword = proxyRoute({
   schema: ResetPasswordBody,
   limited: true,
 })
-// Con esquema tipado (no `proxyRoute`): el controller completa el body antes de reenviarlo.
+// With a typed schema (not `proxyRoute`): the controller fills in the body before forwarding it.
 const changePassword = createRoute({
   method: 'post',
   path: '/password/change',
@@ -172,11 +172,11 @@ const me = createRoute({
 
 // ── Controller ─────────────────────────────────────────────────────────────
 
-// Anotado sin el esquema de las rutas: el tipo completo es demasiado complejo para montarlo en /v1.
+// Annotated without the routes' schema: the full type is too complex to mount under /v1.
 export const authRoutes: OpenAPIHono<AppEnv> = createRouter()
   .openapi(signIn, (c) => forwardToNeonAuth(c, '/sign-in/email'))
   .openapi(signUp, (c) => {
-    // Cerrado por defecto: en el backoffice las cuentas las crea un admin.
+    // Closed by default: in the backoffice an admin creates accounts.
     if (c.env.AUTH_ALLOW_SIGN_UP !== 'true') throw new AppError(404, 'not_found', 'Ruta no encontrada')
     return forwardToNeonAuth(c, '/sign-up/email')
   })
@@ -187,7 +187,7 @@ export const authRoutes: OpenAPIHono<AppEnv> = createRouter()
   .openapi(resetPassword, (c) => forwardToNeonAuth(c, '/reset-password'))
   .openapi(changePassword, async (c) => {
     const response = await forwardToNeonAuth(c, '/change-password', { ...c.req.valid('json'), revokeOtherSessions: true })
-    // Solo si Neon Auth la cambió: con la contraseña actual mal, la marca sigue.
+    // Only if Neon Auth changed it: with a wrong current password, the flag stays.
     if (response.ok) await new UserProfilesRepository(c.get('db')).clearMustChangePassword(c.get('user').id)
     return response
   })

@@ -3,13 +3,13 @@ import type { Db } from '../client.ts'
 import { userProfiles } from '../schema/user-profiles.ts'
 
 /**
- * Acceso a los perfiles de la app (guidelines, sección 5.7). Sin reglas de negocio: quien lo llama decide qué
- * responder. Lo usan el control de cambio de contraseña (`@starter/auth-guard`) y `POST /v1/auth/password/change`.
+ * App profile data access (guidelines, section 5.7). No business rules: the caller decides what to
+ * respond. Used by the password change guard (`@starter/auth-guard`) and `POST /v1/auth/password/change`.
  */
 export class UserProfilesRepository {
   constructor(private readonly db: Db) {}
 
-  /** `true` si el usuario tiene que cambiar la contraseña. Sin perfil, `false`. */
+  /** `true` if the user must change their password. No profile, `false`. */
   async mustChangePassword(userId: string): Promise<boolean> {
     const [row] = await this.db
       .select({ mustChangePassword: userProfiles.mustChangePassword })
@@ -18,7 +18,7 @@ export class UserProfilesRepository {
     return row?.mustChangePassword ?? false
   }
 
-  /** Apaga la marca después de un cambio de contraseña. Sin perfil, no hace nada. */
+  /** Clears the flag after a password change. No profile, does nothing. */
   async clearMustChangePassword(userId: string): Promise<void> {
     await this.db
       .update(userProfiles)

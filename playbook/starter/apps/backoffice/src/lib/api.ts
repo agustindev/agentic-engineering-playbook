@@ -1,16 +1,16 @@
 /**
- * Cliente único de la API (guidelines, sección 4.4). Agrega `Authorization: Bearer <JWT>`, pide un JWT nuevo
- * cuando vence y traduce los errores al formato estándar `{ error: { code, message, details? } }`.
- * Si la sesión se terminó (401 aun después de renovar el JWT), avisa con `onSessionExpired` (guidelines, 5.6).
- * Si la cuenta tiene que cambiar la contraseña (403 `password_change_required`), avisa con `onPasswordChangeRequired` (5.7).
+ * The single API client (guidelines, section 4.4). Adds `Authorization: Bearer <JWT>`, requests a new JWT
+ * when it expires and translates errors into the standard format `{ error: { code, message, details? } }`.
+ * If the session ended (401 even after renewing the JWT), it notifies through `onSessionExpired` (guidelines, 5.6).
+ * If the account must change its password (403 `password_change_required`), it notifies through `onPasswordChangeRequired` (5.7).
  *
- * El JWT de acceso (15 min) vive solo en memoria, nunca en localStorage. La sesión larga es la cookie HttpOnly
- * que deja `POST /v1/auth/sign-in/email` en el dominio de la API; con ella, `GET /v1/auth/token` da un JWT nuevo.
+ * The access JWT (15 min) lives only in memory, never in localStorage. The long-lived session is the HttpOnly cookie
+ * that `POST /v1/auth/sign-in/email` sets on the API's domain; with it, `GET /v1/auth/token` returns a new JWT.
  */
 
 const API_URL = import.meta.env.VITE_API_URL
 
-/** Error de la API con el código del formato estándar. */
+/** API error with the standard format's code. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -25,7 +25,7 @@ export class ApiError extends Error {
 
 let accessToken: string | null = null
 
-/** Pide un JWT nuevo con la cookie de sesión. `null` si no hay sesión. */
+/** Requests a new JWT with the session cookie. `null` if there's no session. */
 export async function refreshAccessToken(): Promise<string | null> {
   const res = await fetch(`${API_URL}/v1/auth/token`, { credentials: 'include' })
   const body = res.ok ? ((await res.json().catch(() => null)) as { token?: string } | null) : null
@@ -33,7 +33,7 @@ export async function refreshAccessToken(): Promise<string | null> {
   return accessToken
 }
 
-/** Olvida el JWT en memoria (al cerrar sesión). */
+/** Forgets the in-memory JWT (on sign-out). */
 export function clearAccessToken() {
   accessToken = null
 }
@@ -41,8 +41,8 @@ export function clearAccessToken() {
 let sessionExpiredHandler: (() => void) | null = null
 
 /**
- * Qué hacer cuando la sesión se terminó: la API respondió 401 y no se pudo renovar el JWT con la cookie
- * (guidelines, sección 5.6, requisito 8). Lo registra el router: lleva al login con la pantalla de vuelta.
+ * What to do when the session ended: the API responded 401 and the JWT couldn't be renewed with the cookie
+ * (guidelines, section 5.6, requirement 8). The router registers it: goes to the login with the screen to come back to.
  */
 export function onSessionExpired(handler: () => void) {
   sessionExpiredHandler = handler
@@ -51,8 +51,8 @@ export function onSessionExpired(handler: () => void) {
 let passwordChangeRequiredHandler: (() => void) | null = null
 
 /**
- * Qué hacer cuando la API responde 403 `password_change_required`: la cuenta tiene que cambiar la contraseña
- * antes de seguir (guidelines, sección 5.7). Lo registra el router: lleva a la pantalla de cambio.
+ * What to do when the API responds 403 `password_change_required`: the account must change its password
+ * before going on (guidelines, section 5.7). The router registers it: goes to the change screen.
  */
 export function onPasswordChangeRequired(handler: () => void) {
   passwordChangeRequiredHandler = handler
@@ -62,14 +62,14 @@ type RequestOptions = {
   method?: string
   body?: unknown
   auth?: boolean
-  /** `false` para no avisar que la sesión se terminó (lo usa el guard del router, que ya manda al login). */
+  /** `false` to not report that the session ended (used by the router guard, which already sends to the login). */
   notifyExpired?: boolean
 }
 
 /**
- * Llama a la API. Con `auth` (por defecto) manda el JWT y, si la API responde 401, pide uno nuevo y reintenta una vez.
- * Si igual responde 401, la sesión se terminó: olvida el JWT y avisa a `onSessionExpired`.
- * Siempre manda las cookies (`credentials: 'include'`): las rutas de login las necesitan.
+ * Calls the API. With `auth` (the default) it sends the JWT and, if the API responds 401, requests a new one and retries once.
+ * If it still responds 401, the session ended: it forgets the JWT and notifies `onSessionExpired`.
+ * Always sends cookies (`credentials: 'include'`): the login routes need them.
  */
 export async function request<T>(
   path: string,

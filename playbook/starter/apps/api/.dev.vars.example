@@ -1,4 +1,4 @@
-# Variables locales de `npm run dev:api`. Copiar a .dev.vars (no se versiona). Ninguna es secreta.
-# NEON_AUTH_URL no hace falta: `npm run dev:api` la toma de database/.env.local (NEON_AUTH_BASE_URL).
-# Orígenes del backoffice en local (Vite).
+# Local variables for `npm run dev:api`. Copy to .dev.vars (not versioned). None is secret.
+# NEON_AUTH_URL is not needed: `npm run dev:api` takes it from database/.env.local (NEON_AUTH_BASE_URL).
+# Local backoffice origins (Vite).
 CORS_ORIGINS=http://localhost:5174

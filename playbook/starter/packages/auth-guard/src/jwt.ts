@@ -5,9 +5,9 @@ import { errorResponse, type AuthBindings, type AuthEnv, type AuthUser } from '.
 export type NeonAuthConfig = { baseUrl: string; jwksUrl: string; issuer: string; audience: string }
 
 /**
- * Datos de verificación del JWT de Neon Auth (guidelines, secciones 5.2 y 5.3): todo sale de `NEON_AUTH_URL`.
- * JWKS en `<NEON_AUTH_URL>/.well-known/jwks.json`; `iss` y `aud` = origen de `<NEON_AUTH_URL>`.
- * `null` si la variable falta o es un placeholder sin completar (`<NEON_AUTH_URL_PROD>` no es una URL).
+ * Neon Auth JWT verification settings (guidelines, sections 5.2 and 5.3): everything comes from `NEON_AUTH_URL`.
+ * JWKS at `<NEON_AUTH_URL>/.well-known/jwks.json`; `iss` and `aud` = the origin of `<NEON_AUTH_URL>`.
+ * `null` if the variable is missing or an unfilled placeholder (`<NEON_AUTH_URL_PROD>` isn't a URL).
  */
 export function neonAuthConfig(env: AuthBindings): NeonAuthConfig | null {
   if (!env.NEON_AUTH_URL) return null
@@ -17,7 +17,7 @@ export function neonAuthConfig(env: AuthBindings): NeonAuthConfig | null {
   return { baseUrl, jwksUrl: `${baseUrl}/.well-known/jwks.json`, issuer: origin, audience: origin }
 }
 
-// Un JWKS por URL, a nivel de módulo: jose cachea las claves entre requests del mismo isolate.
+// One JWKS per URL, at module level: jose caches the keys across requests in the same isolate.
 const jwksCache = new Map<string, JWTVerifyGetKey>()
 
 function jwksFor(url: string): JWTVerifyGetKey {
@@ -29,7 +29,7 @@ function jwksFor(url: string): JWTVerifyGetKey {
   return jwks
 }
 
-/** Verifica un JWT de acceso de Neon Auth (firma, `exp`, `iss`, `aud`). `null` si no es válido. */
+/** Verifies a Neon Auth access JWT (signature, `exp`, `iss`, `aud`). `null` if it isn't valid. */
 export async function verifyAccessToken(config: NeonAuthConfig, token: string): Promise<AuthUser | null> {
   try {
     const { payload } = await jwtVerify(token, jwksFor(config.jwksUrl), { issuer: config.issuer, audience: config.audience })
@@ -45,8 +45,8 @@ export async function verifyAccessToken(config: NeonAuthConfig, token: string): 
 }
 
 /**
- * Exige `Authorization: Bearer <JWT>` válido y deja el usuario en `c.var.user` (guidelines, sección 5.3).
- * No se monta ruta por ruta: lo aplica `sessionGuard` a todo lo que no es público (sección 5.6).
+ * Requires a valid `Authorization: Bearer <JWT>` and puts the user in `c.var.user` (guidelines, section 5.3).
+ * Not mounted route by route: `sessionGuard` applies it to everything that isn't public (section 5.6).
  */
 export const requireAuth = createMiddleware<AuthEnv>(async (c, next) => {
   const header = c.req.header('Authorization')

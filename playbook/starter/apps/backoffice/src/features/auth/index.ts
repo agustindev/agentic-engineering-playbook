@@ -1,6 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
 
-/** Rutas de la feature auth. El login es público; cambiar la contraseña pide sesión. */
+/** Routes of the auth feature. Login is public; changing the password requires a session. */
 export const authRoutes: RouteRecordRaw[] = [
   {
     path: '/login',
@@ -9,9 +9,10 @@ export const authRoutes: RouteRecordRaw[] = [
     meta: { public: true },
   },
   {
-    // Adonde lleva el guard del router mientras la cuenta tenga que cambiar la contraseña (guidelines, sección 5.7).
+    // Where the router guard sends the user while the account must change its password (guidelines, section 5.7).
+    // The path is the URL people see, so it stays in the product's language.
     path: '/cambiar-contrasena',
-    name: 'cambiar-contrasena',
+    name: 'change-password',
     component: () => import('./pages/ChangePasswordPage.vue'),
   },
 ]

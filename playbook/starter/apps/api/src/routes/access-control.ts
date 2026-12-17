@@ -7,20 +7,20 @@ import { ConflictError, ForbiddenError, isUniqueViolation, NotFoundError, Valida
 import { bearerSecurity, createRouter, errors, json, listSchema, pageSchema, paginationQuery, uuidSchema } from '../lib/openapi.ts'
 import { PERMISSION_CATALOG, PERMISSIONS, requirePermission } from '../lib/permissions.ts'
 
-// Controller de control de acceso (RBAC): roles, permisos, qué permisos tiene cada rol y qué roles
-// tiene cada usuario de Neon Auth. Todo exige JWT (lo controla `sessionGuard`, en app.ts); leer pide
-// `access-control:read` y cambiar, `access-control:write`.
+// Access control controller (RBAC): roles, permissions, which permissions each role has and which roles
+// each Neon Auth user has. Everything requires a JWT (enforced by `sessionGuard`, in app.ts); reading needs
+// `access-control:read` and changing, `access-control:write`.
 //
-// Reglas:
-// - Nadie da lo que no tiene: para poner un permiso en un rol, o un rol a un usuario, quien lo hace
-//   tiene que tener esos permisos. Así `access-control:write` no alcanza para volverse admin.
-// - Nadie cambia sus propios roles.
-// - Los roles de sistema (`is_system`, ej. `admin`) no se borran ni cambian sus permisos.
-// - Los permisos del catálogo del código no se borran.
+// Rules:
+// - Nobody grants what they don't have: to put a permission on a role, or a role on a user, whoever does it
+//   must have those permissions. That way `access-control:write` isn't enough to become admin.
+// - Nobody changes their own roles.
+// - System roles (`is_system`, e.g. `admin`) can't be deleted and their permissions don't change.
+// - The code's catalog permissions can't be deleted.
 
 const TAG = 'Access control'
 
-// ── Esquemas de entrada ────────────────────────────────────────────────────
+// ── Input schemas ──────────────────────────────────────────────────────────
 
 const roleKey = z
   .string()
@@ -32,7 +32,7 @@ const permissionKey = z
   .max(100)
   .openapi({ example: 'tareas:read' })
 const description = z.string().trim().max(500).nullable().optional()
-/** Id de usuario de Neon Auth (el `sub` del JWT). */
+/** Neon Auth user id (the JWT `sub`). */
 const userId = z.string().trim().min(1).max(255).openapi({ example: 'b3f1c2d4-…' })
 
 const RoleIdParam = z.strictObject({ roleId: uuidSchema })
@@ -55,7 +55,7 @@ const UpdatePermissionBody = z.strictObject({ description: z.string().trim().max
 const SetUserRolesBody = z.strictObject({ roleIds: z.array(uuidSchema).max(50) }).openapi('SetUserRolesBody')
 const AddUserRoleBody = z.strictObject({ roleId: uuidSchema }).openapi('AddUserRoleBody')
 
-// ── Esquemas de salida ─────────────────────────────────────────────────────
+// ── Output schemas ─────────────────────────────────────────────────────────
 
 const timestamp = z.string().openapi({ format: 'date-time' })
 const PermissionRef = z.object({ id: z.uuid(), key: z.string() }).openapi('PermissionRef')
@@ -77,7 +77,7 @@ const RoleUser = z.object({ userId: z.string(), assignedBy: z.string().nullable(
 const UserAccess = z.object({ userId: z.string(), roles: z.array(z.string()), permissions: z.array(z.string()) }).openapi('UserAccess')
 const CatalogItem = z.object({ key: z.string(), description: z.string() }).openapi('PermissionCatalogItem')
 
-// ── Rutas ──────────────────────────────────────────────────────────────────
+// ── Routes ─────────────────────────────────────────────────────────────────
 
 const canRead = requirePermission(PERMISSIONS.ACCESS_CONTROL_READ)
 const canWrite = requirePermission(PERMISSIONS.ACCESS_CONTROL_WRITE)
@@ -85,7 +85,7 @@ const canWrite = requirePermission(PERMISSIONS.ACCESS_CONTROL_WRITE)
 const jsonBody = <T extends z.ZodType>(schema: T) => ({ body: { content: { 'application/json': { schema } }, required: true } })
 const noContent = (description: string) => ({ description })
 
-/** Base de cada ruta del controller: tag, JWT y permiso. */
+/** Base for every route in the controller: tag, JWT and permission. */
 const route = <R extends Parameters<typeof createRoute>[0]>(config: R) => createRoute({ tags: [TAG], security: bearerSecurity, ...config })
 
 const listRoles = route({
@@ -270,7 +270,7 @@ const removeUserRole = route({
 
 // ── Controller ─────────────────────────────────────────────────────────────
 
-// Sin auth propia: la sesión la exige `sessionGuard` y la conexión la abre `withDb`, en app.ts.
+// No auth of its own: `sessionGuard` requires the session and `withDb` opens the connection, in app.ts.
 export const accessControlRoutes = createRouter()
 
 accessControlRoutes
@@ -307,7 +307,7 @@ accessControlRoutes
     const role = await findEditableRole(c, c.req.valid('param').roleId)
     const permissionIds = unique(c.req.valid('json').permissionIds)
     const found = await findPermissions(c, permissionIds)
-    // Hay que tener tanto lo que se agrega como lo que se saca.
+    // You must have both what's added and what's removed.
     await assertCanGrant(c, [...found.map((p) => p.key), ...permissionKeysOf(role)])
     await repo(c).setRolePermissions(role.id, permissionIds)
     return c.json(serialize(await findRole(c, role.id)), 200)
@@ -333,7 +333,7 @@ accessControlRoutes
     return c.json(serialize(await repo(c).listRoleUsers(role.id, c.req.valid('query'))), 200)
   })
 
-  // Permisos (las rutas fijas van antes que `/permissions/{permissionId}`)
+  // Permissions (fixed routes go before `/permissions/{permissionId}`)
   .openapi(listPermissions, async (c) => c.json(serialize(await repo(c).listPermissions(c.req.valid('query'))), 200))
   .openapi(permissionCatalog, (c) => c.json({ data: PERMISSION_CATALOG }, 200))
   .openapi(syncPermissions, async (c) => {
@@ -367,7 +367,7 @@ accessControlRoutes
     return c.body(null, 204)
   })
 
-  // Usuarios
+  // Users
   .openapi(listUserRoles, async (c) => {
     return c.json(serialize({ data: await repo(c).listUserRoles(c.req.valid('param').userId) }), 200)
   })
@@ -380,7 +380,7 @@ accessControlRoutes
     assertNotSelf(c, userId)
     const roleIds = unique(c.req.valid('json').roleIds)
     const [newRoles, currentRoles] = await Promise.all([findRoles(c, roleIds), repo(c).listUserRoles(userId)])
-    // Hay que tener los permisos de los roles que se dan y de los que se sacan.
+    // You must have the permissions of both the roles granted and the roles removed.
     await assertCanGrant(
       c,
       await permissionKeysOfRoles(
@@ -409,7 +409,7 @@ accessControlRoutes
     return c.body(null, 204)
   })
 
-// ── Helpers del controller ─────────────────────────────────────────────────
+// ── Controller helpers ─────────────────────────────────────────────────────
 
 type Ctx = Context<AppEnv>
 
@@ -417,7 +417,7 @@ function repo(c: Ctx) {
   return new AccessControlRepository(c.get('db'))
 }
 
-/** Fechas a ISO 8601, como las documenta el OpenAPI (`format: date-time`). */
+/** Dates to ISO 8601, as the OpenAPI documents them (`format: date-time`). */
 type Serialized<T> = T extends Date
   ? string
   : T extends (infer U)[]
@@ -435,14 +435,14 @@ async function findRole(c: Ctx, roleId: string) {
   return role
 }
 
-/** Rol cuyos permisos se pueden cambiar (no de sistema). */
+/** Role whose permissions can be changed (not a system role). */
 async function findEditableRole(c: Ctx, roleId: string) {
   const role = await findRole(c, roleId)
   if (role.isSystem) throw new ConflictError('Los permisos de un rol de sistema no se pueden cambiar')
   return role
 }
 
-/** Todos los roles pedidos; si falta alguno, 400 con los ids que no existen. */
+/** All the requested roles; if any is missing, 400 with the ids that don't exist. */
 async function findRoles(c: Ctx, roleIds: string[]) {
   const found = await repo(c).getRolesByIds(roleIds)
   const missing = roleIds.filter((id) => !found.some((r) => r.id === id))
@@ -450,7 +450,7 @@ async function findRoles(c: Ctx, roleIds: string[]) {
   return found
 }
 
-/** Todos los permisos pedidos; si es uno solo y no existe, 404; si son varios, 400 con los faltantes. */
+/** All the requested permissions; if it's a single one and doesn't exist, 404; if several, 400 with the missing ones. */
 async function findPermissions(c: Ctx, permissionIds: string[]) {
   const found = await repo(c).getPermissionsByIds(permissionIds)
   const missing = permissionIds.filter((id) => !found.some((p) => p.id === id))
@@ -468,14 +468,14 @@ async function permissionKeysOfRoles(c: Ctx, roleIds: string[]) {
   return roles.flatMap(permissionKeysOf)
 }
 
-/** Nadie da (ni saca) permisos que no tiene. */
+/** Nobody grants (or removes) permissions they don't have. */
 async function assertCanGrant(c: Ctx, permissionKeys: string[]) {
   const { permissions } = await getUserAccess(c)
   const lacking = unique(permissionKeys).filter((key) => !hasPermission(permissions, key))
   if (lacking.length > 0) throw new ForbiddenError(`No podés asignar permisos que no tenés: ${lacking.join(', ')}`)
 }
 
-/** Nadie cambia sus propios roles: evita escalar privilegios y quedarse sin acceso. */
+/** Nobody changes their own roles: prevents privilege escalation and locking yourself out. */
 function assertNotSelf(c: Ctx, userId: string) {
   if (c.get('user').id === userId) throw new ForbiddenError('No podés cambiar tus propios roles')
 }

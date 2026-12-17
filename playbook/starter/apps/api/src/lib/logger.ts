@@ -1,8 +1,8 @@
 /**
- * Logger JSON de la API (guidelines, sección 11.5): una línea JSON por evento, que Workers Logs indexa por campo.
- * Nunca se loguean secretos, tokens, contraseñas ni el body de los requests (sección 7.3).
+ * The API's JSON logger (guidelines, section 11.5): one JSON line per event, which Workers Logs indexes by field.
+ * Never log secrets, tokens, passwords or request bodies (section 7.3).
  *
- * @example log.warn('rate_limit_sin_binding', { path: c.req.path, request_id: c.get('requestId') })
+ * @example log.warn('rate_limit_no_binding', { path: c.req.path, request_id: c.get('requestId') })
  */
 type Level = 'debug' | 'info' | 'warn' | 'error'
 type Fields = Record<string, unknown>

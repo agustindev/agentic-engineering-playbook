@@ -11,7 +11,7 @@ import {
   type PublicRoute,
 } from '../src/index.ts'
 
-// Tests sin red: el JWKS de Neon Auth se mockea con una clave Ed25519 propia.
+// Network-free tests: the Neon Auth JWKS is mocked with our own Ed25519 key.
 const AUTH_URL = 'https://auth.test.local/neondb/auth'
 const ORIGIN = 'https://auth.test.local'
 const env = { NEON_AUTH_URL: AUTH_URL }
@@ -30,13 +30,13 @@ function signToken(sub: string, overrides: { issuer?: string; expiresIn?: string
     .sign(privateKey)
 }
 
-const PUBLICAS = ['POST /v1/auth/sign-in/email', 'GET /v1/auth/session'] as const satisfies readonly PublicRoute[]
+const PUBLIC_ROUTES = ['POST /v1/auth/sign-in/email', 'GET /v1/auth/session'] as const satisfies readonly PublicRoute[]
 
-/** App mínima con el guard montado como en un Worker real. `controller` cuenta las veces que se llegó a uno. */
-function appConGuard() {
+/** Minimal app with the guard mounted as in a real Worker. `controller` counts how many times one was reached. */
+function appWithGuard() {
   const controller = vi.fn()
   const app = new Hono<AuthEnv>()
-  app.use('/v1/*', sessionGuard(PUBLICAS))
+  app.use('/v1/*', sessionGuard(PUBLIC_ROUTES))
   app.all('/v1/*', (c) => {
     controller()
     return c.json({ user: c.get('user') ?? null })
@@ -48,68 +48,68 @@ beforeEach(() => {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = new Request(input).url
     if (url === `${AUTH_URL}/.well-known/jwks.json`) return Response.json(jwks)
-    throw new Error(`fetch inesperado en un test: ${url}`)
+    throw new Error(`unexpected fetch in a test: ${url}`)
   })
 })
 afterEach(() => vi.restoreAllMocks())
 
 describe('sessionGuard', () => {
-  it('sin token: 401 con el formato estándar, sin llegar al controller', async () => {
-    const { app, controller } = appConGuard()
-    const res = await app.request('/v1/tareas', {}, env)
+  it('without a token: 401 in the standard format, without reaching the controller', async () => {
+    const { app, controller } = appWithGuard()
+    const res = await app.request('/v1/tasks', {}, env)
     expect(res.status).toBe(401)
     expect(await res.json()).toEqual({ error: { code: 'unauthorized', message: 'Hace falta iniciar sesión' } })
     expect(controller).not.toHaveBeenCalled()
   })
 
-  it('con un JWT válido pasa y deja el usuario en el contexto', async () => {
-    const { app } = appConGuard()
-    const res = await app.request('/v1/tareas', { headers: { authorization: `Bearer ${await signToken('u1')}` } }, env)
+  it('with a valid JWT it passes and leaves the user in the context', async () => {
+    const { app } = appWithGuard()
+    const res = await app.request('/v1/tasks', { headers: { authorization: `Bearer ${await signToken('u1')}` } }, env)
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ user: { id: 'u1', email: 'u1@test.local', name: 'u1' } })
   })
 
   it.each([
-    ['vencido', { expiresIn: Math.floor(Date.now() / 1000) - 60 }],
-    ['de otro emisor', { issuer: 'https://otro.test.local' }],
+    ['expired', { expiresIn: Math.floor(Date.now() / 1000) - 60 }],
+    ['from another issuer', { issuer: 'https://other.test.local' }],
   ])('JWT %s: 401', async (_, overrides) => {
-    const { app } = appConGuard()
-    const res = await app.request('/v1/tareas', { headers: { authorization: `Bearer ${await signToken('u1', overrides)}` } }, env)
+    const { app } = appWithGuard()
+    const res = await app.request('/v1/tasks', { headers: { authorization: `Bearer ${await signToken('u1', overrides)}` } }, env)
     expect(res.status).toBe(401)
   })
 
-  it('una ruta pública pasa sin token, solo con su método', async () => {
-    const { app } = appConGuard()
+  it('a public route passes without a token, only with its method', async () => {
+    const { app } = appWithGuard()
     expect((await app.request('/v1/auth/sign-in/email', { method: 'POST' }, env)).status).toBe(200)
     expect((await app.request('/v1/auth/sign-in/email', { method: 'GET' }, env)).status).toBe(401)
   })
 
-  it('el path es exacto: lo que cuelga de una ruta pública no es público', async () => {
-    const { app } = appConGuard()
-    expect((await app.request('/v1/auth/session/otra', {}, env)).status).toBe(401)
+  it('the path is exact: what hangs under a public route is not public', async () => {
+    const { app } = appWithGuard()
+    expect((await app.request('/v1/auth/session/other', {}, env)).status).toBe(401)
     expect((await app.request('/v1/auth/me', {}, env)).status).toBe(401)
   })
 
-  it('barra final y HEAD: se tratan como la ruta y el GET', async () => {
-    const { app } = appConGuard()
+  it('trailing slash and HEAD: treated as the route and as GET', async () => {
+    const { app } = appWithGuard()
     expect((await app.request('/v1/auth/session/', {}, env)).status).toBe(200)
     expect((await app.request('/v1/auth/session', { method: 'HEAD' }, env)).status).toBe(200)
   })
 
-  it('OPTIONS (preflight de CORS) pasa sin token', async () => {
-    const { app } = appConGuard()
-    expect((await app.request('/v1/tareas', { method: 'OPTIONS' }, env)).status).toBe(200)
+  it('OPTIONS (CORS preflight) passes without a token', async () => {
+    const { app } = appWithGuard()
+    expect((await app.request('/v1/tasks', { method: 'OPTIONS' }, env)).status).toBe(200)
   })
 
-  it('sin NEON_AUTH_URL: 500 auth_not_configured', async () => {
-    const { app } = appConGuard()
-    const res = await app.request('/v1/tareas', { headers: { authorization: `Bearer ${await signToken('u1')}` } }, {})
+  it('without NEON_AUTH_URL: 500 auth_not_configured', async () => {
+    const { app } = appWithGuard()
+    const res = await app.request('/v1/tasks', { headers: { authorization: `Bearer ${await signToken('u1')}` } }, {})
     expect(res.status).toBe(500)
     expect(((await res.json()) as { error: { code: string } }).error.code).toBe('auth_not_configured')
   })
 
-  it.each(['GET /v1/auth/*', 'GET /v1/tareas/:id', 'GET /v1/tareas/{id}', 'get /v1/tareas', 'GET v1/tareas'])(
-    'rechaza una ruta pública con comodín, parámetro o mal escrita: %s',
+  it.each(['GET /v1/auth/*', 'GET /v1/tasks/:id', 'GET /v1/tasks/{id}', 'get /v1/tasks', 'GET v1/tasks'])(
+    'rejects a public route with a wildcard, a parameter or a typo: %s',
     (route) => {
       expect(() => sessionGuard([route as PublicRoute])).toThrow()
     },
@@ -117,64 +117,64 @@ describe('sessionGuard', () => {
 })
 
 describe('onlyWithSession', () => {
-  it('corre el middleware solo si hay sesión', async () => {
+  it('runs the middleware only when there is a session', async () => {
     const middleware = vi.fn(async (_c: unknown, next: () => Promise<void>) => next())
     const app = new Hono<AuthEnv>()
-    app.use('/v1/*', sessionGuard(PUBLICAS))
+    app.use('/v1/*', sessionGuard(PUBLIC_ROUTES))
     app.use('/v1/*', onlyWithSession(middleware))
     app.all('/v1/*', (c) => c.text('ok'))
 
     await app.request('/v1/auth/sign-in/email', { method: 'POST' }, env)
     expect(middleware).not.toHaveBeenCalled()
-    await app.request('/v1/tareas', { headers: { authorization: `Bearer ${await signToken('u1')}` } }, env)
+    await app.request('/v1/tasks', { headers: { authorization: `Bearer ${await signToken('u1')}` } }, env)
     expect(middleware).toHaveBeenCalledOnce()
   })
 })
 
 describe('requirePermission', () => {
-  /** App con el acceso ya cargado en el contexto (sin base): así se prueba solo la regla. */
-  function appConPermisos(permissions: string[]) {
+  /** App with the access already loaded in the context (no database): tests only the rule. */
+  function appWithPermissions(permissions: string[]) {
     const app = new Hono<AuthEnv>()
     app.use('*', async (c, next) => {
       c.set('user', { id: 'u1', email: null, name: null })
       c.set('access', { roles: [], permissions })
       await next()
     })
-    app.get('/tareas', requirePermission('tareas:read'), (c) => c.text('ok'))
+    app.get('/tasks', requirePermission('tareas:read'), (c) => c.text('ok'))
     return app
   }
 
-  it('con el permiso pasa; sin él, 403 con el formato estándar', async () => {
-    expect((await appConPermisos(['tareas:read']).request('/tareas')).status).toBe(200)
-    const res = await appConPermisos(['tareas:write']).request('/tareas')
+  it('passes with the permission; without it, 403 in the standard format', async () => {
+    expect((await appWithPermissions(['tareas:read']).request('/tasks')).status).toBe(200)
+    const res = await appWithPermissions(['tareas:write']).request('/tasks')
     expect(res.status).toBe(403)
     expect(((await res.json()) as { error: { code: string } }).error.code).toBe('forbidden')
   })
 
-  it('el comodín da todos los permisos', async () => {
-    expect((await appConPermisos(['*']).request('/tareas')).status).toBe(200)
+  it('the wildcard grants every permission', async () => {
+    expect((await appWithPermissions(['*']).request('/tasks')).status).toBe(200)
   })
 })
 
 describe('passwordChangeGuard', () => {
-  const PERMITIDAS = ['GET /v1/auth/me', 'POST /v1/auth/password/change', 'POST /v1/auth/sign-out'] as const satisfies readonly ExactRoute[]
+  const ALLOWED = ['GET /v1/auth/me', 'POST /v1/auth/password/change', 'POST /v1/auth/sign-out'] as const satisfies readonly ExactRoute[]
 
   /**
-   * App con el guard montado como en un Worker real. La marca del perfil se carga en el contexto (sin base), como
-   * haría `mustChangePassword` con `withDb`: así se prueba solo la regla.
+   * App with the guard mounted as in a real Worker. The profile flag is loaded into the context (no database), as
+   * `mustChangePassword` would do with `withDb`: tests only the rule.
    */
-  function appConMarca(marca: boolean) {
+  function appWithFlag(flag: boolean) {
     const controller = vi.fn()
     const app = new Hono<AuthEnv>()
-    app.use('/v1/*', sessionGuard(PUBLICAS))
+    app.use('/v1/*', sessionGuard(PUBLIC_ROUTES))
     app.use(
       '/v1/*',
       onlyWithSession<AuthEnv>(async (c, next) => {
-        c.set('mustChangePassword', marca)
+        c.set('mustChangePassword', flag)
         await next()
       }),
     )
-    app.use('/v1/*', onlyWithSession(passwordChangeGuard(PERMITIDAS)))
+    app.use('/v1/*', onlyWithSession(passwordChangeGuard(ALLOWED)))
     app.all('/v1/*', (c) => {
       controller()
       return c.text('ok')
@@ -182,11 +182,11 @@ describe('passwordChangeGuard', () => {
     return { app, controller }
   }
 
-  const conToken = async (method = 'GET') => ({ method, headers: { authorization: `Bearer ${await signToken('u1')}` } })
+  const withToken = async (method = 'GET') => ({ method, headers: { authorization: `Bearer ${await signToken('u1')}` } })
 
-  it('con la marca: 403 password_change_required en una ruta protegida, sin llegar al controller', async () => {
-    const { app, controller } = appConMarca(true)
-    const res = await app.request('/v1/tareas', await conToken(), env)
+  it('with the flag: 403 password_change_required on a protected route, without reaching the controller', async () => {
+    const { app, controller } = appWithFlag(true)
+    const res = await app.request('/v1/tasks', await withToken(), env)
     expect(res.status).toBe(403)
     expect(await res.json()).toEqual({
       error: { code: 'password_change_required', message: 'Tenés que cambiar la contraseña antes de seguir' },
@@ -194,31 +194,31 @@ describe('passwordChangeGuard', () => {
     expect(controller).not.toHaveBeenCalled()
   })
 
-  it.each(PERMITIDAS)('con la marca, %s pasa', async (ruta) => {
-    const [method, path] = ruta.split(' ') as [string, string]
-    const { app } = appConMarca(true)
-    expect((await app.request(path, await conToken(method), env)).status).toBe(200)
+  it.each(ALLOWED)('with the flag, %s passes', async (route) => {
+    const [method, path] = route.split(' ') as [string, string]
+    const { app } = appWithFlag(true)
+    expect((await app.request(path, await withToken(method), env)).status).toBe(200)
   })
 
-  it('la lista es exacta: otro método o lo que cuelga de una ruta permitida no pasa', async () => {
-    const { app } = appConMarca(true)
-    expect((await app.request('/v1/auth/me', await conToken('POST'), env)).status).toBe(403)
-    expect((await app.request('/v1/auth/me/otra', await conToken(), env)).status).toBe(403)
-    expect((await app.request('/v1/auth/me/', await conToken(), env)).status).toBe(200)
+  it('the list is exact: another method or what hangs under an allowed route does not pass', async () => {
+    const { app } = appWithFlag(true)
+    expect((await app.request('/v1/auth/me', await withToken('POST'), env)).status).toBe(403)
+    expect((await app.request('/v1/auth/me/other', await withToken(), env)).status).toBe(403)
+    expect((await app.request('/v1/auth/me/', await withToken(), env)).status).toBe(200)
   })
 
-  it('sin la marca, todo pasa', async () => {
-    const { app } = appConMarca(false)
-    expect((await app.request('/v1/tareas', await conToken(), env)).status).toBe(200)
+  it('without the flag, everything passes', async () => {
+    const { app } = appWithFlag(false)
+    expect((await app.request('/v1/tasks', await withToken(), env)).status).toBe(200)
   })
 
-  it('sin sesión no mira el perfil: las rutas públicas siguen públicas', async () => {
-    const { app } = appConMarca(true)
+  it("without a session it doesn't check the profile: public routes stay public", async () => {
+    const { app } = appWithFlag(true)
     expect((await app.request('/v1/auth/sign-in/email', { method: 'POST' }, env)).status).toBe(200)
   })
 
-  it.each(['GET /v1/auth/*', 'GET /v1/tareas/:id', 'get /v1/auth/me'])(
-    'rechaza una ruta con comodín, parámetro o mal escrita: %s',
+  it.each(['GET /v1/auth/*', 'GET /v1/tasks/:id', 'get /v1/auth/me'])(
+    'rejects a route with a wildcard, a parameter or a typo: %s',
     (route) => {
       expect(() => passwordChangeGuard([route as ExactRoute])).toThrow()
     },

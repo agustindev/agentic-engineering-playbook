@@ -5,26 +5,26 @@ import { call, callJson, hasTestDb, mockNeonAuth, signToken } from './helpers.ts
 afterEach(() => vi.restoreAllMocks())
 
 describe('app', () => {
-  it('ruta inexistente sin sesión: 401, como cualquier ruta de /v1 (no dice qué existe)', async () => {
-    const res = await callJson('/v1/no-existe')
+  it("unknown route without a session: 401, like any /v1 route (doesn't reveal what exists)", async () => {
+    const res = await callJson('/v1/does-not-exist')
     expect(res.status).toBe(401)
     expect(res.body.error.code).toBe('unauthorized')
   })
 
-  it('ruta inexistente fuera de /v1: 404 con el formato de error estándar', async () => {
-    const res = await callJson('/no-existe')
+  it('unknown route outside /v1: 404 in the standard error format', async () => {
+    const res = await callJson('/does-not-exist')
     expect(res.status).toBe(404)
     expect(res.body).toEqual({ error: { code: 'not_found', message: 'Ruta no encontrada' } })
   })
 
-  it.runIf(hasTestDb)('ruta inexistente con sesión: 404 con el formato de error estándar', async () => {
+  it.runIf(hasTestDb)('unknown route with a session: 404 in the standard error format', async () => {
     mockNeonAuth()
-    const res = await callJson('/v1/no-existe', { token: await signToken('u1') })
+    const res = await callJson('/v1/does-not-exist', { token: await signToken('u1') })
     expect(res.status).toBe(404)
     expect(res.body).toEqual({ error: { code: 'not_found', message: 'Ruta no encontrada' } })
   })
 
-  it('body demasiado grande: 413', async () => {
+  it('body too large: 413', async () => {
     const res = await callJson('/v1/auth/sign-in/email', {
       method: 'POST',
       body: { email: 'a@b.com', password: 'x'.repeat(200 * 1024) },
@@ -33,8 +33,8 @@ describe('app', () => {
     expect(res.body.error.code).toBe('payload_too_large')
   })
 
-  it('agrega headers de seguridad y request id', async () => {
-    const res = await call('/v1/no-existe')
+  it('adds security headers and a request id', async () => {
+    const res = await call('/v1/does-not-exist')
     expect(res.headers.get('x-content-type-options')).toBe('nosniff')
     expect(res.headers.get('x-request-id')).toBeTruthy()
   })
@@ -46,20 +46,20 @@ describe('app', () => {
         headers: { origin, 'access-control-request-method': 'POST' },
       })
 
-    it('acepta un origen de la allowlist, con credenciales', async () => {
+    it('accepts an allowlisted origin, with credentials', async () => {
       const res = await preflight('http://localhost:5173')
       expect(res.headers.get('access-control-allow-origin')).toBe('http://localhost:5173')
       expect(res.headers.get('access-control-allow-credentials')).toBe('true')
     })
 
-    it('no acepta un origen fuera de la allowlist', async () => {
-      const res = await preflight('https://otro.example.com')
+    it("doesn't accept an origin outside the allowlist", async () => {
+      const res = await preflight('https://other.example.com')
       expect(res.headers.get('access-control-allow-origin')).toBeNull()
     })
   })
 
-  describe.runIf(hasTestDb)('health (con base)', () => {
-    it('responde 200 con la base, auth, site y backoffice arriba, y dice el entorno', async () => {
+  describe.runIf(hasTestDb)('health (with database)', () => {
+    it('responds 200 with database, auth, site and backoffice up, and reports the environment', async () => {
       mockNeonAuth()
       const res = await callJson('/health')
       expect(res.status).toBe(200)
@@ -75,17 +75,17 @@ describe('app', () => {
       })
     })
 
-    it('en prod falla si la base no es la del proyecto de prod', async () => {
+    it("in prod it fails if the database isn't the prod project's", async () => {
       mockNeonAuth()
       const res = await callJson('/health', { env: { APP_ENV: 'prod' } })
       expect(res.status).toBe(503)
       expect(res.body.checks.db).toMatchObject({ ok: false, error: expect.stringContaining('no de prod') })
     })
 
-    it('responde 503 con el status si site no anda', async () => {
+    it("responds 503 with the status if site isn't working", async () => {
       mockNeonAuth()
-      const caido = { fetch: async () => new Response('error', { status: 502 }) } as unknown as Fetcher
-      const res = await callJson('/health', { env: { SITE: caido } })
+      const down = { fetch: async () => new Response('error', { status: 502 }) } as unknown as Fetcher
+      const res = await callJson('/health', { env: { SITE: down } })
       expect(res.status).toBe(503)
       expect(res.body).toMatchObject({
         ok: false,
@@ -94,15 +94,15 @@ describe('app', () => {
     })
   })
 
-  describe.skipIf(hasTestDb)('health (sin base)', () => {
-    it('responde 503 con el detalle si la base no responde', async () => {
+  describe.skipIf(hasTestDb)('health (without database)', () => {
+    it("responds 503 with details if the database doesn't respond", async () => {
       mockNeonAuth()
       const res = await callJson('/health')
       expect(res.status).toBe(503)
       expect(res.body).toMatchObject({ ok: false, env: 'test', checks: { db: { ok: false } } })
     })
 
-    it('prueba site y backoffice y devuelve el status de cada uno', async () => {
+    it('probes site and backoffice and returns the status of each', async () => {
       mockNeonAuth()
       const res = await callJson('/health')
       expect(res.body.checks).toMatchObject({
@@ -111,28 +111,28 @@ describe('app', () => {
       })
     })
 
-    it('marca la caída de backoffice con su status', async () => {
+    it('flags backoffice as down with its status', async () => {
       mockNeonAuth()
-      const caido = { fetch: async () => new Response('error', { status: 500 }) } as unknown as Fetcher
-      const res = await callJson('/health', { env: { BACKOFFICE: caido } })
+      const down = { fetch: async () => new Response('error', { status: 500 }) } as unknown as Fetcher
+      const res = await callJson('/health', { env: { BACKOFFICE: down } })
       expect(res.status).toBe(503)
       expect(res.body.checks.backoffice).toMatchObject({ ok: false, status: 500 })
     })
 
-    it('en local prueba la base y auth, no site ni backoffice', async () => {
+    it('locally it probes database and auth, not site or backoffice', async () => {
       mockNeonAuth()
       const res = await callJson('/health', { env: { APP_ENV: 'local' } })
       expect(Object.keys(res.body.checks)).toEqual(['db', 'auth'])
     })
 
-    it('marca la caída de Neon Auth con su status', async () => {
+    it('flags Neon Auth as down with its status', async () => {
       mockNeonAuth(() => new Response('error', { status: 502 }))
       const res = await callJson('/health')
       expect(res.status).toBe(503)
       expect(res.body.checks.auth).toMatchObject({ ok: false, status: 502 })
     })
 
-    it('dice el proyecto de Neon de auth y falla si no es el del entorno', async () => {
+    it("reports auth's Neon project and fails if it isn't the environment's", async () => {
       const prod = NEON_PROJECTS.find((p) => p.env === 'prod')!
       const prodAuth = `https://${prod.endpointId}.neonauth.region.neon.tech/neondb/auth`
       vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ ok: true }))
@@ -145,7 +145,7 @@ describe('app', () => {
       })
     })
 
-    it('muestra la versión del Worker', async () => {
+    it('shows the Worker version', async () => {
       mockNeonAuth()
       const meta = { id: 'version-123', tag: 'abc1234', timestamp: '2026-12-13T01:00:00Z' }
       const res = await callJson('/health', { env: { CF_VERSION_METADATA: meta } })
@@ -154,7 +154,7 @@ describe('app', () => {
       expect(res.body.version).toHaveProperty('app')
     })
 
-    it('no está bajo /v1: ahí es una ruta más, que pide sesión', async () => {
+    it("isn't under /v1: there it's just another route, which requires a session", async () => {
       expect((await callJson('/v1/health')).status).toBe(401)
     })
   })

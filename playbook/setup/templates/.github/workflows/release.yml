@@ -1,17 +1,17 @@
-# Pase a prod (guidelines, sección 8.7). Cada push a main es el merge de un PR develop → main, que ya pasó los
-# release-checks del CI y trae la versión nueva en package.json y su sección en CHANGELOG.md (`npm run release`).
-# 1. Migraciones de prod (proyecto <producto>-prod), siempre: sin pendientes no hace nada. Son las mismas que se
-#    aplicaron en dev, incluida la del admin por defecto (guidelines, sección 5.7).
-# 2. Tag vX.Y.Z sobre el commit de main y Release de GitHub con el changelog: el registro de qué salió a prod
-#    y desde dónde volver.
-# 3. Verificación: prod responde /health ok con esa versión (el deploy lo hace Workers Builds en paralelo).
-# Funciona con npm y con pnpm: lo decide el lockfile de la raíz.
+# Release to prod (guidelines, section 8.7). Every push to main is the merge of a develop → main PR, which already
+# passed the CI release-checks and carries the new version in package.json and its CHANGELOG.md section (`npm run release`).
+# 1. Prod migrations (project <producto>-prod), always: with nothing pending it does nothing. They are the same
+#    ones applied on dev, including the default admin one (guidelines, section 5.7).
+# 2. vX.Y.Z tag on the main commit and a GitHub Release with the changelog: the record of what shipped to prod
+#    and where to roll back to.
+# 3. Verification: prod answers /health ok with that version (Workers Builds deploys in parallel).
+# Works with npm and pnpm: the root lockfile decides.
 name: release
 on:
   push:
     branches: [main]
 
-# Lo mínimo para todo el workflow; solo el job que crea el tag y el Release puede escribir.
+# Least privilege for the whole workflow; only the job that creates the tag and the Release can write.
 permissions:
   contents: read
 
@@ -22,9 +22,9 @@ concurrency:
 jobs:
   migrate-prod:
     runs-on: ubuntu-latest
-    # El Environment prod guarda DATABASE_URL_MIGRATIONS de prod y solo acepta la rama main.
+    # The prod Environment holds prod's DATABASE_URL_MIGRATIONS and only accepts the main branch.
     environment: prod
-    # Nunca dos migraciones a la vez sobre la misma base (mismo grupo que migrate.yml).
+    # Never two migrations at once on the same database (same group as migrate.yml).
     concurrency:
       group: migrate-prod
       cancel-in-progress: false
@@ -39,11 +39,11 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
-      - name: Instalar dependencias
+      - name: Install dependencies
         working-directory: .
         run: if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else npm ci; fi
       - run: npm run db:check
-      - name: Verificar el secreto
+      - name: Check the secret
         env:
           DATABASE_URL_MIGRATIONS: ${{ secrets.DATABASE_URL_MIGRATIONS }}
         run: |
@@ -69,7 +69,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - name: Tag y Release de la versión de package.json
+      - name: Tag and Release for the package.json version
         id: tag
         env:
           GH_TOKEN: ${{ github.token }}
@@ -91,9 +91,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - name: Prod sano en la versión nueva
-        # Workers Builds despliega main en paralelo: se le dan hasta 15 minutos. Si falla, vuelta atrás: sección 8.7.
-        # La versión entra por env, no interpolada en el script.
+      - name: Prod is healthy on the new version
+        # Workers Builds deploys main in parallel: it gets up to 15 minutes. If it fails, roll back: section 8.7.
+        # The version comes in through env, not interpolated into the script.
         env:
           VERSION: ${{ needs.release.outputs.version }}
         run: node scripts/verify-deploy.mjs prod --version "$VERSION" --minutes 15

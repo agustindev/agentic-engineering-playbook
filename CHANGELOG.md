@@ -7,6 +7,23 @@ Cada entrada tiene tres secciones:
 - **Rompe:** lo que obliga a un proyecto existente a hacer algo al actualizar, con qué hacer.
 - **Arreglos:** lo que estaba mal y ahora está bien.
 
+## v47 (2026-12-17)
+
+### Cambia
+
+- **El código va en inglés, siempre** (guidelines 14.4, `AGENTS.md`, checklist de `CODE_REVIEW.md`, ejemplos de las guidelines y código del starter). Antes, el idioma del código lo elegía cada proyecto, con la condición de que fuera uno solo, y eso terminaba en código mezclado.
+  - **En inglés:** identificadores, comentarios, nombres de los tests, URLs de la API, tablas, columnas, valores guardados (enums y estados), claves de permisos, archivos, ramas y herramientas que ven otros sistemas (MCP, CLI).
+  - **En el idioma del producto:** lo que lee la persona (pantallas, errores, mails, URLs visibles de las webs), manuales, ADR y documentación.
+  - **Valor y etiqueta, separados:** se guarda `in_progress` y la etiqueta "En curso" vive en la definición de la opción o en el frontend. Un valor que va en una URL visible se traduce en un solo lugar.
+  - Los ejemplos de las guidelines pasaron a inglés (`/v1/tasks`, `createTask()`, `TaskCard`), igual que los comentarios, tests e identificadores del starter y de las plantillas. Las migraciones del starter no cambian: la tabla `tareas`, sus columnas y sus valores guardados quedan como están.
+- El tema "Idioma del código por proyecto" sale de los pendientes (guidelines 19 y `ROADMAP.md`).
+
+### Rompe
+
+- **API del starter:** el recurso de ejemplo pasa de `/v1/tareas` a `/v1/tasks`, con `title` y `status` en lugar de `titulo` y `estado`. Un proyecto ya arrancado tiene su propio código y no cambia nada; uno nuevo arranca con la versión en inglés.
+- `npm run hours -- --span` reemplaza a `--tramo`, que se sigue aceptando.
+- **Actualizar el playbook en un proyecto existente con código en otro idioma:** nada se rompe solo, pero la regla nueva pide pasarlo. Lo guardado (valores de enums y estados) se pasa con una migración nueva; las migraciones ya subidas no se editan. Si se renombran herramientas de un servidor MCP, los clientes conectados tienen que reconectarse.
+
 ## v46 (2026-12-16)
 
 ### Cambia
@@ -36,6 +53,8 @@ Cada entrada tiene tres secciones:
 
 ### Rompe
 
+- **API del starter:** el recurso de ejemplo pasa de `/v1/tareas` a `/v1/tasks`, con `title` y `status` en lugar de `titulo` y `estado`. Un proyecto ya arrancado tiene su propio código y no cambia nada; uno nuevo arranca con la versión en inglés.
+- `npm run hours -- --span` reemplaza a `--tramo`, que se sigue aceptando.
 - **Actualizar el playbook en un proyecto existente:** solo si el proyecto registra tiempo. Copiar `playbook/setup/templates/HOURS.md` a la raíz y `scripts/hours.mjs` y `scripts/hours-extra.json` a `scripts/`, sumar `"hours": "node scripts/hours.mjs"` al `package.json` raíz y traer la regla de `AGENTS.md`. Los ⏱ viejos quedan como están (sin horario ni presencia); las cifras de `npm run hours` se recalculan desde los registros locales que todavía haya. Si la carpeta del repo no se llama como el proyecto, pasar `--project`.
 
 ## v44 (2026-12-14)
@@ -49,6 +68,8 @@ Cada entrada tiene tres secciones:
 
 ### Rompe
 
+- **API del starter:** el recurso de ejemplo pasa de `/v1/tareas` a `/v1/tasks`, con `title` y `status` en lugar de `titulo` y `estado`. Un proyecto ya arrancado tiene su propio código y no cambia nada; uno nuevo arranca con la versión en inglés.
+- `npm run hours -- --span` reemplaza a `--tramo`, que se sigue aceptando.
 - **Actualizar el playbook en un proyecto existente:** traer `playbook/team/`, las guidelines, `AGENTS.md` (la regla de oro de la revisión) y los skills. Un proyecto que prefiera seguir revisando cada push puede dejarlo así y anotarlo como adaptación en su `AGENTS.md`.
 
 ## v43 (2026-12-14)
@@ -65,6 +86,8 @@ Cada entrada tiene tres secciones:
 
 ### Rompe
 
+- **API del starter:** el recurso de ejemplo pasa de `/v1/tareas` a `/v1/tasks`, con `title` y `status` en lugar de `titulo` y `estado`. Un proyecto ya arrancado tiene su propio código y no cambia nada; uno nuevo arranca con la versión en inglés.
+- `npm run hours -- --span` reemplaza a `--tramo`, que se sigue aceptando.
 - **Actualizar el playbook en un proyecto existente:** traer `playbook/guidelines/UI_STANDARD.md` y los skills `estandar-ui`, `ux-ui-designer` y `frontend-dev`. El estándar del proyecto (`playbook/design/UI_STANDARD.md`) no se pisa: si usa drawers para contenido, puede seguir así (decisión del proyecto) o pasarlos a modal ancho cuando toque esas pantallas, y anotar la decisión en su estándar.
 
 ## v42 (2026-12-14)
@@ -86,6 +109,8 @@ Cada entrada tiene tres secciones:
 
 ### Rompe
 
+- **API del starter:** el recurso de ejemplo pasa de `/v1/tareas` a `/v1/tasks`, con `title` y `status` en lugar de `titulo` y `estado`. Un proyecto ya arrancado tiene su propio código y no cambia nada; uno nuevo arranca con la versión en inglés.
+- `npm run hours -- --span` reemplaza a `--tramo`, que se sigue aceptando.
 - **Actualizar el playbook en un proyecto existente:**
   - Reemplazar en `playbook/team/CODE_REVIEW.md` “Cuándo se revisa” y “Cómo se corre la revisión”, y traer `TEAM.md`, los skills (`architect`, `backend-dev`, `code-reviewer`, `data-dev`, `frontend-dev`, `security-reviewer` y `ux-ui-designer`), la plantilla del PR y las reglas de oro de revisión, checks y subagentes del `AGENTS.md` del proyecto.
   - Si el proyecto marcó commits con `Revisión: agrupada` desde el último tag, entran en la revisión de todo lo que entró antes del próximo pase a prod: no hace falta nada más.
@@ -110,6 +135,8 @@ Cada entrada tiene tres secciones:
 
 ### Rompe
 
+- **API del starter:** el recurso de ejemplo pasa de `/v1/tareas` a `/v1/tasks`, con `title` y `status` en lugar de `titulo` y `estado`. Un proyecto ya arrancado tiene su propio código y no cambia nada; uno nuevo arranca con la versión en inglés.
+- `npm run hours -- --span` reemplaza a `--tramo`, que se sigue aceptando.
 - **Actualizar el playbook en un proyecto existente:**
   - Traer `.husky/pre-push` y la plantilla `ci.yml`. Si el proyecto adaptó su `ci.yml`, sumarle al job `checks` el servicio `postgres`, `TEST_DATABASE_URL` y los pasos del caché de turbo, y cambiar `turbo run … --filter="...[$BASE]"` por la corrida completa: con caché y cancelación, el filtro perdería los cambios de los pushes cancelados.
   - En `turbo.json`, pasar `TEST_DATABASE_URL` de `passThroughEnv` a `env` en la tarea `test`, y sumar `"globalDependencies": ["eslint.config.mjs", ".nvmrc"]` (y cada archivo de configuración compartido de la raíz): turbo no los ve si no están ahí, y un cambio de reglas de lint o de versión de Node no se revisaría.
@@ -129,6 +156,8 @@ Cada entrada tiene tres secciones:
 
 ### Rompe
 
+- **API del starter:** el recurso de ejemplo pasa de `/v1/tareas` a `/v1/tasks`, con `title` y `status` en lugar de `titulo` y `estado`. Un proyecto ya arrancado tiene su propio código y no cambia nada; uno nuevo arranca con la versión en inglés.
+- `npm run hours -- --span` reemplaza a `--tramo`, que se sigue aceptando.
 - **Actualizar el playbook en un proyecto existente:** los archivos del playbook se traen con el nombre nuevo, y los viejos se borran. Los archivos del proyecto que citan rutas del playbook (`AGENTS.md`, `CLAUDE.md`, `SETUP_STATUS.md`, sus ADR) se actualizan con los nombres nuevos. Si el proyecto salió del starter, renombrar `db:admin-inicial` a `db:initial-admin` en `database/package.json`, y `.claude/settings.json` tiene que apuntar a los hooks nuevos.
 
 ### Arreglos

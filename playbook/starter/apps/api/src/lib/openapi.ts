@@ -3,9 +3,9 @@ import type { AppEnv } from './env.ts'
 import { ValidationError } from './errors.ts'
 
 /**
- * Router con OpenAPI (guidelines, sección 12): cada ruta se declara con `createRoute` y su esquema zod
- * valida la entrada y documenta el contrato. Si la entrada no valida, 400 `validation_error` con el
- * detalle por campo, en el formato único de errores.
+ * Router with OpenAPI (guidelines, section 12): each route is declared with `createRoute` and its zod schema
+ * validates the input and documents the contract. If the input doesn't validate, 400 `validation_error` with
+ * per-field details, in the single error format.
  */
 export function createRouter() {
   return new OpenAPIHono<AppEnv>({
@@ -18,13 +18,13 @@ export function createRouter() {
   })
 }
 
-/** Nombre del esquema de seguridad Bearer (JWT de Neon Auth) en el OpenAPI. */
+/** Name of the Bearer security scheme (Neon Auth JWT) in the OpenAPI. */
 export const BEARER = 'bearerAuth'
 
-/** Para el campo `security` de las rutas que exigen JWT. */
+/** For the `security` field of routes that require a JWT. */
 export const bearerSecurity = [{ [BEARER]: [] }]
 
-// ── Esquemas compartidos ───────────────────────────────────────────────────
+// ── Shared schemas ─────────────────────────────────────────────────────────
 
 export const ErrorSchema = z
   .object({
@@ -36,28 +36,28 @@ export const ErrorSchema = z
   })
   .openapi('Error')
 
-/** UUID (los ids de la base son UUID v7). */
+/** UUID (database ids are UUID v7). */
 export const uuidSchema = z.uuid().openapi({ example: '01900000-0000-7000-8000-000000000000' })
 
-/** Query de paginación por cursor: `?limit=50&cursor=<nextCursor de la página anterior>`. */
+/** Cursor pagination query: `?limit=50&cursor=<nextCursor from the previous page>`. */
 export const paginationQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(50).openapi({ example: 50 }),
   cursor: z.string().min(1).optional(),
 })
 
-/** Página de resultados con paginación por cursor. */
+/** Page of results with cursor pagination. */
 export function pageSchema<T extends z.ZodType>(item: T) {
   return z.object({ data: z.array(item), nextCursor: z.string().nullable() })
 }
 
-/** Lista sin paginar. */
+/** Unpaginated list. */
 export function listSchema<T extends z.ZodType>(item: T) {
   return z.object({ data: z.array(item) })
 }
 
-// ── Respuestas ─────────────────────────────────────────────────────────────
+// ── Responses ──────────────────────────────────────────────────────────────
 
-/** Respuesta JSON con esquema. */
+/** JSON response with a schema. */
 export function json<T extends z.ZodType>(schema: T, description: string) {
   return { content: { 'application/json': { schema } }, description }
 }
@@ -74,7 +74,7 @@ const ERROR_DESCRIPTIONS = {
 
 type ErrorStatus = keyof typeof ERROR_DESCRIPTIONS
 
-/** Respuestas de error de una ruta, todas con el formato único `{ error: { code, message } }`. */
+/** A route's error responses, all in the single format `{ error: { code, message } }`. */
 export function errors<S extends ErrorStatus>(...statuses: S[]) {
   return Object.fromEntries(statuses.map((s) => [s, json(ErrorSchema, ERROR_DESCRIPTIONS[s])])) as {
     [K in S]: ReturnType<typeof json<typeof ErrorSchema>>

@@ -14,13 +14,13 @@ body {
   margin: 0;
 }
 
-.contenedor {
+.container {
   max-width: 40rem;
   margin: 0 auto;
   padding: 4rem 1.5rem;
 }
 
-.boton {
+.button {
   display: inline-block;
   padding: 0.5rem 1rem;
   border-radius: 0.375rem;

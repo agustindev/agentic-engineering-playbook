@@ -3,9 +3,9 @@ import { createMiddleware } from 'hono/factory'
 import type { AppEnv } from './env.ts'
 
 /**
- * CORS con allowlist por entorno (`CORS_ORIGINS`, separados por coma; guidelines, sección 6).
- * Nunca `*`: el login usa cookies (`credentials`). Expone `set-auth-jwt`, el header con el que
- * Neon Auth devuelve el JWT de acceso al pedir la sesión.
+ * CORS with a per-environment allowlist (`CORS_ORIGINS`, comma-separated; guidelines, section 6).
+ * Never `*`: login uses cookies (`credentials`). Exposes `set-auth-jwt`, the header in which
+ * Neon Auth returns the access JWT when the session is requested.
  */
 export const corsByEnv = createMiddleware<AppEnv>(async (c, next) => {
   const allowed = new Set(

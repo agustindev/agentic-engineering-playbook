@@ -3,15 +3,15 @@ import { createMiddleware } from 'hono/factory'
 import { requireAuth } from './jwt.ts'
 import type { AuthEnv } from './types.ts'
 
-/** `"MÉTODO /path"` exacto, sin comodines ni parámetros. Ej.: `"POST /v1/auth/sign-in/email"`. */
+/** Exact `"METHOD /path"`, with no wildcards or parameters. E.g. `"POST /v1/auth/sign-in/email"`. */
 export type ExactRoute = `${'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'} /${string}`
 
-/** Ruta pública de `sessionGuard`: método + path exactos. */
+/** A `sessionGuard` public route: exact method + path. */
 export type PublicRoute = ExactRoute
 
 /**
- * Valida una lista de rutas exactas y la devuelve como conjunto. Una ruta mal escrita, con comodín o con parámetro
- * hace fallar el arranque: `/v1/auth/*` dejaría pasar `/v1/auth/me`.
+ * Validates a list of exact routes and returns it as a set. A malformed route, or one with a wildcard or parameter,
+ * fails at startup: `/v1/auth/*` would let `/v1/auth/me` through.
  */
 export function exactRouteSet(routes: readonly ExactRoute[]): ReadonlySet<string> {
   for (const route of routes) {
@@ -21,7 +21,7 @@ export function exactRouteSet(routes: readonly ExactRoute[]): ReadonlySet<string
   return new Set<string>(routes)
 }
 
-/** `"MÉTODO /path"` del request, para comparar con una lista exacta: `HEAD` es `GET` y `/x/` es lo mismo que `/x`. */
+/** The request's `"METHOD /path"`, to compare against an exact list: `HEAD` is `GET` and `/x/` is the same as `/x`. */
 export function routeOf(c: Context): string {
   const path = c.req.path.length > 1 ? c.req.path.replace(/\/+$/, '') : c.req.path
   const method = c.req.method === 'HEAD' ? 'GET' : c.req.method
@@ -29,26 +29,26 @@ export function routeOf(c: Context): string {
 }
 
 /**
- * Protección por defecto (guidelines, sección 5.6): exige sesión (JWT válido) en todo lo que cubre, salvo las
- * rutas de `publicRoutes`. Se monta una sola vez por Worker, antes de los routers y de la conexión a la base:
+ * Protection by default (guidelines, section 5.6): requires a session (valid JWT) on everything it covers, except the
+ * routes in `publicRoutes`. Mounted once per Worker, before the routers and the database connection:
  *
  *   app.use('/v1/*', sessionGuard(PUBLIC_ROUTES))
  *
- * - Sin sesión responde 401 con el formato de error estándar, sin llegar al controller.
- * - Una ruta pública es método + path exactos: `/v1/auth/*` público dejaría abierto `/v1/auth/me`.
- * - `OPTIONS` (preflight de CORS) pasa siempre; `HEAD` se trata como `GET`; `/x/` es lo mismo que `/x`.
+ * - Without a session it responds 401 in the standard error format, without reaching the controller.
+ * - A public route is exact method + path: a public `/v1/auth/*` would leave `/v1/auth/me` open.
+ * - `OPTIONS` (CORS preflight) always passes; `HEAD` is treated as `GET`; `/x/` is the same as `/x`.
  */
 export function sessionGuard(publicRoutes: readonly PublicRoute[]) {
-  const publicas = exactRouteSet(publicRoutes)
+  const publicSet = exactRouteSet(publicRoutes)
   return createMiddleware<AuthEnv>((c, next) => {
     if (c.req.method === 'OPTIONS') return next()
-    return publicas.has(routeOf(c)) ? next() : requireAuth(c, next)
+    return publicSet.has(routeOf(c)) ? next() : requireAuth(c, next)
   })
 }
 
 /**
- * Corre `middleware` solo si el request tiene sesión (pasó por `requireAuth`); si no, sigue de largo.
- * Para lo que no tiene sentido en una ruta pública, como abrir la conexión a la base (guidelines, sección 14.8):
+ * Runs `middleware` only if the request has a session (went through `requireAuth`); otherwise moves on.
+ * For things that make no sense on a public route, like opening the database connection (guidelines, section 14.8):
  *
  *   app.use('/v1/*', onlyWithSession(withDb))
  */

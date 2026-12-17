@@ -1,17 +1,17 @@
 import { boolean, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 
-// Perfil de la app de cada usuario de Neon Auth (guidelines, sección 5.7). Como `user_roles`, guarda solo el id
-// (el `sub` del JWT), sin FK: app_user no lee el esquema `neon_auth`.
+// App profile of each Neon Auth user (guidelines, section 5.7). Like `user_roles`, it stores only the id
+// (the JWT `sub`), with no FK: app_user can't read the `neon_auth` schema.
 //
-// Sin RLS, con el mismo criterio que las tablas de control de acceso (roles, permisos y asignaciones): no tiene
-// datos personales, solo la marca de cambio de contraseña, y la API la lee y la cambia siempre por el usuario del
-// JWT, en el control de sesión, sin `withUser`. Si el perfil suma datos personales, va RLS habilitado y forzado
-// (sección 7.1) y el acceso pasa por `withUser`.
+// No RLS, by the same reasoning as the access control tables (roles, permissions and assignments): it holds no
+// personal data, only the password change flag, and the API always reads and changes it for the JWT's user,
+// in the session guard, without `withUser`. If the profile gains personal data, it gets RLS enabled and forced
+// (section 7.1) and access goes through `withUser`.
 
 /**
- * Perfil del usuario. `must_change_password` en `true` obliga a cambiar la contraseña antes de usar la API
- * (403 `password_change_required`): lo prende la migración del admin por defecto (`npm run db:initial-admin`) y toda
- * alta con contraseña inicial; lo apaga `POST /v1/auth/password/change`. Sin perfil, no hay marca.
+ * User profile. `must_change_password` set to `true` forces a password change before using the API
+ * (403 `password_change_required`): set by the default admin migration (`npm run db:initial-admin`) and by every
+ * account created with an initial password; cleared by `POST /v1/auth/password/change`. No profile, no flag.
  */
 export const userProfiles = pgTable('user_profiles', {
   userId: text('user_id').primaryKey(),

@@ -1,26 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/lib/api'
-import type { EstadoTarea, Page, Tarea } from '../types'
+import type { Page, Task, TaskStatus } from '../types'
 
-const KEY = ['tareas'] as const
+const KEY = ['tasks'] as const
 
-/** Tareas del usuario (primera página). El estado del servidor vive en TanStack Query (guidelines, sección 4.3). */
-export const useTasks = () => useQuery({ queryKey: KEY, queryFn: () => api.get<Page<Tarea>>('/v1/tareas?limit=100') })
+/** The user's tasks (first page). Server state lives in TanStack Query (guidelines, section 4.3). */
+export const useTasks = () => useQuery({ queryKey: KEY, queryFn: () => api.get<Page<Task>>('/v1/tasks?limit=100') })
 
-/** Crea una tarea y refresca la lista. */
-export function useCrearTarea() {
+/** Creates a task and refreshes the list. */
+export function useCreateTask() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (titulo: string) => api.post<Tarea>('/v1/tareas', { titulo }),
+    mutationFn: (title: string) => api.post<Task>('/v1/tasks', { title }),
     onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
   })
 }
 
-/** Cambia el estado de una tarea y refresca la lista. */
-export function useCambiarEstado() {
+/** Changes a task's status and refreshes the list. */
+export function useChangeStatus() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, estado }: { id: string; estado: EstadoTarea }) => api.patch<Tarea>(`/v1/tareas/${id}`, { estado }),
+    mutationFn: ({ id, status }: { id: string; status: TaskStatus }) => api.patch<Task>(`/v1/tasks/${id}`, { status }),
     onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
   })
 }

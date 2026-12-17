@@ -1,35 +1,35 @@
 import type { AuthUser, UserAccess } from '@starter/auth-guard'
 import type { Db } from '@starter/db'
 
-/** Bindings y variables del Worker `starter-api` (wrangler.jsonc; en local, .dev.vars). */
+/** Bindings and variables of the `starter-api` Worker (wrangler.jsonc; locally, .dev.vars). */
 export type Bindings = {
-  /** Hyperdrive hacia Neon: <producto>-db-prod en producción (raíz del wrangler.jsonc), <producto>-db-dev en dev (bloque previews). */
+  /** Hyperdrive to Neon: <producto>-db-prod in production (wrangler.jsonc root), <producto>-db-dev in dev (previews block). */
   HYPERDRIVE: Hyperdrive
-  /** Entorno: `prod` (raíz del wrangler.jsonc), `dev` (bloque previews), `local` (scripts/dev.mjs) o `test` (vitest). */
+  /** Environment: `prod` (wrangler.jsonc root), `dev` (previews block), `local` (scripts/dev.mjs) or `test` (vitest). */
   APP_ENV?: string
-  /** URL de Neon Auth (Better Auth gestionado) de la rama: `https://<ep>.neonauth.<región>.neon.tech/neondb/auth`. */
+  /** The branch's Neon Auth (managed Better Auth) URL: `https://<ep>.neonauth.<region>.neon.tech/neondb/auth`. */
   NEON_AUTH_URL?: string
-  /** Orígenes permitidos por CORS, separados por coma. Sin valor, no se acepta ningún origen. */
+  /** Origins allowed by CORS, comma-separated. Empty, no origin is accepted. */
   CORS_ORIGINS?: string
-  /** `"true"` habilita `POST /v1/auth/sign-up/email`. Por defecto cerrado: las cuentas las crea un admin. */
+  /** `"true"` enables `POST /v1/auth/sign-up/email`. Closed by default: an admin creates accounts. */
   AUTH_ALLOW_SIGN_UP?: string
-  /** Rate limit de las rutas públicas de auth (ratelimits en wrangler.jsonc). */
+  /** Rate limit for the public auth routes (ratelimits in wrangler.jsonc). */
   AUTH_RATE_LIMITER?: RateLimit
-  /** Service binding al Worker `starter-site` (siempre el de prod, también en dev): lo prueba `/health`. */
+  /** Service binding to the `starter-site` Worker (always prod's, also in dev): checked by `/health`. */
   SITE?: Fetcher
-  /** Service binding al Worker `starter-backoffice` (siempre el de prod, también en dev): lo prueba `/health`. */
+  /** Service binding to the `starter-backoffice` Worker (always prod's, also in dev): checked by `/health`. */
   BACKOFFICE?: Fetcher
-  /** DSN del proyecto `api` de Sentry (pública: solo sirve para mandar eventos). Sin valor, Sentry no manda nada. */
+  /** DSN of Sentry's `api` project (public: it only allows sending events). Empty, Sentry sends nothing. */
   SENTRY_DSN?: string
-  /** Metadatos de la versión del Worker: su id es el release de Sentry. */
+  /** Worker version metadata: its id is the Sentry release. */
   CF_VERSION_METADATA?: WorkerVersionMetadata
 }
 
 export type { AuthUser, UserAccess }
 
 /**
- * Lo que dejan en el contexto `sessionGuard` (`user`), `withDb` (`db`), `requirePermission` (`access`) y
- * `passwordChangeGuard` (`mustChangePassword`).
+ * What `sessionGuard` (`user`), `withDb` (`db`), `requirePermission` (`access`) and
+ * `passwordChangeGuard` (`mustChangePassword`) leave in the context.
  */
 export type Variables = {
   user: AuthUser
@@ -38,5 +38,5 @@ export type Variables = {
   mustChangePassword: boolean
 }
 
-/** Tipo de entorno de Hono para la app y todos los routers. */
+/** Hono env type for the app and every router. */
 export type AppEnv = { Bindings: Bindings; Variables: Variables }

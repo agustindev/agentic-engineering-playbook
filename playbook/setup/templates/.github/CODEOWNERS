@@ -1,24 +1,24 @@
-# Dueños del código (guidelines, sección 8): GitHub pide su revisión en los PR que tocan cada carpeta.
-# Ejemplo para copiar a .github/CODEOWNERS y completar: reemplazá cada @<org>/<equipo> por un equipo o una
-# persona real (@usuario) y descomentá las líneas que apliquen. La última regla que coincide gana.
-# Para que la revisión sea obligatoria hace falta una regla de rama con "Require review from Code Owners"
-# (GitHub Team o repo público).
+# Code owners (guidelines, section 8): GitHub requests their review on PRs that touch each folder.
+# Example to copy to .github/CODEOWNERS and fill in: replace each @<org>/<team> with a real team or
+# person (@user) and uncomment the lines that apply. The last matching rule wins.
+# Making the review mandatory needs a branch rule with "Require review from Code Owners"
+# (GitHub Team or a public repo).
 #
-# # Por defecto, todo el repo
-# *                       @<org>/<equipo>
+# # By default, the whole repo
+# *                       @<org>/<team>
 #
 # # API (Workers, Hono, rutas, auth)
-# /apps/api/              @<org>/<equipo-backend>
+# /apps/api/              @<org>/<team-backend>
 #
-# # Sitio público y backoffice
-# /apps/site/             @<org>/<equipo-frontend>
-# /apps/backoffice/       @<org>/<equipo-frontend>
+# # Public site and backoffice
+# /apps/site/             @<org>/<team-frontend>
+# /apps/backoffice/       @<org>/<team-frontend>
 #
-# # Base de datos: esquema, migraciones y RLS
-# /database/             @<org>/<equipo-datos>
+# # Database: schema, migrations and RLS
+# /database/             @<org>/<team-data>
 #
-# # CI/CD, workflows y dueños del código
-# /.github/               @<org>/<equipo-devops>
+# # CI/CD, workflows and code owners
+# /.github/               @<org>/<team-devops>
 #
-# # Decisiones de arquitectura
-# /playbook/adr/          @<org>/<equipo-arquitectura>
+# # Architecture decisions
+# /playbook/adr/          @<org>/<team-architecture>

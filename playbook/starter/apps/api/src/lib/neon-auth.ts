@@ -3,19 +3,19 @@ import { neonAuthConfig } from '@starter/auth-guard'
 import type { AppEnv } from './env.ts'
 import { AppError } from './errors.ts'
 
-// Headers del cliente que Better Auth necesita: cookies de sesión, origen (lo valida contra
-// los trusted origins como protección CSRF) y datos para su rate limit y auditoría de sesiones.
+// Client headers Better Auth needs: session cookies, origin (validated against the trusted
+// origins as CSRF protection) and data for its rate limit and session auditing.
 const FORWARDED_REQUEST_HEADERS = ['content-type', 'cookie', 'origin', 'user-agent', 'accept', 'accept-language']
 
-// Headers de Neon Auth que vuelven al cliente. `set-cookie` se trata aparte.
+// Neon Auth headers that go back to the client. `set-cookie` is handled separately.
 const FORWARDED_RESPONSE_HEADERS = ['content-type', 'cache-control', 'set-auth-jwt', 'set-auth-token']
 
 /**
- * Reenvía el request a un endpoint de Neon Auth (Better Auth) y devuelve su respuesta tal cual,
- * con las cookies de sesión reescritas para el dominio de la API. Así el frontend habla con un solo origen.
+ * Forwards the request to a Neon Auth (Better Auth) endpoint and returns its response as is,
+ * with the session cookies rewritten for the API's domain. That way the frontend talks to a single origin.
  *
- * @param path endpoint de Better Auth, ej. `/sign-in/email`. Solo rutas fijas definidas en el controller.
- * @param body cuerpo a mandar en lugar del del request (ya validado), cuando el controller lo completa.
+ * @param path Better Auth endpoint, e.g. `/sign-in/email`. Only fixed routes defined in the controller.
+ * @param body body to send instead of the request's (already validated), when the controller fills it in.
  */
 export async function forwardToNeonAuth(c: Context<AppEnv>, path: string, body?: unknown): Promise<Response> {
   const config = neonAuthConfig(c.env)
@@ -55,7 +55,7 @@ export async function forwardToNeonAuth(c: Context<AppEnv>, path: string, body?:
   return new Response(upstream.body, { status: upstream.status, headers: response })
 }
 
-/** Traduce el error de Better Auth (`{ code, message }`) al formato único de la API. */
+/** Translates the Better Auth error (`{ code, message }`) into the API's single format. */
 async function toStandardError(upstream: Response) {
   const body = (await upstream.json().catch(() => ({}))) as { code?: unknown; message?: unknown }
   const code = typeof body.code === 'string' ? body.code.toLowerCase() : 'auth_error'
@@ -63,7 +63,7 @@ async function toStandardError(upstream: Response) {
   return { error: { code, message } }
 }
 
-/** Saca el `Domain` de la cookie para que el navegador la guarde para el dominio de la API. */
+/** Strips the cookie's `Domain` so the browser stores it for the API's domain. */
 function rewriteCookieForApi(cookie: string): string {
   return cookie
     .split(';')

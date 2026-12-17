@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Verifica que un entorno quedó sano después de un deploy (guidelines, secciones 3.10 y 8.7).
+// Checks that an environment is healthy after a deploy (guidelines, sections 3.10 and 8.7).
 //
 //   node scripts/verify-deploy.mjs <dev|prod> [--version X.Y.Z] [--minutes N]
 //
-// Lee las URLs de infra.properties: `worker.<app>.url` (prod) o `worker.<app>.dev_url` (dev, el Worker Preview
-// `dev`). La api tiene que responder `GET /health` con ok, el `env` pedido y, si se pasa --version, `version.app`
-// igual a esa versión. Cada otra app tiene que responder 200 en `/`. Workers Builds despliega en paralelo al CI,
-// así que reintenta cada 15 segundos hasta N minutos (10 por defecto). Sale con 1 si no lo logra.
-// Lo usan el job `release-checks` del CI (dev corre la versión que va a prod) y el workflow `release` (prod quedó bien).
+// Reads the URLs from infra.properties: `worker.<app>.url` (prod) or `worker.<app>.dev_url` (dev, the `dev`
+// Worker Preview). The api must answer `GET /health` with ok, the requested `env` and, if --version is given,
+// `version.app` equal to that version. Every other app must answer 200 on `/`. Workers Builds deploys in parallel
+// with CI, so it retries every 15 seconds for up to N minutes (10 by default). Exits with 1 if it never succeeds.
+// Used by the CI `release-checks` job (dev runs the version going to prod) and the `release` workflow (prod is fine).
 import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -41,11 +41,11 @@ const apps = Object.entries(props)
   .map(([k, v]) => [k.match(new RegExp(`^worker\\.([\\w-]+)\\.${key}$`))?.[1], v.replace(/\/+$/, '')])
   .filter(([app, url]) => app && url)
 if (!apps.some(([app]) => app === 'api')) fail(`infra.properties no tiene worker.api.${key}.`)
-// Una URL con placeholders (`<producto>`, `<subdominio>`…) todavía no se completó: no tiene sentido esperar.
-const pendientes = apps.filter(([, url]) => url.includes('<') || url.includes('>'))
-if (pendientes.length) {
+// A URL with placeholders (`<producto>`, `<subdominio>`…) hasn't been filled in yet: no point in waiting.
+const unfilled = apps.filter(([, url]) => url.includes('<') || url.includes('>'))
+if (unfilled.length) {
   fail(
-    `infra.properties tiene URLs sin completar: ${pendientes.map(([app]) => `worker.${app}.${key}`).join(', ')}. ` +
+    `infra.properties tiene URLs sin completar: ${unfilled.map(([app]) => `worker.${app}.${key}`).join(', ')}. ` +
       'Reemplazá los <…> por los valores reales.',
   )
 }

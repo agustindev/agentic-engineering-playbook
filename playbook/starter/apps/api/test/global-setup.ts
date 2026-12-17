@@ -1,4 +1,4 @@
-// Corre en Node antes de los tests: aplica las migraciones de database a la base de test.
+// Runs on Node before the tests: applies the database migrations to the test database.
 import { fileURLToPath } from 'node:url'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'

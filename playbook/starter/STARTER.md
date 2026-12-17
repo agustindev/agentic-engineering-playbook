@@ -18,7 +18,7 @@ Se copia tal cual, se renombra con un comando y compila, pasa lint y tests sin r
 │  │  ├─ src/index.ts      → Sentry envolviendo la app
 │  │  ├─ src/app.ts        → orden de montaje: middleware, /health, control de sesión, base, routers bajo /v1, OpenAPI
 │  │  ├─ src/public-routes.ts → lo único público de la API (método + path exactos, con por qué) y lo que responde con el cambio de contraseña pendiente
-│  │  ├─ src/routes/       → health.ts, auth.ts, access-control.ts, tareas.ts
+│  │  ├─ src/routes/       → health.ts, auth.ts, access-control.ts, tasks.ts
 │  │  ├─ src/lib/          → env, errors, logger, neon-auth, permissions (catálogo), cors, rate-limit, openapi, neon
 │  │  ├─ scripts/          → dev.mjs (wrangler dev contra la base de dev), test-db.mjs (rama efímera de Neon)
 │  │  ├─ test/             → vitest en el runtime de Workers, con JWKS y Neon Auth mockeados; protected-routes.test.ts
