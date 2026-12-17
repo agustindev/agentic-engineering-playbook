@@ -29,6 +29,7 @@
     "db:initial-admin": "npm run db:initial-admin -w @starter/db --",
     "db:env": "npm run db:env -w @starter/db",
     "release": "node scripts/release.mjs",
+    "hours": "node scripts/hours.mjs",
     "prepare": "husky || true"
   },
   "devDependencies": {

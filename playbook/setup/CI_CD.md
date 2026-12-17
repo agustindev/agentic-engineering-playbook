@@ -63,6 +63,8 @@ chmod +x scripts/upload-preview.sh
 | `scripts/release.mjs` | `npm run release`: versión nueva, `CHANGELOG.md`, commit, push y PR `develop → main` con los issues de Linear (`Fixes ABC-123`). |
 | `scripts/upload-preview.sh` | Preview command de Workers Builds: en `develop` publica el Worker Preview `dev`; en otra rama, uno con el nombre de la rama. |
 | `scripts/verify-deploy.mjs` | Espera a que un entorno responda sano (`/health` de la api, `/` de cada frontend), leyendo las URLs de `infra.properties`. |
+| `scripts/hours.mjs` y `scripts/hours-extra.json` | `npm run hours`: presencia, neto y bruto desde los registros locales de Claude Code, la presencia de un tramo para el ⏱ y el documento "Reporte de horas" de Linear (`--md`). No es del CI: lo corre la persona (guidelines, sección 18.3). |
+| `HOURS.md` | Cómo se registran y se reportan las horas, si el proyecto las lleva. |
 | `.github/workflows/e2e.yml` | Playwright contra dev después de cada push a `develop` (espera a que dev corra ese commit) y en el PR `develop → main`. Sin `apps/e2e` termina en verde sin probar nada. Usa del Environment `dev` las variables `E2E_BASE_URL` y `E2E_USER_EMAIL` y el secreto `E2E_USER_PASSWORD` (guidelines, sección 10.1). |
 | `.nvmrc` | La versión de Node de la máquina, del CI y de los workflows. |
 | `.github/CODEOWNERS` | Quién revisa qué en el PR `develop → main`; se completa con los usuarios del proyecto. |
@@ -72,7 +74,7 @@ Los workflows funcionan con npm o pnpm: miran qué lockfile hay en la raíz. Usa
 
 ### 3.2 `package.json`
 
-- Raíz: `"release": "node scripts/release.mjs"` en `scripts`. El campo `version` lo escribe la primera release (1.0.0).
+- Raíz: `"release": "node scripts/release.mjs"` y `"hours": "node scripts/hours.mjs"` en `scripts`. El campo `version` lo escribe la primera release (1.0.0).
 - Cada app desplegable (`apps/site`, `apps/backoffice`, `apps/api`, …): `"upload:preview": "sh ../../scripts/upload-preview.sh"`. En un Worker auxiliar de `apps/api` (sección 3.2 de la ficha de Workers Builds), el Preview command le pasa su archivo: `npm run upload:preview -- -c wrangler.<tipo>.jsonc`.
 - `turbo.json`: la tarea `test` deja pasar la base de los tests: `"passThroughEnv": ["TEST_DATABASE_URL"]`. Los tests que necesitan base la leen de ahí; en local, la rama efímera de Neon (guidelines, sección 10).
 

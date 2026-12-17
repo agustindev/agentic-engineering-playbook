@@ -86,7 +86,7 @@ Estados: `pendiente` · `en curso` · `esperando a la persona` · `hecho` · `he
 | 6.8 | Neon: proyectos dev y prod, roles y Neon Auth | los dos | pendiente | | |
 | 6.9 | Hyperdrive, R2, colas y secretos | los dos | pendiente | | |
 | 6.10 | Health check | agente | pendiente | | |
-| 7.1 | Plantillas copiadas: workflows `ci`, `migrate`, `release` y `e2e` (sin `apps/e2e` termina en verde), scripts `release.mjs`, `upload-preview.sh` y `verify-deploy.mjs`, `.nvmrc`, `.github/CODEOWNERS` y `.github/dependabot.yml` | agente | pendiente | | |
+| 7.1 | Plantillas copiadas: workflows `ci`, `migrate`, `release` y `e2e` (sin `apps/e2e` termina en verde), scripts `release.mjs`, `upload-preview.sh`, `verify-deploy.mjs` y `hours.mjs` (con `hours-extra.json`), `HOURS.md`, `.nvmrc`, `.github/CODEOWNERS` y `.github/dependabot.yml` | agente | pendiente | | |
 | 7.2 | Secretos por Environment | persona | pendiente | | |
 | 7.3 | Hooks locales (husky, lint-staged) y de Claude Code | agente | pendiente | | |
 | 7.4 | Playwright con el smoke del login | agente | pendiente | | |
