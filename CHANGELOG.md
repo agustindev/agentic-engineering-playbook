@@ -16,6 +16,7 @@ Cada entrada tiene tres secciones:
   - **El bloque 6 empieza con 3.4 en `hecho`:** los Workers se crean desde el código del repo y se conectan a ese repo. Antes, solo 6.0 y 6.0.1.
   - **Subdominio `workers.dev` y R2 son solo del panel:** el subdominio se crea al abrir *Workers & Pages* por primera vez y R2 se habilita a mano. El 6.0 ahora pide `cloudflare.workers_subdomain`.
 - **Workers Builds por API, probado para reconfigurar** (`CLOUDFLARE_AUTOMATION.md` sección 6, `scripts/cf-builds.sh`, `scripts/README.md`, `WRANGLER_AND_NEON.md` lección 7, `GUIDED_SETUP.md`). En una cuenta real, `cf-builds.sh <app> --api` reemplazó la configuración de tres Workers conectados desde el panel y quedó verificada con `GET /builds/workers/<tag>`. Conectar desde cero (`POST`) sigue sin probar. Con un build token por Worker hay que pasar `--build-token`.
+  - **Trampa del `PATCH`:** deja `previews_enabled: true` pero no crea el trigger de las otras ramas, así que `develop` no construía. `cf-builds.sh --api` ahora lo crea con `POST /builds/triggers` y verifica que cada Worker tenga dos triggers.
 - **Lecciones 20 y 21** en `WRANGLER_AND_NEON.md`: el Worker creado desde la primera pantalla del panel (cómo queda y qué hacer) y la cuenta nueva sin subdominio ni R2 (los mensajes de la API).
 
 ### Rompe
