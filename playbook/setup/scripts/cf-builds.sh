@@ -4,7 +4,8 @@
 # Uso:
 #   playbook/setup/scripts/cf-builds.sh [app…]              Imprime la checklist del panel, con los valores de cada Worker.
 #   playbook/setup/scripts/cf-builds.sh <app> --api [--branch main] [--build-token <uuid>]
-#                                                           Intenta configurarlo por la API (SIN PROBAR en una cuenta real).
+#                                                           Lo configura por la API. Probado reconfigurando un Worker ya conectado
+#                                                           (PATCH); conectar desde cero (POST) sigue SIN PROBAR.
 #                                                           --build-token elige el build token si la cuenta tiene varios.
 #
 # Wrangler NO configura Workers Builds: no tiene comandos para el Root directory, el build, las ramas, las previews
@@ -118,7 +119,7 @@ if [[ "$mode" == "checklist" ]]; then
 fi
 
 # ---------------------------------------------------------------------------
-# Modo --api (SIN PROBAR en una cuenta real). Ante cualquier falta, muestra la checklist y sale con 2.
+# Modo --api (PATCH probado en una cuenta real; POST sin probar). Ante cualquier falta, muestra la checklist y sale con 2.
 # ---------------------------------------------------------------------------
 app="${apps[0]}"
 fallback() { warn "$1"; warn "Workers Builds queda para el panel. Esta es la checklist:"; checklist "$app"; exit 2; }
@@ -191,8 +192,27 @@ else
   cf_api POST "$A/builds/workers" "$body" >/dev/null || fallback "Cloudflare rechazó la conexión (arriba está el error). ¿Está instalada la GitHub App de Cloudflare en $owner?"
 fi
 
-# 5. Verificación: lo que dice la API no reemplaza la confirmación de la persona en el panel (paso 6.4.5).
+# 5. El trigger de las otras ramas. Probado en una cuenta real: el PATCH deja previews_enabled en true pero NO crea
+#    el trigger que construye las ramas que no son la de producción, así que develop no publica dev. Si falta, se crea
+#    con POST /builds/triggers, copiando el de producción y cambiando ramas y deploy command.
+triggers="$(cf_api GET "$A/builds/workers/$tag/triggers")" || fallback "No pude leer los triggers de $name."
+if jq -e --arg br "$branch" '.result[] | select((.branch_excludes // []) | index($br))' <<<"$triggers" >/dev/null; then
+  ok "El trigger de las otras ramas ya existe."
+else
+  prod_trigger="$(jq --arg br "$branch" '[.result[] | select(.branch_includes == [$br])][0] // empty' <<<"$triggers")"
+  [[ -n "$prod_trigger" ]] || fallback "No encontré el trigger de producción ($branch) de $name."
+  body="$(jq --arg br "$branch" --arg d "$(preview_cmd_for "$root/apps/$app/wrangler.jsonc")" \
+    '{external_script_id, repo_connection_uuid: .repo_connection.repo_connection_uuid, build_token_uuid,
+      trigger_name: "Deploy non-production branches", build_command, deploy_command: $d, root_directory,
+      branch_includes: ["*"], branch_excludes: [$br], path_includes, path_excludes, build_caching_enabled}' <<<"$prod_trigger")"
+  cf_api POST "$A/builds/triggers" "$body" >/dev/null || fallback "Cloudflare rechazó el trigger de las otras ramas (arriba está el error)."
+  ok "Trigger de las otras ramas creado (todas menos $branch, deploy: $(preview_cmd_for "$root/apps/$app/wrangler.jsonc"))."
+fi
+
+# 6. Verificación: lo que dice la API no reemplaza la confirmación de la persona en el panel (paso 6.4.5).
 after="$(cf_api GET "$A/builds/workers/$tag")"
 if jq -e '.result.previews_enabled == true' <<<"$after" >/dev/null; then ok "Previews activadas."; else warn "Las previews no quedaron activadas."; fi
+n_triggers="$(cf_api GET "$A/builds/workers/$tag/triggers" | jq '.result | length')"
+[[ "$n_triggers" == "2" ]] && ok "Dos triggers: producción ($branch) y las otras ramas." || warn "$name tiene $n_triggers triggers; se esperaban 2 (producción y las otras ramas)."
 ok "$name configurado por API. Igual pedile a la persona que confirme en el panel los campos de la ficha (paso 6.4.5):"
 checklist "$app"

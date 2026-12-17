@@ -157,7 +157,8 @@ Guardá lo elegido (sin datos personales innecesarios) en “Datos del proyecto�
 
 Las cuentas ya existen desde el paso 0. Se crean solo las piezas elegidas en el paso 2 (guidelines, sección 1.2). Dev no lleva dominio ni Workers propios: es el Worker Preview `dev` de cada Worker (`dev-<worker>.<subdominio>.workers.dev`), con el bloque `previews` del `wrangler.jsonc` ([`CI_CD.md`](CI_CD.md), sección 3.3).
 
-- **6.0 [manual]** Cuenta de Cloudflare decidida (los Workers no se mueven entre cuentas); `cloudflare.account_name` y `cloudflare.account_id` en `infra.properties`, y `account_id` en cada `wrangler.jsonc`.
+- **Antes de empezar:** 3.4 en `hecho`. Los Workers se crean desde el código del repo y se conectan a ese repo; si la persona se adelanta, decile qué falta y adelantá solo 6.0 y 6.0.1 ([`GUIDED_SETUP.md`](GUIDED_SETUP.md), sección 3.3, “Si la persona se adelanta”). En la primera pantalla de *Workers & Pages* no se crea un Worker ni se importa el repo.
+- **6.0 [manual]** Cuenta de Cloudflare decidida (los Workers no se mueven entre cuentas); `cloudflare.account_name` y `cloudflare.account_id` en `infra.properties`, y `account_id` en cada `wrangler.jsonc`. La persona abre *Workers & Pages* una vez para que se cree el subdominio `workers.dev` (`cloudflare.workers_subdomain`) y, si el producto usa R2, lo habilita en *R2 Object Storage*: las dos cosas son solo del panel.
 - **6.0.1 [manual, solo modo automatizado]** Token de API cargado en la terminal de la persona ([`CLOUDFLARE_AUTOMATION.md`](CLOUDFLARE_AUTOMATION.md), sección 3).
 - **6.1 [manual]** `wrangler login` (autorización de la persona), o el token de 6.0.1.
 - **6.2 [auto]** `wrangler.jsonc` de cada app con prod en la raíz y dev en `previews` (ya vienen con el starter: completar `name`, `account_id` y los IDs).

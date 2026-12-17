@@ -7,6 +7,22 @@ Cada entrada tiene tres secciones:
 - **Rompe:** lo que obliga a un proyecto existente a hacer algo al actualizar, con qué hacer.
 - **Arreglos:** lo que estaba mal y ahora está bien.
 
+## v46 (2026-12-16)
+
+### Cambia
+
+- **El arranque no se saltea el orden aunque la persona se adelante** (`GUIDED_SETUP.md` secciones 3.3 y bloque 6, `BOOTSTRAP_AGENT.md` paso 6, `CLOUDFLARE_AUTOMATION.md` sección 1, skill `iniciar`). Viene de un proyecto real: la persona preguntó qué hacía falta para Cloudflare antes de tener el código, el agente contestó solo eso (token y permisos) y ella abrió *Workers & Pages*, creó un Worker e importó el repo, que todavía no tenía el monorepo.
+  - **“Si la persona se adelanta”:** el agente dice qué paso falta y por qué, propone hacerlo primero, adelanta solo lo que no depende de eso y explica en el mismo mensaje cómo va a quedar enganchado y qué no tocar en el panel.
+  - **El bloque 6 empieza con 3.4 en `hecho`:** los Workers se crean desde el código del repo y se conectan a ese repo. Antes, solo 6.0 y 6.0.1.
+  - **Subdominio `workers.dev` y R2 son solo del panel:** el subdominio se crea al abrir *Workers & Pages* por primera vez y R2 se habilita a mano. El 6.0 ahora pide `cloudflare.workers_subdomain`.
+- **Workers Builds por API, probado para reconfigurar** (`CLOUDFLARE_AUTOMATION.md` sección 6, `scripts/cf-builds.sh`, `scripts/README.md`, `WRANGLER_AND_NEON.md` lección 7, `GUIDED_SETUP.md`). En una cuenta real, `cf-builds.sh <app> --api` reemplazó la configuración de tres Workers conectados desde el panel y quedó verificada con `GET /builds/workers/<tag>`. Conectar desde cero (`POST`) sigue sin probar. Con un build token por Worker hay que pasar `--build-token`.
+  - **Trampa del `PATCH`:** deja `previews_enabled: true` pero no crea el trigger de las otras ramas, así que `develop` no construía. `cf-builds.sh --api` ahora lo crea con `POST /builds/triggers` y verifica que cada Worker tenga dos triggers.
+- **Lecciones 20 y 21** en `WRANGLER_AND_NEON.md`: el Worker creado desde la primera pantalla del panel (cómo queda y qué hacer) y la cuenta nueva sin subdominio ni R2 (los mensajes de la API).
+
+### Rompe
+
+- Nada. En un proyecto existente con el arranque terminado no cambia nada; en uno a medio arrancar, el 6.0 suma anotar `cloudflare.workers_subdomain`.
+
 ## v45 (2026-12-16)
 
 ### Cambia
